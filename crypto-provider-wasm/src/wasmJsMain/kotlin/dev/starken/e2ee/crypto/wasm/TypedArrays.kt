@@ -26,11 +26,3 @@ internal inline fun <R> ByteArray.useJs(block: (Uint8Array) -> R): R {
         js.wipe()
     }
 }
-
-private fun newUint8Array(length: Int): Uint8Array = js("new Uint8Array(length)")
-
-private fun uint8ArrayValue(array: Uint8Array, index: Int): Byte = js("array[index]")
-
-private fun setUint8ArrayValue(array: Uint8Array, index: Int, value: Byte) {
-    js("array[index] = value")
-}

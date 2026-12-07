@@ -1,6 +1,6 @@
-# Protocol Core
+# Mette Protocol Core
 
-`:protocol-core` contains the pairwise E2EE API and protocol state machine. Its public types remain in `dev.starken.e2ee.protocol`; internal X3DH and ratchet services are in dedicated domain packages.
+`:protocol-core` implements the Mette pairwise E2EE API and protocol state machine. Its public types remain in `dev.starken.e2ee.protocol`; internal X3DH and ratchet services are in dedicated domain packages.
 
 ## Public surface and class model
 

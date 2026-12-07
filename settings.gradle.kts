@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "starken-e2ee"
+rootProject.name = "mette"
 
 include(":crypto-core")
 include(":crypto-provider-jvm")

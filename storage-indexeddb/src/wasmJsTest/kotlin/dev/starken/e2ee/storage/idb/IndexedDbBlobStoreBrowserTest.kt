@@ -1,19 +1,11 @@
-@file:OptIn(ExperimentalWasmJsInterop::class)
-
 package dev.starken.e2ee.storage.idb
 
 import dev.starken.e2ee.protocol.ProtocolError
 import kotlinx.coroutines.test.runTest
-import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-
-private fun browserApisAvailable(): Boolean =
-    js("typeof indexedDB !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.locks")
-
-private fun uniqueDatabaseName(): String = js("'starken-e2ee-test-' + Date.now() + '-' + Math.random()")
 
 private suspend fun openStoreForTest(name: String): BrowserBlobStore =
     try {

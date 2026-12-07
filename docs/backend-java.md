@@ -63,7 +63,7 @@ This publishes the JVM targets of `crypto-core`, `crypto-provider-jvm`, `protoco
 <dependency>
   <groupId>dev.starken.e2ee</groupId>
   <artifactId>backend-java-jvm</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.0.1</version>
 </dependency>
 ```
 

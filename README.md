@@ -1,8 +1,8 @@
-# starken-e2ee
+# mette
 
-`starken-e2ee` is a Kotlin Multiplatform library for building a custom pairwise end-to-end encrypted messaging system. It provides protocol and cryptographic APIs, JVM and Kotlin/Wasm crypto providers, persistence adapters, and Java server-side validation helpers.
+`mette` is a Kotlin Multiplatform library implementing the Mette pairwise end-to-end encryption protocol. It provides protocol and cryptographic APIs, JVM and Kotlin/Wasm crypto providers, persistence adapters, and Java server-side validation helpers.
 
-> **Compatibility:** This project is not the official Signal `libsignal` project, is not wire-compatible with Signal, and is not a drop-in replacement for `libsignal` or Signal clients.
+> **Compatibility:** The Mette protocol is custom and is not wire-compatible with Signal. This project is not the official Signal `libsignal` project or a drop-in replacement for `libsignal` or Signal clients.
 
 ## Features
 
@@ -67,7 +67,7 @@ The complete, English-language documentation is in [`docs/`](docs/README.md):
 
 The official [`signalapp/libsignal`](https://github.com/signalapp/libsignal) is the protocol implementation used by Signal's applications and services. This repository is a separate Kotlin implementation with its own API, state model, encodings, and wire formats.
 
-| Area | `starken-e2ee` | `signalapp/libsignal` |
+| Area | `mette` | `signalapp/libsignal` |
 |---|---|---|
 | Intended use | A custom E2EE implementation for Kotlin-based applications | Signal's own applications and services; consult upstream guidance for supported use |
 | Protocol compatibility | Custom X3DH-style and Double Ratchet implementation; custom packet and state formats | Signal's protocol formats and library APIs |
