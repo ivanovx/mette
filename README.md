@@ -1,5 +1,7 @@
 # mette
 
+![logo](./logo.png)
+
 `mette` is a Kotlin Multiplatform library implementing the Mette pairwise end-to-end encryption protocol. It provides protocol and cryptographic APIs, JVM and Kotlin/Wasm crypto providers, persistence adapters, and Java server-side validation helpers.
 
 > **Compatibility:** The Mette protocol is custom and is not wire-compatible with Signal. This project is not the official Signal `libsignal` project or a drop-in replacement for `libsignal` or Signal clients.
