@@ -4,5 +4,7 @@ package dev.starken.e2ee.crypto
 public interface KeyAgreement {
     public fun generateKeyPair(): KeyPairBytes
 
-    public fun agree(privateKey: SecretBytes, peerPublicKey: PublicKeyBytes): SecretBytes
+    public fun agree(
+        privateKey: SecretBytes, 
+        peerPublicKey: PublicKeyBytes): SecretBytes
 }

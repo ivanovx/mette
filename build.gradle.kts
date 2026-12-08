@@ -1,3 +1,7 @@
+plugins {
+    id("org.jetbrains.kotlin.multiplatform") version "2.4.21" apply false
+}
+
 allprojects {
     group = "dev.starken.e2ee"
     version = "0.0.1"

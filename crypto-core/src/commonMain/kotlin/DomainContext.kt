@@ -17,25 +17,29 @@ public class DomainContext(
     private val saltBytes: ByteArray? = salt?.copyOf()
 
     init {
-        require(protocolVersion in 0..255) { "protocolVersion must fit in one byte" }
-        require(purposeBytes.isNotEmpty() && purposeBytes.size <= 255) { "purpose must be 1..255 bytes" }
-    }
+        require(protocolVersion in 0..255) { 
+            "protocolVersion must fit in one byte" 
+        }
 
-    public val contextInfo: ByteArray get() = contextInfoBytes.copyOf()
-    public val salt: ByteArray? get() = saltBytes?.copyOf()
+        require(purposeBytes.isNotEmpty() && purposeBytes.size <= 255) { 
+            "purpose must be 1..255 bytes" 
+        }
+    }
 
     internal fun saltOrNull(): ByteArray? = saltBytes
 
+    public val contextInfo: ByteArray get() = contextInfoBytes.copyOf()
+    
+    public val salt: ByteArray? get() = saltBytes?.copyOf()
+
     /** Каноничен `info` вход за HKDF. */
-    public fun encodeInfo(): ByteArray =
-        Bytes.concat(
-            INFO_MAGIC,
-            byteArrayOf(protocolVersion.toByte()),
-            Bytes.u16be(purposeBytes.size),
-            purposeBytes,
-            Bytes.u32be(contextInfoBytes.size),
-            contextInfoBytes,
-        )
+    public fun encodeInfo(): ByteArray = Bytes.concat(
+        INFO_MAGIC,
+        byteArrayOf(protocolVersion.toByte()),
+        Bytes.u16be(purposeBytes.size),
+        purposeBytes,
+        Bytes.u32be(contextInfoBytes.size),
+        contextInfoBytes)
 
     /** Домейн-свързан вход за подпис: подписът не може да бъде пренесен в друг контекст. */
     public fun signingPayload(message: ByteArray): ByteArray =

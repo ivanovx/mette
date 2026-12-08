@@ -7,15 +7,18 @@ public object Bytes {
         for (p in parts) total += p.size
         val out = ByteArray(total)
         var offset = 0
+
         for (p in parts) {
             p.copyInto(out, offset)
             offset += p.size
         }
+        
         return out
     }
 
     public fun u16be(value: Int): ByteArray {
         require(value in 0..0xFFFF) { "u16 out of range" }
+        
         return byteArrayOf((value ushr 8).toByte(), value.toByte())
     }
 
@@ -27,5 +30,7 @@ public object Bytes {
             value.toByte(),
         )
 
-    public fun u64be(value: Long): ByteArray = ByteArray(8) { i -> (value ushr (56 - 8 * i)).toByte() }
+    public fun u64be(value: Long): ByteArray = ByteArray(8) { 
+        i -> (value ushr (56 - 8 * i)).toByte() 
+    }
 }

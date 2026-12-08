@@ -1,7 +1,10 @@
 package dev.starken.e2ee.crypto
 
 /** Грешки на примитивите. Съобщенията никога не съдържат ключове, nonce-ове или payload. */
-public sealed class CryptoException(message: String, cause: Throwable? = null) : Exception(message, cause) {
+public sealed class CryptoException(
+    message: String, 
+    cause: Throwable? = null) : Exception(message, cause) {
+        
     public class InvalidPublicKey(
         message: String = "Invalid or low-order public key",
         cause: Throwable? = null,
