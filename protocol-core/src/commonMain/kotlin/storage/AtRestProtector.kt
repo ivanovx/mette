@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 /**
  * Защита на данните в покой. Библиотеката не знае откъде идва главният ключ (Android Keystore, iOS Keychain,

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 /** Тестов backend: пази редовете в паметта, брои commit-и и може да симулира повреда на commit. */
 class FakeBlobBackend(initial: List<BlobRow> = emptyList()) : BlobBackend {

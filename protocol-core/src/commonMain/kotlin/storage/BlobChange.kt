@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 /** [value] = null означава изтриване. */
 public class BlobChange(public val table: String, public val key: String, value: ByteArray?) {

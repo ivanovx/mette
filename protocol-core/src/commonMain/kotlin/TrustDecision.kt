@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 public enum class TrustDecision {
     /** Не сме виждали идентичност за този потребител (TOFU). */

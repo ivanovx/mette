@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 public interface SecureRandomSource {
     public fun nextBytes(length: Int): ByteArray

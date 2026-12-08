@@ -1,7 +1,7 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
 
 /** Заявка от новото устройство (съдържанието на QR кода). Фиксиран размер: 58 байта. */
 public class LinkingRequest(

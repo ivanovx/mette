@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Типизирани протоколни грешки (fail closed). Съобщенията и полетата НИКОГА не съдържат

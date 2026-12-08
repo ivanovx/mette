@@ -24,7 +24,7 @@ kotlin {
 sqldelight {
     databases {
         create("BlobDatabase") {
-            packageName.set("dev.starken.e2ee.storage.sql")
+            packageName.set("org.mette.storage.sql")
         }
     }
 }

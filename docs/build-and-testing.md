@@ -6,13 +6,14 @@ The repository is a Gradle Kotlin Multiplatform project. The wrapper and version
 
 | Component | Version or target |
 |---|---|
-| Kotlin | 2.4.21 |
-| Gradle Wrapper | 9.3.0 |
-| JVM bytecode target | 17 |
+| Kotlin | 2.5.0 |
+| Gradle Wrapper | 9.9.3 |
+| JDK toolchain/runtime | 27 |
+| JVM bytecode target | 26 (Kotlin 2.5 maximum) |
 | kotlinx.coroutines | 1.11.0 |
-| SQLDelight | 2.3.2 |
-| libsodium wrappers | 0.7.15 |
-| `@noble/post-quantum` | 0.7.1 |
+| SQLDelight | 2.4.1 |
+| libsodium wrappers | 0.8.4 |
+| `@noble/post-quantum` | 0.8.0 |
 | Bouncy Castle `bcprov-jdk18on` | 1.87 |
 | JUnit BOM | 6.1.3 |
 

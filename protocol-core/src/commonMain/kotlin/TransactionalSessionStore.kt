@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Сесиен стор, който записва сесията и пропуснатите ключове в една транзакция.

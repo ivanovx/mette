@@ -1,8 +1,8 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.MlKem768PublicKey
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

@@ -1,10 +1,10 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.HkdfSha256
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.CryptoException
+import org.mette.crypto.DomainContext
+import org.mette.crypto.HkdfSha256
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

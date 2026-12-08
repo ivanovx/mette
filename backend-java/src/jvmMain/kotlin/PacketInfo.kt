@@ -1,4 +1,4 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
 /** Само метаданни от пакета, които сървърът така или иначе вижда; никакво съдържание. */
 public class PacketInfo internal constructor(
@@ -8,5 +8,4 @@ public class PacketInfo internal constructor(
     public val sizeBytes: Int,
     /** Само за [PacketKind.PREKEY_MESSAGE]. */
     public val senderUserId: String?,
-    public val senderDeviceId: Int?,
-)
+    public val senderDeviceId: Int?)

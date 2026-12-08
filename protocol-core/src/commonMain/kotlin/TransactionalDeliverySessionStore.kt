@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Adds durable, idempotent inbox/outbox payloads to the atomic protocol-state contract.

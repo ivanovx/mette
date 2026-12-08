@@ -1,7 +1,7 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.MlKem768Encapsulation
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.MlKem768Encapsulation
+import org.mette.crypto.PublicKeyBytes
 
 /** X3DH данни на инициатора, докато не е получен първи отговор — до тогава всяко съобщение е [PreKeyMessage]. */
 public class PendingPreKey(

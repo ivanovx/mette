@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** DoS/памет guardrails. Единичен висок counter не може да предизвика неограничен KDF цикъл. */
 public data class ProtocolLimits(

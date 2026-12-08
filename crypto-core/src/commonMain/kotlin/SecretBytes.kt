@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /**
  * Чувствителен материал (ключове, chain keys, DH изходи) с контролиран достъп и изрично зануляване.

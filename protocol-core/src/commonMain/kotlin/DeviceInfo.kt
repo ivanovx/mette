@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Устройство в списъка на потребител. [registrationId] се сменя при пререгистрация на същия [deviceId];

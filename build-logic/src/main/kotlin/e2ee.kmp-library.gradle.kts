@@ -17,7 +17,10 @@ kotlin {
     // когато има съответен CryptoSuite провайдер за тях (виж README, Milestone 3).
     jvm {
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_25)
+            jvmTarget.set(JvmTarget.JVM_26)
+        }
+        java {
+            toolchain.languageVersion.set(JavaLanguageVersion.of(27))
         }
     }
 
@@ -40,4 +43,8 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(26)
 }

@@ -1,11 +1,11 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.MlKem768KeyPair
-import dev.starken.e2ee.protocol.storage.AeadAtRestProtector
-import dev.starken.e2ee.protocol.storage.CachingBlobStore
-import dev.starken.e2ee.protocol.storage.FakeBlobBackend
-import dev.starken.e2ee.protocol.storage.PersistentState
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.MlKem768KeyPair
+import org.mette.protocol.storage.AeadAtRestProtector
+import org.mette.protocol.storage.CachingBlobStore
+import org.mette.protocol.storage.FakeBlobBackend
+import org.mette.protocol.storage.PersistentState
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** Кеш на авторитетния списък с устройства (обикновено идва от сървъра) — по потребител. */
 public interface DeviceDirectory {

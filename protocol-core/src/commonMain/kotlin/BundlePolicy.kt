@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 public class BundlePolicy(
     public val maxSignedPreKeyAgeMillis: Long = 30L * 24 * 60 * 60 * 1000,

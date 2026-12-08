@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /**
  * Неизменяем дескриптор на домейна: (версия, предназначение, контекст, сол).

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** Тестов двойник на сесиите. */
 class FakeSessionIndex(val registrations: MutableMap<PeerAddress, Int> = HashMap()) : SessionIndex {

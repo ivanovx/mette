@@ -52,12 +52,12 @@ The dotted backend edge means that server helpers reuse protocol types and valid
 
 | Layer | Technology | Version or target | Purpose |
 |---|---|---|---|
-| Language | Kotlin Multiplatform | 2.4.21 | Shared protocol and crypto contracts |
-| Build | Gradle Wrapper | 9.3.0 | Reproducible project build |
+| Language | Kotlin Multiplatform | 2.5.0 | Shared protocol and crypto contracts |
+| Build | Gradle Wrapper | 9.9.3 | Reproducible project build |
 | Common async APIs | kotlinx.coroutines | 1.11.0 | Suspendable protocol and storage contracts |
-| JVM crypto | JCA | JDK 17+ | X25519, Ed25519, HMAC, SHA-512, AEAD, and secure random |
-| Browser crypto | Kotlin/Wasm and libsodium wrappers | libsodium-wrappers-sumo 0.7.15 | Browser provider; ChaCha20-Poly1305 suite |
-| JVM persistence | SQLDelight and SQLite JDBC | SQLDelight 2.3.2 | Transactional key-value database |
+| JVM crypto | JCA | JDK 27 | X25519, Ed25519, HMAC, SHA-512, AEAD, and secure random |
+| Browser crypto | Kotlin/Wasm and libsodium wrappers | libsodium-wrappers-sumo 0.8.4 | Browser provider; ChaCha20-Poly1305 suite |
+| JVM persistence | SQLDelight and SQLite JDBC | SQLDelight 2.4.1 | Transactional key-value database |
 | Browser persistence | IndexedDB and Web Locks | Browser APIs | Async persistence with a single-writer guard |
 | Test execution | kotlin.test, JUnit Platform | JUnit BOM 6.1.3 | Common, JVM, and Wasm Node tests |
 

@@ -1,14 +1,14 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
-import dev.starken.e2ee.crypto.ConstantTime
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.protocol.BundlePolicy
-import dev.starken.e2ee.protocol.OneTimeMlKemPreKeyUpload
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.PreKeyBundle
-import dev.starken.e2ee.protocol.PreKeyBundleVerifier
-import dev.starken.e2ee.protocol.ProtocolError
+import org.mette.crypto.ConstantTime
+import org.mette.crypto.CryptoException
+import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.BundlePolicy
+import org.mette.protocol.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.PreKeyBundle
+import org.mette.protocol.PreKeyBundleVerifier
+import org.mette.protocol.ProtocolError
 
 /**
  * Проверка на качени bundles: структура, версия, разрешен suite, адрес = автентикираният потребител/устройство,
@@ -38,10 +38,11 @@ public class BundleVerifier
             authenticatedDeviceId: Int,
             nowMillis: Long,
             pinnedIdentitySigningKey: ByteArray? = null,
-            pinnedIdentityDhKey: ByteArray? = null,
-        ): VerifiedBundle {
+            pinnedIdentityDhKey: ByteArray? = null): VerifiedBundle {
+                
             val bundle = PreKeyBundle.decode(bundleBytes)
             val verifier = verifiers[bundle.suiteId] ?: throw ProtocolError.HandshakeFailed()
+            
             verifier.verify(PeerAddress(authenticatedUserId, authenticatedDeviceId), bundle, nowMillis)
 
             if (pinnedIdentitySigningKey != null &&
@@ -49,11 +50,13 @@ public class BundleVerifier
             ) {
                 throw ProtocolError.UntrustedIdentity()
             }
+            
             if (pinnedIdentityDhKey != null &&
                 !ConstantTime.contentEquals(pinnedIdentityDhKey, bundle.identityDhKey.copyBytes())
             ) {
                 throw ProtocolError.UntrustedIdentity()
             }
+            
             return VerifiedBundle(
                 userId = bundle.address.userId,
                 deviceId = bundle.address.deviceId,

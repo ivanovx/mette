@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 /**
  * Асинхронен траен слой под [CachingBlobStore]. [commit] трябва да е атомарен.

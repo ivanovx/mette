@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 public class ValidatedPreKeyBundle(
     public val bundle: PreKeyBundle,

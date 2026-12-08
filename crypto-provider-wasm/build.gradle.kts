@@ -9,8 +9,8 @@ kotlin {
             api(project(":crypto-core"))
             implementation(libs.kotlinx.coroutines.core)
             // libsodium, компилиран до WebAssembly; след `await ready` всички функции са синхронни.
-            implementation(npm("libsodium-wrappers-sumo", libs.versions.libsodium.get()))
-            implementation(npm("@noble/post-quantum", libs.versions.noble.post.quantum.get()))
+            npm("libsodium-wrappers-sumo", libs.versions.libsodium.get())
+            npm("@noble/post-quantum", libs.versions.noble.post.quantum.get())
         }
         wasmJsTest.dependencies {
             implementation(project(":crypto-conformance"))

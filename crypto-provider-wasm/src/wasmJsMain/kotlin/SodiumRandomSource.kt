@@ -1,10 +1,10 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.SecureRandomSource
+import org.mette.crypto.SecureRandomSource
 
 internal class SodiumRandomSource : SecureRandomSource {
     override fun nextBytes(length: Int): ByteArray {

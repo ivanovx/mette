@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoSuite
+import org.mette.crypto.CryptoSuite
 
 /**
  * Поддържа prekeys на устройството: ротира signed prekey, изтрива остарелите след срока на задържане и попълва

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Хранилище за prekeys. Едноктратните ключове се консумират САМО след успешен handshake

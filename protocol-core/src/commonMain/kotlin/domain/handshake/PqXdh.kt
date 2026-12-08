@@ -1,20 +1,20 @@
-package dev.starken.e2ee.protocol.domain.handshake
+package org.mette.protocol.domain.handshake
 
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.DomainPurposes
-import dev.starken.e2ee.crypto.MlKem768Encapsulation
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.BinaryWriter
-import dev.starken.e2ee.protocol.IdentityKeyPair
-import dev.starken.e2ee.protocol.OneTimePreKeyRecord
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.PreKeyBundle
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.SignedPreKeyRecord
-import dev.starken.e2ee.protocol.peerAddress
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.DomainContext
+import org.mette.crypto.DomainPurposes
+import org.mette.crypto.MlKem768Encapsulation
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.BinaryWriter
+import org.mette.protocol.IdentityKeyPair
+import org.mette.protocol.OneTimePreKeyRecord
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.PreKeyBundle
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.SignedPreKeyRecord
+import org.mette.protocol.peerAddress
 
 /**
  * V2 handshake композиция: смесва X3DH резултата и еднократния ML-KEM-768 секрет чрез
@@ -26,7 +26,7 @@ internal class PqXdh(
 ) {
     class Initiation(
         val secret: SecretBytes,
-        val ephemeral: dev.starken.e2ee.crypto.KeyPairBytes,
+        val ephemeral: org.mette.crypto.KeyPairBytes,
         val mlKemCiphertext: ByteArray,
     )
 
@@ -78,7 +78,7 @@ internal class PqXdh(
         signedPreKey: PublicKeyBytes,
         oneTimePreKeyId: Int?,
         oneTimeMlKemPreKeyId: Int,
-        oneTimeMlKemPublicKey: dev.starken.e2ee.crypto.MlKem768PublicKey,
+        oneTimeMlKemPublicKey: org.mette.crypto.MlKem768PublicKey,
     ): SecretBytes {
         val mlKem = suite.mlKem768 ?: throw ProtocolError.PostQuantumUnavailable()
         if (ciphertext.size != MlKem768Encapsulation.CIPHERTEXT_SIZE) throw ProtocolError.HandshakeFailed()
@@ -129,7 +129,7 @@ internal class PqXdh(
         signedPreKey: PublicKeyBytes,
         oneTimePreKeyId: Int?,
         oneTimeMlKemPreKeyId: Int,
-        oneTimeMlKemPublicKey: dev.starken.e2ee.crypto.MlKem768PublicKey,
+        oneTimeMlKemPublicKey: org.mette.crypto.MlKem768PublicKey,
         ciphertext: ByteArray,
     ): ByteArray {
         val w = BinaryWriter(2048)

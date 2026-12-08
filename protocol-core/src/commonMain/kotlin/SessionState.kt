@@ -1,8 +1,8 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
 
 /**
  * Състояние на Double Ratchet за една сесия (spec: RK, DHs, DHr, CKs, CKr, PN; Ns/Nr са броячите на веригите).

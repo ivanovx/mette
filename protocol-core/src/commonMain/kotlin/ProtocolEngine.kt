@@ -1,16 +1,16 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.domain.handshake.X3dh
-import dev.starken.e2ee.protocol.domain.handshake.PqXdh
-import dev.starken.e2ee.protocol.domain.session.ConsumedKey
-import dev.starken.e2ee.protocol.domain.session.SessionOutcome
-import dev.starken.e2ee.protocol.domain.session.SessionRatchetService
-import dev.starken.e2ee.protocol.domain.session.SkippedEntry
+import org.mette.crypto.CryptoException
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.domain.handshake.X3dh
+import org.mette.protocol.domain.handshake.PqXdh
+import org.mette.protocol.domain.session.ConsumedKey
+import org.mette.protocol.domain.session.SessionOutcome
+import org.mette.protocol.domain.session.SessionRatchetService
+import org.mette.protocol.domain.session.SkippedEntry
 
 /**
  * Оркестрира X3DH + Double Ratchet върху стореве. Правила, които държат протокола безопасен:
@@ -36,6 +36,10 @@ public class ProtocolEngine(
     private val limits: ProtocolLimits = ProtocolLimits.DEFAULT,
     private val bundlePolicy: BundlePolicy = BundlePolicy(),
 ) {
+    private data class OutgoingDelivery(val messageId: String, val requestDigest: ByteArray)
+
+    private data class IncomingDelivery(val messageId: String, val requestDigest: ByteArray)
+
     private val kdf = RatchetKdf(suite.kdf)
     private val ratchet = SessionRatchetService(suite, kdf, MessageCipher(suite, kdf), skippedKeys, limits)
     private val x3dh = X3dh(suite)
@@ -670,7 +674,3 @@ public class ProtocolEngine(
 
     private fun lockKey(peer: PeerAddress): String = "session:$peer"
 }
-
-private data class OutgoingDelivery(val messageId: String, val requestDigest: ByteArray)
-
-private data class IncomingDelivery(val messageId: String, val requestDigest: ByteArray)

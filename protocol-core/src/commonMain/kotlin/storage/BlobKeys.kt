@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 public object BlobKeys {
     public fun isValidTable(name: String): Boolean = name.length in 1..64 && name.all { it in 'a'..'z' || it == '_' }

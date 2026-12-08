@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** Централизирани етикети за domain separation. Всеки KDF/подпис ползва точно един от тях. */
 public object DomainPurposes {

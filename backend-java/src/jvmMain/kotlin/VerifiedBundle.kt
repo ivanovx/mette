@@ -1,4 +1,4 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
 /** Резултат от успешна проверка на bundle — само публични данни. */
 public class VerifiedBundle internal constructor(

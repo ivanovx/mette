@@ -1,7 +1,7 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.ProtocolVersion
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.ProtocolVersion
 
 /** Генерира и подписва prekeys и сглобява публичния [PreKeyBundle] (spec §6.1). */
 public class PreKeyFactory(private val suite: CryptoSuite) {

@@ -1,12 +1,12 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.AeadCipher
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.AeadCipher
+import org.mette.crypto.CryptoException
+import org.mette.crypto.SecretBytes
 
 /** ChaCha20-Poly1305 IETF (RFC 8439): suiteId 2. AES-GCM не се предлага в WASM билда на libsodium. */
 internal class SodiumChaCha20Poly1305 : AeadCipher {

@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "27"
       - uses: browser-actions/setup-chrome@v1
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, test, and run browser storage tests
@@ -31,9 +31,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "27"
       - uses: gradle/actions/setup-gradle@v4
       - name: Run parser fuzz regression corpus or scheduled coverage-guided fuzzing
         env:
           JAZZER_FUZZ: ${{ github.event_name == 'schedule' && '1' || '' }}
-        run: ./gradlew :protocol-core:jvmTest --tests 'dev.starken.e2ee.protocol.CoverageGuidedDecoderFuzzTest'
+        run: ./gradlew :protocol-core:jvmTest --tests 'org.mette.protocol.CoverageGuidedDecoderFuzzTest'

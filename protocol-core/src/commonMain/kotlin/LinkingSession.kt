@@ -1,9 +1,9 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.ProtocolVersion
+import org.mette.crypto.CryptoException
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.ProtocolVersion
 
 /** Еднократна сесия на свързване; ефемерният таен ключ се зануллява след успех или [close]. */
 public class LinkingSession internal constructor(

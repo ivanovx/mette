@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Решава кои устройства получават съобщение: получателят и (по избор) останалите устройства на подателя.

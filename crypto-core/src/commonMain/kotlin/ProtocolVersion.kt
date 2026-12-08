@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 public object ProtocolVersion {
     public const val V1: Int = 1

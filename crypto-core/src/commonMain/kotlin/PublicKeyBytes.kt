@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** Публичен ключ с фиксирана дължина (X25519 / Ed25519 = 32 байта). */
 public class PublicKeyBytes(bytes: ByteArray) {

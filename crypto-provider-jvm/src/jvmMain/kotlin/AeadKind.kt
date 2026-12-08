@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
 public enum class AeadKind(internal val transformation: String, internal val keyAlgorithm: String, internal val suiteId: Int) {
     AES_256_GCM("AES/GCM/NoPadding", "AES", 1),

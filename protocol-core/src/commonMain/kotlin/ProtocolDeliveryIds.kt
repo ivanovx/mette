@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 internal object ProtocolDeliveryIds {
     fun validate(messageId: String) {

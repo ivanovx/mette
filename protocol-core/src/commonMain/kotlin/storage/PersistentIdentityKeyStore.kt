@@ -1,11 +1,11 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.protocol.IdentityKeyPair
-import dev.starken.e2ee.protocol.IdentityKeyStore
-import dev.starken.e2ee.protocol.IdentityPublicKeys
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.TrustDecision
+import org.mette.protocol.IdentityKeyPair
+import org.mette.protocol.IdentityKeyStore
+import org.mette.protocol.IdentityPublicKeys
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.TrustDecision
 
 /**
  * Постоянен стор за идентичности. Локалната идентичност (адрес, registrationId, ключове) се създава при първото

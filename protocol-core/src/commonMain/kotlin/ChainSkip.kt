@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** Резултат от [RatchetChain.skipTo]: веригата след пропускането и ключовете на пропуснатите съобщения. */
 public class ChainSkip(

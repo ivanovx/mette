@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Atomic commit for a newly accepted prekey message. Implementations must commit the ratchet record,

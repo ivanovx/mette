@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.PublicKeyBytes
 
 /**
  * Контекст на двустранна сесия. Посоката е значима; идентичностните ключове са част от AD.

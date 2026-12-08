@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.SecretBytes
 /**
  * Ограничен кеш за ключове на пропуснати/пренаредени съобщения.
  *

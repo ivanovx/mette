@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** AEAD с 96-битов nonce. Nonce НИКОГА не се преизползва под същия ключ. */
 public interface AeadCipher {

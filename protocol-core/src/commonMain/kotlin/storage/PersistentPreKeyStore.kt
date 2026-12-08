@@ -1,18 +1,18 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.protocol.BinaryReader
-import dev.starken.e2ee.protocol.BinaryWriter
-import dev.starken.e2ee.protocol.OneTimePreKeyRecord
-import dev.starken.e2ee.protocol.OneTimeMlKemPreKeyRecord
-import dev.starken.e2ee.protocol.OneTimeMlKemPreKeyUpload
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.OneTimePreKeyUpload
-import dev.starken.e2ee.protocol.PreKeyFactory
-import dev.starken.e2ee.protocol.PreKeyKind
-import dev.starken.e2ee.protocol.PreKeyStore
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.SignedPreKeyInfo
-import dev.starken.e2ee.protocol.SignedPreKeyRecord
+import org.mette.protocol.BinaryReader
+import org.mette.protocol.BinaryWriter
+import org.mette.protocol.OneTimePreKeyRecord
+import org.mette.protocol.OneTimeMlKemPreKeyRecord
+import org.mette.protocol.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.OneTimePreKeyUpload
+import org.mette.protocol.PreKeyFactory
+import org.mette.protocol.PreKeyKind
+import org.mette.protocol.PreKeyStore
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.SignedPreKeyInfo
+import org.mette.protocol.SignedPreKeyRecord
 
 public class PersistentPreKeyStore internal constructor(
     private val blobs: BlobStore,
@@ -78,7 +78,7 @@ public class PersistentPreKeyStore internal constructor(
                     key,
                     protector.sealTo(Tables.ONE_TIME_PREKEYS, key, StateCodec.encodeOneTimePreKey(record)),
                 )
-                val upload = BinaryWriter(1 + dev.starken.e2ee.crypto.PublicKeyBytes.SIZE)
+                val upload = BinaryWriter(1 + org.mette.crypto.PublicKeyBytes.SIZE)
                 try {
                     upload.u8(1)
                     upload.bytes(record.keyPair.publicKey.copyBytes())
@@ -106,7 +106,7 @@ public class PersistentPreKeyStore internal constructor(
                         if (reader.u8() != 1) throw ProtocolError.MalformedPacket()
                         val upload = OneTimePreKeyUpload(
                             keyId,
-                            reader.bytes(dev.starken.e2ee.crypto.PublicKeyBytes.SIZE),
+                            reader.bytes(org.mette.crypto.PublicKeyBytes.SIZE),
                         )
                         reader.requireFullyConsumed()
                         upload
@@ -174,8 +174,8 @@ public class PersistentPreKeyStore internal constructor(
                 )
                 val upload = checkNotNull(uploadsById[record.id])
                 val writer = BinaryWriter(
-                    1 + dev.starken.e2ee.crypto.MlKem768PublicKey.PUBLIC_KEY_SIZE +
-                        dev.starken.e2ee.protocol.PreKeyBundle.SIGNATURE_SIZE,
+                    1 + org.mette.crypto.MlKem768PublicKey.PUBLIC_KEY_SIZE +
+                        org.mette.protocol.PreKeyBundle.SIGNATURE_SIZE,
                 )
                 try {
                     writer.u8(1)
@@ -203,10 +203,10 @@ public class PersistentPreKeyStore internal constructor(
                     decoding {
                         val reader = BinaryReader(plaintext)
                         if (reader.u8() != 1) throw ProtocolError.MalformedPacket()
-                        val publicKey = dev.starken.e2ee.crypto.MlKem768PublicKey(
-                            reader.bytes(dev.starken.e2ee.crypto.MlKem768PublicKey.PUBLIC_KEY_SIZE),
+                        val publicKey = org.mette.crypto.MlKem768PublicKey(
+                            reader.bytes(org.mette.crypto.MlKem768PublicKey.PUBLIC_KEY_SIZE),
                         )
-                        val signature = reader.bytes(dev.starken.e2ee.protocol.PreKeyBundle.SIGNATURE_SIZE)
+                        val signature = reader.bytes(org.mette.protocol.PreKeyBundle.SIGNATURE_SIZE)
                         reader.requireFullyConsumed()
                         OneTimeMlKemPreKeyUpload(keyId, publicKey, signature)
                     }

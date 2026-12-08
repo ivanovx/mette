@@ -1,8 +1,8 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.Bytes
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.Sha512
+import org.mette.crypto.Bytes
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.Sha512
 
 /**
  * Safety number, съвместим със Signal (libsignal `NumericFingerprintGenerator`, displayable fingerprint).

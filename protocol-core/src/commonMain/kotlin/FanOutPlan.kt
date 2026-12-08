@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 public class FanOutPlan(public val targets: List<FanOutTarget>) {
     public val ready: List<FanOutTarget> get() = targets.filter { it.status == TargetSessionStatus.READY }

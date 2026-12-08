@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Строг декодер за недоверени данни. Дължините се валидират преди заделяне на памет.

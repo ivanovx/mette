@@ -1,14 +1,14 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.crypto.AeadCipher
-import dev.starken.e2ee.crypto.Bytes
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.DomainPurposes
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.ProtocolError
+import org.mette.crypto.AeadCipher
+import org.mette.crypto.Bytes
+import org.mette.crypto.CryptoException
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.DomainContext
+import org.mette.crypto.DomainPurposes
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.ProtocolError
 
 /**
  * AEAD защита с главен ключ. За всеки blob се генерира нова сол, от която се извеждат отделен ключ и nonce.

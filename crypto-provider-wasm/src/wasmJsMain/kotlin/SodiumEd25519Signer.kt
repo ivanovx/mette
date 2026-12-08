@@ -1,15 +1,15 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.crypto.Signer
+import org.mette.crypto.CryptoException
+import org.mette.crypto.DomainContext
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
+import org.mette.crypto.Signer
 
 /**
  * Ed25519 през libsodium. Частният ключ е 32-байтов seed; 64-байтовият libsodium ключ се извежда при подпис.

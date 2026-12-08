@@ -1,3 +1,6 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
-public enum class PacketKind { MESSAGE, PREKEY_MESSAGE }
+public enum class PacketKind { 
+    MESSAGE, 
+    PREKEY_MESSAGE 
+}

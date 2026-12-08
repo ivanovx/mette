@@ -1,11 +1,11 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.HkdfSha256
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.HkdfSha256
 import kotlinx.coroutines.await
 
 /**

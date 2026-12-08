@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex

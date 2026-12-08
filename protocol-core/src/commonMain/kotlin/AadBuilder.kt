@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Каноничен AAD (spec §6.3). Налага се на ВСЕКИ AEAD encrypt/decrypt; всяка промяна в header, адреси,

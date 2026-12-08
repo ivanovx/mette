@@ -1,7 +1,7 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.KeyPairBytes
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.KeyPairBytes
 
 /**
  * Дългосрочна идентичност на потребителя = два ключа (Ed25519 за подписи + X25519 за DH).

@@ -1,9 +1,9 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.CryptoException
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
 import java.security.GeneralSecurityException
 import java.security.KeyPairGenerator
 

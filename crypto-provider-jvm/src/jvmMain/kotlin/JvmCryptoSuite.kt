@@ -1,7 +1,7 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.HkdfSha256
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.HkdfSha256
 
 public object JvmCryptoSuite {
     public fun create(aead: AeadKind): CryptoSuite {

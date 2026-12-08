@@ -1,7 +1,7 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.protocol.ProtocolLimits
-import dev.starken.e2ee.protocol.TransactionalSessionStore
+import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.TransactionalSessionStore
 
 /**
  * Всичко постоянно на едно място. Използвай същия [BlobStore] и за

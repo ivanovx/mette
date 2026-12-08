@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.PublicKeyBytes
 
 /**
  * Всички сесии към един peer: [current] и ограничен архив [previous] за закъснели съобщения

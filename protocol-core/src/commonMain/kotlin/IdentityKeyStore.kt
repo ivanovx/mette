@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Хранилище за идентичности. Доверието е по потребител ([userId]), не по устройство. [evaluateTrust] не променя

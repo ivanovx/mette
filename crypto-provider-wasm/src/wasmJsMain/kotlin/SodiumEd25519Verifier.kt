@@ -1,12 +1,12 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SignatureVerifier
+import org.mette.crypto.DomainContext
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SignatureVerifier
 
 internal class SodiumEd25519Verifier : SignatureVerifier {
     override fun verify(publicKey: PublicKeyBytes, message: ByteArray, signature: ByteArray, domain: DomainContext): Boolean {

@@ -1,7 +1,7 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.protocol.DeviceDirectory
-import dev.starken.e2ee.protocol.DeviceInfo
+import org.mette.protocol.DeviceDirectory
+import org.mette.protocol.DeviceInfo
 
 public class PersistentDeviceDirectory internal constructor(
     private val blobs: BlobStore,

@@ -1,16 +1,16 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.AeadCipher
-import dev.starken.e2ee.crypto.Bytes
-import dev.starken.e2ee.crypto.ConstantTime
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.DomainPurposes
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.AeadCipher
+import org.mette.crypto.Bytes
+import org.mette.crypto.ConstantTime
+import org.mette.crypto.CryptoException
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.DomainContext
+import org.mette.crypto.DomainPurposes
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
 
 private const val PAYLOAD_VERSION = 1
 private val PROVISION_MAGIC: ByteArray = "starken-e2ee/provision".encodeToByteArray()

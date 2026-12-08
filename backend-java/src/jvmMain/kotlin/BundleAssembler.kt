@@ -1,24 +1,38 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.protocol.PreKeyBundle
-import dev.starken.e2ee.protocol.PreKeyBundleVerifier
-import dev.starken.e2ee.protocol.OneTimeMlKemPreKeyUpload
-import dev.starken.e2ee.protocol.ProtocolError
+import org.mette.crypto.CryptoException
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.PreKeyBundle
+import org.mette.protocol.PreKeyBundleVerifier
+import org.mette.protocol.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.ProtocolError
 
 /** Сглобява bundle за изтегляне, като добавя неподлежащо на подписване one-time prekey. */
 public object BundleAssembler {
     @JvmStatic
     @Throws(ProtocolError::class)
-    public fun withOneTimePreKey(bundleBytes: ByteArray, oneTimePreKeyId: Int, oneTimePreKey: ByteArray): ByteArray {
-        require(oneTimePreKeyId >= 0) { "oneTimePreKeyId must be non-negative" }
+    public fun withOneTimePreKey(
+        bundleBytes: ByteArray, 
+        oneTimePreKeyId: Int, 
+        oneTimePreKey: ByteArray): ByteArray {
+            
+        require(oneTimePreKeyId >= 0) { 
+            "oneTimePreKeyId must be non-negative" 
+            }
+        
         val bundle = PreKeyBundle.decode(bundleBytes)
-        require(bundle.oneTimePreKey == null) { "bundle already carries a one-time prekey" }
+        
+        require(bundle.oneTimePreKey == null) { 
+            "bundle already carries a one-time prekey" 
+        }            
+        
         if (oneTimePreKey.size != PublicKeyBytes.SIZE) throw ProtocolError.MalformedPacket()
+        
         val key = PublicKeyBytes(oneTimePreKey)
+        
         PreKeyBundleVerifier(Suites.forId(bundle.suiteId)).verifyDhPublicKey(key)
+        
         return PreKeyBundle(
             version = bundle.version,
             suiteId = bundle.suiteId,
@@ -41,15 +55,19 @@ public object BundleAssembler {
     @JvmStatic
     @Throws(ProtocolError::class)
     public fun withOneTimeMlKemPreKey(
-        bundleBytes: ByteArray,
-        preKey: OneTimeMlKemPreKeyUpload,
-    ): ByteArray {
+        bundleBytes: ByteArray, 
+        preKey: OneTimeMlKemPreKeyUpload): ByteArray {
+        
         val bundle = PreKeyBundle.decode(bundleBytes)
+        
         require(bundle.version == ProtocolVersion.V1) {
             "a one-time ML-KEM prekey can only be added to a version 1 bundle"
         }
+        
         val suite = Suites.forId(bundle.suiteId)
+        
         if (suite.mlKem768 == null) throw ProtocolError.PostQuantumUnavailable()
+        
         val valid = try {
             suite.verifier.verify(
                 bundle.identitySigningKey,
@@ -63,7 +81,9 @@ public object BundleAssembler {
         } catch (e: CryptoException.InvalidPublicKey) {
             throw ProtocolError.InvalidPublicKey(e)
         }
+        
         if (!valid) throw ProtocolError.InvalidSignature()
+        
         return PreKeyBundle(
             version = ProtocolVersion.V2,
             suiteId = bundle.suiteId,

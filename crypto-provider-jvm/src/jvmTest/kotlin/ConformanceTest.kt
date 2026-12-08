@@ -1,6 +1,6 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.conformance.CryptoConformance
+import org.mette.crypto.conformance.CryptoConformance
 import kotlin.test.Test
 
 /** Същите known-answer тестове, които минава и Wasm провайдърът — гаранция за взаимна съвместимост. */

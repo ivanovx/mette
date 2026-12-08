@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Резултат от [RatchetChain.advanceTo]. Commit се прави само след успешен AEAD decrypt,

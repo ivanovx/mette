@@ -1,18 +1,18 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.jvm.AeadKind
-import dev.starken.e2ee.crypto.jvm.JvmCryptoSuite
-import dev.starken.e2ee.protocol.IdentityKeyPair
-import dev.starken.e2ee.protocol.LinkingRequest
-import dev.starken.e2ee.protocol.PacketType
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.PreKeyBundle
-import dev.starken.e2ee.protocol.PreKeyFactory
-import dev.starken.e2ee.protocol.PreKeyMessage
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.ProvisioningEnvelope
-import dev.starken.e2ee.protocol.WirePacket
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.IdentityKeyPair
+import org.mette.protocol.LinkingRequest
+import org.mette.protocol.PacketType
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.PreKeyBundle
+import org.mette.protocol.PreKeyFactory
+import org.mette.protocol.PreKeyMessage
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.ProvisioningEnvelope
+import org.mette.protocol.WirePacket
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -147,7 +147,7 @@ class BackendApiTest {
             assertEquals(91, both.oneTimeMlKemPreKeyId)
             verifier.verifyUpload(withClassical, "bob", 2, now)
 
-            val badUpload = dev.starken.e2ee.protocol.OneTimeMlKemPreKeyUpload(
+            val badUpload = org.mette.protocol.OneTimeMlKemPreKeyUpload(
                 upload.id, upload.publicKey, upload.signature.also { it[0] = (it[0].toInt() xor 1).toByte() },
             )
             assertFailsWith<ProtocolError.InvalidSignature> {

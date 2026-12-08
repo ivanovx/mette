@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoSuite
+import org.mette.crypto.CryptoSuite
 
 /**
  * Платформен cipher suite за общите тестове. И на двете платформи е suiteId 2 (ChaCha20-Poly1305), защото

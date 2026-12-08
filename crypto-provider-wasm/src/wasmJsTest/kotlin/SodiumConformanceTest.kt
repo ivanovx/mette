@@ -1,6 +1,6 @@
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
-import dev.starken.e2ee.crypto.conformance.CryptoConformance
+import org.mette.crypto.conformance.CryptoConformance
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 

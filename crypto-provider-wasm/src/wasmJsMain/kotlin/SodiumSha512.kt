@@ -1,10 +1,10 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.Sha512
+import org.mette.crypto.Sha512
 
 internal class SodiumSha512 : Sha512 {
     override fun digest(data: ByteArray): ByteArray =

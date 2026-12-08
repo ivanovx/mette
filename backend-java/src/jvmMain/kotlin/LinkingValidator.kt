@@ -1,8 +1,8 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
-import dev.starken.e2ee.protocol.LinkingRequest
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.ProvisioningEnvelope
+import org.mette.protocol.LinkingRequest
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.ProvisioningEnvelope
 
 /** Структурна проверка на съобщенията за свързване на устройство, които сървърът само препраща. */
 public object LinkingValidator {

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** Грешки на примитивите. Съобщенията никога не съдържат ключове, nonce-ове или payload. */
 public sealed class CryptoException(

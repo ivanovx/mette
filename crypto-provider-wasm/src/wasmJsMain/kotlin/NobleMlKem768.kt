@@ -1,16 +1,16 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.MlKem768
-import dev.starken.e2ee.crypto.MlKem768Encapsulation
-import dev.starken.e2ee.crypto.MlKem768KeyPair
-import dev.starken.e2ee.crypto.MlKem768PublicKey
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.crypto.SecureRandomSource
+import org.mette.crypto.CryptoException
+import org.mette.crypto.MlKem768
+import org.mette.crypto.MlKem768Encapsulation
+import org.mette.crypto.MlKem768KeyPair
+import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.SecretBytes
+import org.mette.crypto.SecureRandomSource
 
 internal class NobleMlKem768(private val random: SecureRandomSource) : MlKem768 {
     override fun generateKeyPair(): MlKem768KeyPair {

@@ -1,11 +1,11 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.Bytes
-import dev.starken.e2ee.crypto.HmacSha256
+import org.mette.crypto.Bytes
+import org.mette.crypto.HmacSha256
 
 /**
  * HMAC-SHA256 (RFC 2104) върху `crypto_hash_sha256`; libsodium.js не излага HMAC с променлива дължина на ключа.

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 public class EstablishedSession(
     public val sessionId: String,

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Минималният изглед към сесиите, нужен за fan-out и reconcile. [sessionRegistrationId] е registrationId

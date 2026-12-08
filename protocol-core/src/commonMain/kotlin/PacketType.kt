@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** MESSAGE е [WirePacket]; PREKEY_MESSAGE носи X3DH данни. */
 public enum class PacketType(public val code: Int) {

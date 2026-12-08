@@ -1,35 +1,19 @@
-package dev.starken.e2ee.protocol.domain.session
+package org.mette.protocol.domain.session
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.MessageCipher
-import dev.starken.e2ee.protocol.PairwiseContext
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.ProtocolLimits
-import dev.starken.e2ee.protocol.RatchetChain
-import dev.starken.e2ee.protocol.RatchetKdf
-import dev.starken.e2ee.protocol.SessionState
-import dev.starken.e2ee.protocol.SkippedKeyCache
-import dev.starken.e2ee.protocol.WirePacket
+import org.mette.crypto.CryptoException
+import org.mette.crypto.CryptoSuite
+import org.mette.protocol.MessageCipher
+import org.mette.protocol.PairwiseContext
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.RatchetChain
+import org.mette.protocol.RatchetKdf
+import org.mette.protocol.SessionState
+import org.mette.protocol.SkippedKeyCache
+import org.mette.protocol.WirePacket
 
-internal class SkippedEntry(val keyId: ByteArray, val number: Long, val seed: SecretBytes)
-
-internal class ConsumedKey(val scope: String, val keyId: ByteArray, val counter: Long)
-
-internal class SessionOutcome(
-    val plaintext: ByteArray,
-    val newState: SessionState?,
-    val skipped: List<SkippedEntry>,
-    val consumed: ConsumedKey?,
-) : AutoCloseable {
-    override fun close() {
-        newState?.close()
-        skipped.forEach { it.seed.wipe() }
-    }
-}
-
+// legacy declarations moved to their own files
 internal class SessionRatchetService(
     private val suite: CryptoSuite,
     private val kdf: RatchetKdf,

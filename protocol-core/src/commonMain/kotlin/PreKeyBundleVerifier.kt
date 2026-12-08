@@ -1,9 +1,9 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.CryptoException
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
 
 /**
  * Проверка bundle без trust state: структура, версия, suite, адрес, възраст, DH ключове и подпис.

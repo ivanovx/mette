@@ -1,8 +1,8 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.AeadCipher
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.AeadCipher
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
 
 /**
  * Каноничен формат (version 1), всичко big-endian:

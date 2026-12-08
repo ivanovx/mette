@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** X25519. Имплементациите ТРЯБВА да отхвърлят нулев/нискоредов резултат с [CryptoException.InvalidPublicKey]. */
 public interface KeyAgreement {

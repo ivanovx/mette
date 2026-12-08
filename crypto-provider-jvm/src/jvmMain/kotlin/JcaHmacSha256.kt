@@ -1,7 +1,7 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.HmacSha256
+import org.mette.crypto.CryptoException
+import org.mette.crypto.HmacSha256
 import java.security.GeneralSecurityException
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec

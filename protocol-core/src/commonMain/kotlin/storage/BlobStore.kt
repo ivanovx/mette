@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 /**
  * Минималният транзакционен key-value слой, върху който стоят всички постоянни стореве. Имплементации:

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

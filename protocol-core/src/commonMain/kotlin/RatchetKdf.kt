@@ -1,11 +1,11 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.AeadCipher
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.DomainPurposes
-import dev.starken.e2ee.crypto.KeyDerivationFunction
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.AeadCipher
+import org.mette.crypto.DomainContext
+import org.mette.crypto.DomainPurposes
+import org.mette.crypto.KeyDerivationFunction
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.SecretBytes
 
 /** Всички KDF стъпки на Double Ratchet, с отделен domain label за всяка. */
 public class RatchetKdf(

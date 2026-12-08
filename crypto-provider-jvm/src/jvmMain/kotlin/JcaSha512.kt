@@ -1,6 +1,6 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.Sha512
+import org.mette.crypto.Sha512
 import java.security.MessageDigest
 
 public class JcaSha512 : Sha512 {

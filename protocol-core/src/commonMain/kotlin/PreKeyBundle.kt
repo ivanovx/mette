@@ -1,10 +1,10 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.DomainPurposes
-import dev.starken.e2ee.crypto.MlKem768PublicKey
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.DomainContext
+import org.mette.crypto.DomainPurposes
+import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
 
 /**
  * Публичен prekey bundle за асинхронен X3DH.

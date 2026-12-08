@@ -19,7 +19,7 @@ The implementation does not include group sender-key encryption, media encryptio
 
 ## Build
 
-Requirements: JDK 17 or newer. The checked-in Gradle wrapper is the supported build entry point.
+Requirements: JDK 27. The checked-in Gradle wrapper is the supported build entry point.
 
 Windows:
 

@@ -1,11 +1,11 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.Bytes
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.crypto.Signer
+import org.mette.crypto.Bytes
+import org.mette.crypto.CryptoException
+import org.mette.crypto.DomainContext
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.SecretBytes
+import org.mette.crypto.Signer
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
 import java.security.Signature

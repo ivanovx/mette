@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** Резултат за новото устройство: неговият адрес и споделената идентичност на потребителя. */
 public class ProvisionedIdentity(

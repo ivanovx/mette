@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 /** НЕ ШИФРОВА. Само за тестове и разработка — ключовете остават в чист вид в сториджа. */
 public object InsecurePlaintextProtector : AtRestProtector {

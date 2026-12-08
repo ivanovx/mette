@@ -1,7 +1,7 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.MlKem768KeyPair
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.MlKem768KeyPair
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 

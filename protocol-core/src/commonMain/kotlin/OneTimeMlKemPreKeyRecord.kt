@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.MlKem768KeyPair
+import org.mette.crypto.MlKem768KeyPair
 
 public class OneTimeMlKemPreKeyRecord(
     public val id: Int,

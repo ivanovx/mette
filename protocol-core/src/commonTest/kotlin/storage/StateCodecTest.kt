@@ -1,24 +1,24 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.MlKem768Encapsulation
-import dev.starken.e2ee.crypto.MlKem768KeyPair
-import dev.starken.e2ee.crypto.MlKem768PublicKey
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.DeviceInfo
-import dev.starken.e2ee.protocol.IdentityKeyPair
-import dev.starken.e2ee.protocol.IdentityPublicKeys
-import dev.starken.e2ee.protocol.OneTimePreKeyRecord
-import dev.starken.e2ee.protocol.OneTimeMlKemPreKeyRecord
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.PendingPreKey
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.RatchetChain
-import dev.starken.e2ee.protocol.SessionRecord
-import dev.starken.e2ee.protocol.SessionState
-import dev.starken.e2ee.protocol.SignedPreKeyRecord
-import dev.starken.e2ee.protocol.peerAddress
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.MlKem768Encapsulation
+import org.mette.crypto.MlKem768KeyPair
+import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.DeviceInfo
+import org.mette.protocol.IdentityKeyPair
+import org.mette.protocol.IdentityPublicKeys
+import org.mette.protocol.OneTimePreKeyRecord
+import org.mette.protocol.OneTimeMlKemPreKeyRecord
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.PendingPreKey
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.RatchetChain
+import org.mette.protocol.SessionRecord
+import org.mette.protocol.SessionState
+import org.mette.protocol.SignedPreKeyRecord
+import org.mette.protocol.peerAddress
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -94,7 +94,7 @@ class StateCodecTest {
 
     @Test
     fun versionOneSessionWithPendingPreKeyRemainsReadable() {
-        val w = dev.starken.e2ee.protocol.BinaryWriter()
+        val w = org.mette.protocol.BinaryWriter()
         w.u8(1)
         w.lengthPrefixed("legacy".encodeToByteArray())
         w.peerAddress(PeerAddress("bob", 2))

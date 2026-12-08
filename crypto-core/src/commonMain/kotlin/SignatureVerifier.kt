@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 public interface SignatureVerifier {
     /** `false` при невалиден подпис/дължина; [CryptoException.InvalidPublicKey] при неприемлив публичен ключ. */

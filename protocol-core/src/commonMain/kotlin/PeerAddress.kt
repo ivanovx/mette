@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Адресира конкретно УСТРОЙСТВО на потребител. Сесиите и prekeys са по устройство; идентичността и доверието

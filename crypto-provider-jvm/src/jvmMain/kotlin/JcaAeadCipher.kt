@@ -1,8 +1,8 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.AeadCipher
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.AeadCipher
+import org.mette.crypto.CryptoException
+import org.mette.crypto.SecretBytes
 import java.security.GeneralSecurityException
 import java.security.spec.AlgorithmParameterSpec
 import javax.crypto.AEADBadTagException

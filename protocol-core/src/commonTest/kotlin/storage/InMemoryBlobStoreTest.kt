@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

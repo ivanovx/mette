@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** HKDF-SHA256 (RFC 5869) върху произволна [HmacSha256] имплементация — чист Kotlin, без платформена зависимост. */
 public class HkdfSha256(private val hmac: HmacSha256) : KeyDerivationFunction {

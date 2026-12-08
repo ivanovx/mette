@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** 60 цифри (12 групи по 5), еднакви и при двете страни. */
 public class SafetyNumber internal constructor(public val digits: String) {

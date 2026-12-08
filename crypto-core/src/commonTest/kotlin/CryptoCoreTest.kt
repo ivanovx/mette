@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

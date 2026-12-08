@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /**
  * Пълен набор примитиви. [suiteId] се обвързва в AAD/подписите, за да не може пакет да бъде

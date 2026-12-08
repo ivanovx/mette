@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 public fun diffDevices(old: List<DeviceInfo>, fresh: List<DeviceInfo>): DeviceDiff {
     val oldById = old.associateBy { it.deviceId }

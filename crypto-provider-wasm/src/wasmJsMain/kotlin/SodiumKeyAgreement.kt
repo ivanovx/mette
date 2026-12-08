@@ -1,15 +1,15 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 
-import dev.starken.e2ee.crypto.ConstantTime
-import dev.starken.e2ee.crypto.CryptoException
-import dev.starken.e2ee.crypto.KeyAgreement
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.ConstantTime
+import org.mette.crypto.CryptoException
+import org.mette.crypto.KeyAgreement
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
 
 /** X25519 през libsodium. `crypto_scalarmult` отхвърля слаби точки; нулевият резултат се проверява и тук. */
 internal class SodiumKeyAgreement : KeyAgreement {

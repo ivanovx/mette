@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.ProtocolVersion
+import org.mette.crypto.ProtocolVersion
 
 /** Диспечер по типа на пакета (байт 2): обикновено съобщение или съобщение с X3DH данни. */
 public sealed class InboundPacket {

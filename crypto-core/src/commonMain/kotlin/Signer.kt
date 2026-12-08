@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** Ed25519 подпис, винаги върху [DomainContext.signingPayload]. */
 public interface Signer {

@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
 /**
  * Блокиращи операции в транзакция. Имената се валидират според [BlobKeys].

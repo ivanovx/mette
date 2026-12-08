@@ -1,8 +1,8 @@
-package dev.starken.e2ee.backend
+package org.mette.backend
 
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.jvm.AeadKind
-import dev.starken.e2ee.crypto.jvm.JvmCryptoSuite
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
 
 internal object Suites {
     private val cache = HashMap<Int, CryptoSuite>()

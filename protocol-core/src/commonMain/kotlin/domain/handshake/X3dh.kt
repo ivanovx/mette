@@ -1,17 +1,17 @@
-package dev.starken.e2ee.protocol.domain.handshake
+package org.mette.protocol.domain.handshake
 
-import dev.starken.e2ee.crypto.Bytes
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.DomainContext
-import dev.starken.e2ee.crypto.DomainPurposes
-import dev.starken.e2ee.crypto.KeyPairBytes
-import dev.starken.e2ee.crypto.ProtocolVersion
-import dev.starken.e2ee.crypto.PublicKeyBytes
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.IdentityKeyPair
-import dev.starken.e2ee.protocol.OneTimePreKeyRecord
-import dev.starken.e2ee.protocol.PreKeyBundle
-import dev.starken.e2ee.protocol.SignedPreKeyRecord
+import org.mette.crypto.Bytes
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.DomainContext
+import org.mette.crypto.DomainPurposes
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.IdentityKeyPair
+import org.mette.protocol.OneTimePreKeyRecord
+import org.mette.protocol.PreKeyBundle
+import org.mette.protocol.SignedPreKeyRecord
 
 /**
  * X3DH (Signal spec): със IK = идентичен X25519 ключ, EK = ефемерен ключ на инициатора, SPK/OPK = prekeys на Боб:
@@ -21,7 +21,7 @@ import dev.starken.e2ee.protocol.SignedPreKeyRecord
  * SK  = HKDF( 0xFF*32 || DH1 || DH2 || DH3 [|| DH4] )   домейн X3DH_SECRET, контекст = suite, IK_A, IK_B, EK_A, SPK_B, [OPK_B]
  * ```
  * Контекстът вързва всички публични входове към SK (допълва AD с идентичните ключове в AAD).
- * Нискоредови/невалидни публични ключове дават [dev.starken.e2ee.crypto.CryptoException.InvalidPublicKey] от `agree`.
+ * Нискоредови/невалидни публични ключове дават [org.mette.crypto.CryptoException.InvalidPublicKey] от `agree`.
  */
 internal class X3dh(private val suite: CryptoSuite) {
     /** [ephemeral] е нужен само заради публичния му ключ — извикващият го затваря. */

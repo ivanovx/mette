@@ -1,7 +1,7 @@
 @file:JsModule("@noble/post-quantum/ml-kem.js")
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package dev.starken.e2ee.crypto.wasm
+package org.mette.crypto.wasm
 
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny

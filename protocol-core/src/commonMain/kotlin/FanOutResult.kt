@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 public class FanOutResult<T>(
     public val successes: Map<PeerAddress, T>,

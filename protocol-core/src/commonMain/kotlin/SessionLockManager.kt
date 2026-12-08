@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** Сериализира encrypt/decrypt по ключ (sessionId или groupId+sender). Не дръж ключ през мрежов I/O. */
 public interface SessionLockManager {

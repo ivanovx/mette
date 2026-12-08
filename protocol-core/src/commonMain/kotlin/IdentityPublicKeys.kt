@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.PublicKeyBytes
+import org.mette.crypto.PublicKeyBytes
 
 /**
  * Публичната идентичност на ПОТРЕБИТЕЛЯ (обща за всичките му устройства): [signingKey] (Ed25519) подписва

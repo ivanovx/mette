@@ -1,8 +1,8 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.SkippedKeyCache
-import dev.starken.e2ee.protocol.SkippedKeyPut
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.SkippedKeyCache
+import org.mette.protocol.SkippedKeyPut
 
 /** Постоянен кеш за пропуснати ключове (ограничен размер + TTL по стенен часовник). */
 public class PersistentSkippedKeyCache internal constructor(

@@ -51,7 +51,7 @@ classDiagram
 
 ## Maven publication
 
-The JVM target is published as `dev.starken.e2ee:backend-java-jvm`, using the project version configured in the root Gradle build. Publish it and its JVM dependency modules to the local Maven repository from the repository root:
+The JVM target is published as `org.mette:backend-java-jvm`, using the project version configured in the root Gradle build. Publish it and its JVM dependency modules to the local Maven repository from the repository root:
 
 ```powershell
 .\gradlew.bat publishJvmLibrariesToMavenLocal
@@ -61,7 +61,7 @@ This publishes the JVM targets of `crypto-core`, `crypto-provider-jvm`, `protoco
 
 ```xml
 <dependency>
-  <groupId>dev.starken.e2ee</groupId>
+  <groupId>org.mette</groupId>
   <artifactId>backend-java-jvm</artifactId>
   <version>0.0.1</version>
 </dependency>

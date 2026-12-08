@@ -1,4 +1,4 @@
-package dev.starken.e2ee.crypto
+package org.mette.crypto
 
 /** Малки помощни функции за плоските бинарни формати, използвани в протокола. */
 public object Bytes {

@@ -1,10 +1,4 @@
-package dev.starken.e2ee.protocol
-
-/** Whether a persisted message payload is still waiting for the application to acknowledge delivery. */
-public enum class ProtocolDeliveryStatus {
-    PENDING,
-    ACKNOWLEDGED,
-}
+package org.mette.protocol
 
 /**
  * An idempotency record for an application-owned message ID. The payload is cleared after acknowledgement,

@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.SecretBytes
 
 /** Ключ за съобщение с номер [number]; [seed] се разгръща през [RatchetKdf.expandMessageKey]. */
 public class ChainMessage(public val number: Long, public val seed: SecretBytes)

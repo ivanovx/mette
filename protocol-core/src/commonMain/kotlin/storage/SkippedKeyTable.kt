@@ -1,10 +1,10 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.BinaryReader
-import dev.starken.e2ee.protocol.BinaryWriter
-import dev.starken.e2ee.protocol.SkippedKeyPut
-import dev.starken.e2ee.protocol.SkippedKeyRef
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.BinaryReader
+import org.mette.protocol.BinaryWriter
+import org.mette.protocol.SkippedKeyPut
+import org.mette.protocol.SkippedKeyRef
 
 /** Таблица на пропуснатите ключове; общa за [PersistentSkippedKeyCache] и атомарния commit на сесиите. */
 internal class SkippedKeyTable(

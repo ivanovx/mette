@@ -1,6 +1,6 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.SecretBytes
+import org.mette.crypto.SecretBytes
 
 /** Симетрична верига (CKs или CKr). [counter] е номерът на СЛЕДВАЩОТО съобщение (Ns / Nr). */
 public class RatchetChain(chainKey: SecretBytes, counter: Long = 0L) : AutoCloseable {

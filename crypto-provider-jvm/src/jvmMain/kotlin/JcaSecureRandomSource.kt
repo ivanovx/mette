@@ -1,6 +1,6 @@
-package dev.starken.e2ee.crypto.jvm
+package org.mette.crypto.jvm
 
-import dev.starken.e2ee.crypto.SecureRandomSource
+import org.mette.crypto.SecureRandomSource
 import java.security.SecureRandom
 
 public class JcaSecureRandomSource(private val random: SecureRandom = SecureRandom()) : SecureRandomSource {

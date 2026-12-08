@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Прилага нов списък с устройства: валидира го, изчислява разликата, изтрива сесиите към премахнатите и

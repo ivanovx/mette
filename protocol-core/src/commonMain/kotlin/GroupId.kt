@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /** Идентификатор на група. */
 public data class GroupId(public val value: String) {

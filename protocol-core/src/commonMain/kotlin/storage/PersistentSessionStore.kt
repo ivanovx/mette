@@ -1,21 +1,21 @@
-package dev.starken.e2ee.protocol.storage
+package org.mette.protocol.storage
 
-import dev.starken.e2ee.crypto.Bytes
-import dev.starken.e2ee.protocol.BinaryReader
-import dev.starken.e2ee.protocol.BinaryWriter
-import dev.starken.e2ee.protocol.PeerAddress
-import dev.starken.e2ee.protocol.ProtocolError
-import dev.starken.e2ee.protocol.ProtocolDeliveryIds
-import dev.starken.e2ee.protocol.ProtocolDeliveryStatus
-import dev.starken.e2ee.protocol.SessionRecord
-import dev.starken.e2ee.protocol.SkippedKeyPut
-import dev.starken.e2ee.protocol.SkippedKeyRef
-import dev.starken.e2ee.protocol.StoredProtocolDelivery
-import dev.starken.e2ee.protocol.TransactionalDeliverySessionStore
-import dev.starken.e2ee.protocol.TransactionalInboundSessionStore
-import dev.starken.e2ee.protocol.IdentityKeyStore
-import dev.starken.e2ee.protocol.IdentityPublicKeys
-import dev.starken.e2ee.protocol.TrustDecision
+import org.mette.crypto.Bytes
+import org.mette.protocol.BinaryReader
+import org.mette.protocol.BinaryWriter
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.ProtocolDeliveryIds
+import org.mette.protocol.ProtocolDeliveryStatus
+import org.mette.protocol.SessionRecord
+import org.mette.protocol.SkippedKeyPut
+import org.mette.protocol.SkippedKeyRef
+import org.mette.protocol.StoredProtocolDelivery
+import org.mette.protocol.TransactionalDeliverySessionStore
+import org.mette.protocol.TransactionalInboundSessionStore
+import org.mette.protocol.IdentityKeyStore
+import org.mette.protocol.IdentityPublicKeys
+import org.mette.protocol.TrustDecision
 
 /** Постоянен сесиен стор; [commit] записва сесията и пропуснатите ключове в ЕДНА транзакция. */
 public class PersistentSessionStore internal constructor(
@@ -47,7 +47,7 @@ public class PersistentSessionStore internal constructor(
         peer: PeerAddress,
         record: SessionRecord,
         skippedKeys: List<SkippedKeyPut>,
-        preKeys: dev.starken.e2ee.protocol.PreKeyStore,
+        preKeys: org.mette.protocol.PreKeyStore,
         oneTimePreKeyId: Int?,
         oneTimeMlKemPreKeyId: Int?,
         identities: IdentityKeyStore,

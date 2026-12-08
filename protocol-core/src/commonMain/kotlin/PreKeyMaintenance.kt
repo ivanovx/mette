@@ -1,4 +1,4 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
 /**
  * Какво да се качи на сървъра след [PreKeyManager.maintain]. One-time upload-и остават в устойчивата опашка до

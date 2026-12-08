@@ -1,13 +1,13 @@
-package dev.starken.e2ee.protocol
+package org.mette.protocol
 
-import dev.starken.e2ee.crypto.CryptoSuite
-import dev.starken.e2ee.crypto.SecretBytes
-import dev.starken.e2ee.protocol.storage.AeadAtRestProtector
-import dev.starken.e2ee.protocol.storage.BlobBackend
-import dev.starken.e2ee.protocol.storage.CachingBlobStore
-import dev.starken.e2ee.protocol.storage.FakeBlobBackend
-import dev.starken.e2ee.protocol.storage.PersistentIdentityKeyStore
-import dev.starken.e2ee.protocol.storage.PersistentState
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.storage.AeadAtRestProtector
+import org.mette.protocol.storage.BlobBackend
+import org.mette.protocol.storage.CachingBlobStore
+import org.mette.protocol.storage.FakeBlobBackend
+import org.mette.protocol.storage.PersistentIdentityKeyStore
+import org.mette.protocol.storage.PersistentState
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
