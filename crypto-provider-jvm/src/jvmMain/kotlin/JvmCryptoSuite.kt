@@ -8,8 +8,8 @@ public object JvmCryptoSuite {
         val random = JcaSecureRandomSource()
         return CryptoSuite(
             suiteId = aead.suiteId,
-            keyAgreement = JcaX25519KeyAgreement(),
-            signer = JcaEd25519Signer(),
+            keyAgreement = JcaX25519KeyAgreement(random),
+            signer = JcaEd25519Signer(random),
             verifier = JcaEd25519Verifier(),
             kdf = HkdfSha256(JcaHmacSha256()),
             sha512 = JcaSha512(),

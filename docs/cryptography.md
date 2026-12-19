@@ -64,7 +64,9 @@ classDiagram
 
 ### JVM provider
 
-`:crypto-provider-jvm` maps the interfaces to Java Cryptography Architecture implementations and Bouncy Castle ML-KEM-768.
+`:crypto-provider-jvm` implements the interfaces with two libraries. HMAC, SHA-512, AEAD, and secure random use the Java Cryptography Architecture (JCA). X25519, Ed25519, and ML-KEM-768 use the Bouncy Castle lightweight API, which is several times faster than JCA for the two curves and works directly on the provider's own key buffers. The `Jca` class-name prefix is kept for API compatibility.
+
+Bouncy Castle checks the Ed25519 equation multiplied by the cofactor, so it accepts some signatures that JCA and libsodium reject. `JcaEd25519Verifier` therefore accepts a Bouncy Castle result only when the key and `R` are in the prime-order subgroup, and otherwise lets JCA decide. Low-order keys and low-order `R` values are always rejected, as in libsodium.
 
 <!-- mermaid-checked: all class identifiers are unique and relationships use valid Mermaid classDiagram syntax -->
 ```mermaid
@@ -156,7 +158,7 @@ For JVM-to-Wasm interoperability, configure the JVM provider explicitly with `Ae
 
 ## Conformance tests
 
-`:crypto-conformance` contains shared checks used by both providers. They include known-answer vectors for HMAC-SHA256, SHA-512, X25519, Ed25519, HKDF, ChaCha20-Poly1305, and NIST ACVP ML-KEM-768 key generation, along with a deterministic ML-KEM encapsulation fixture shared by both providers. AEAD tampering/AAD behavior and random-source checks are also covered. JVM tests additionally exercise AES-GCM. These tests establish compatibility against the included vectors; they are not a formal verification or a substitute for an independent security audit.
+`:crypto-conformance` contains shared checks used by both providers. They include known-answer vectors for HMAC-SHA256, SHA-512, X25519, Ed25519, HKDF, ChaCha20-Poly1305, and NIST ACVP ML-KEM-768 key generation, along with a deterministic ML-KEM encapsulation fixture shared by both providers. Ed25519 edge cases (small-order components, non-canonical encodings) must get the same answer from both providers. AEAD tampering/AAD behavior and random-source checks are also covered. JVM tests additionally exercise AES-GCM. These tests establish compatibility against the included vectors; they are not a formal verification or a substitute for an independent security audit.
 
 ## Key and memory handling
 

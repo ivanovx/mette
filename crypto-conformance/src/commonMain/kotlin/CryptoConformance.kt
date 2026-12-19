@@ -42,6 +42,79 @@ public object CryptoConformance {
         )
     }
 
+    /**
+     * Гранични Ed25519 подписи, направени от притежателя на ключа (независимо, на Python). RFC 8032 допуска две различни
+     * проверки на уравнението; провайдърите трябва да избират една и съща, иначе един bundle е валиден само на едната
+     * платформа.
+     */
+    public fun checkEd25519EdgeCases(verifier: SignatureVerifier) {
+        for (case in ED25519_EDGE_CASES) {
+            val key = PublicKeyBytes(case.publicKey.hexToByteArray())
+            assertEquals(case.valid, verifier.verify(key, message, case.signature.hexToByteArray(), domain), case.name)
+        }
+    }
+
+    private class EdgeSignature(val name: String, val publicKey: String, val signature: String, val valid: Boolean)
+
+    private val ED25519_EDGE_CASES = listOf(
+        EdgeSignature(
+            "обикновен подпис",
+            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
+                "e52e99a974147b5bfc9f713f0f3d932f60aea358cab23949079bfa678a68140c",
+            valid = true,
+        ),
+        EdgeSignature(
+            "S + L: неканоничен S",
+            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
+                "d2028f068f778db3d23c69e2ed36724460aea358cab23949079bfa678a68141c",
+            valid = false,
+        ),
+        EdgeSignature(
+            "R с компонент от ред 8",
+            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "8ea6b58beb2ecc0801fbd6c82c6dafee292cd29e8b6698bbb94c566b594d8ba9" +
+                "0158611b8bbdffeeeb92ecdc39bfd0d47db20edf6c3ea9920cf10d061b32b10b",
+            valid = false,
+        ),
+        EdgeSignature(
+            "ключ с компонент от ред 8, който тук се съкращава",
+            "dd8952a66f04b15f61df8c66ce93471979a95c884f2dede0f89f1fc9f9b407b4",
+            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
+                "f3aafdb57b52b4d723f4970458684f85ad3c897d98c90832d3b8d087b2899101",
+            valid = true,
+        ),
+        EdgeSignature(
+            "същият ключ, без съкращаване",
+            "dd8952a66f04b15f61df8c66ce93471979a95c884f2dede0f89f1fc9f9b407b4",
+            "3477417706a7d07cc814c71df641b1784075f07b50dedeaabecb6a45a72d6e24" +
+                "160ee252864a06eb4aedeb0d34f5c23f9a56c8d9c19b4b05e83bbf13d769c70a",
+            valid = false,
+        ),
+        EdgeSignature(
+            "R = неутралната точка",
+            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "0100000000000000000000000000000000000000000000000000000000000000" +
+                "031782b544e27a7751f60f5562f9af3b297ac6a1865093adf06a4bf4c8466e0d",
+            valid = false,
+        ),
+        EdgeSignature(
+            "R от ред 8",
+            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05" +
+                "85c243458215320f20d1a58b411b9ee6389463815d60fc5460b3524d9e224006",
+            valid = false,
+        ),
+        EdgeSignature(
+            "R = неутралната точка, неканонично кодирана",
+            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" +
+                "6b5d6e476cf58287d32326f34800ff6b42a58c38e67f5011ee3ca1b69f3b5208",
+            valid = false,
+        ),
+    )
+
     /** RFC 4231 тестове 1, 2 и 6 (ключ по-дълъг от блока). */
     public fun checkHmac(hmac: HmacSha256) {
         assertEquals(
@@ -292,6 +365,7 @@ public object CryptoConformance {
         checkKeyAgreement(suite.keyAgreement)
         checkMlKem768(requireNotNull(suite.mlKem768) { "CryptoSuite must provide ML-KEM-768" })
         checkSignatures(suite.signer, suite.verifier)
+        checkEd25519EdgeCases(suite.verifier)
         checkKdf(suite.kdf)
         checkAeadBehavior(suite.aead)
         checkRandom(suite.random)

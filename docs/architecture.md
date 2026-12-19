@@ -21,7 +21,7 @@ flowchart TD
     end
     subgraph Crypto["Crypto layer"]
         Suite["CryptoSuite contract"]
-        Jca["JVM provider using JCA"]
+        Jca["JVM provider using JCA and Bouncy Castle"]
         Sodium["Wasm provider using libsodium"]
     end
     subgraph Persistence["Persistence adapters"]
@@ -55,7 +55,7 @@ The dotted backend edge means that server helpers reuse protocol types and valid
 | Language | Kotlin Multiplatform | 2.5.0 | Shared protocol and crypto contracts |
 | Build | Gradle Wrapper | 9.9.3 | Reproducible project build |
 | Common async APIs | kotlinx.coroutines | 1.11.0 | Suspendable protocol and storage contracts |
-| JVM crypto | JCA | JDK 27 | X25519, Ed25519, HMAC, SHA-512, AEAD, and secure random |
+| JVM crypto | JCA, Bouncy Castle | JDK 27 | X25519, Ed25519, HMAC, SHA-512, AEAD, and secure random |
 | Browser crypto | Kotlin/Wasm and libsodium wrappers | libsodium-wrappers-sumo 0.8.4 | Browser provider; ChaCha20-Poly1305 suite |
 | JVM persistence | SQLDelight and SQLite JDBC | SQLDelight 2.4.1 | Transactional key-value database |
 | Browser persistence | IndexedDB and Web Locks | Browser APIs | Async persistence with a single-writer guard |
@@ -170,7 +170,7 @@ flowchart LR
 | Module | Source sets / platform | Responsibility | Main dependencies |
 |---|---|---|---|
 | `:crypto-core` | `commonMain`, JVM, Wasm | Primitive interfaces, key wrappers, domain-separated KDF context, HKDF-SHA256 implementation | No external runtime crypto library |
-| `:crypto-provider-jvm` | JVM | JCA implementations and `JvmCryptoSuite` factory | `:crypto-core`; `:crypto-conformance` in tests |
+| `:crypto-provider-jvm` | JVM | JCA and Bouncy Castle implementations and `JvmCryptoSuite` factory | `:crypto-core`; `:crypto-conformance` in tests |
 | `:crypto-provider-wasm` | Wasm JS | libsodium-backed `SodiumCryptoSuite` and primitive implementations | `:crypto-core`, coroutines, npm libsodium package |
 | `:protocol-core` | Common, JVM, Wasm JS | Pairwise protocol, wire codecs, stores/ports, device utilities, persistence core | `:crypto-core`, coroutines |
 | `:storage-sqldelight` | Common API, JVM driver | SQLDelight-backed SQLite implementation of `BlobStore` | `:protocol-core`, SQLDelight runtime and SQLite JDBC driver |
@@ -184,7 +184,7 @@ flowchart LR
 1. **Application integration:** owns user authentication, identity/account lifecycle, network delivery, retries, UI trust prompts, master-key provisioning, and calls to `ProtocolEngine`.
 2. **Protocol API and domain:** owns pairwise session establishment, ratchet state transitions, packet parsing, trust policy decisions, prekey lifecycle, device-linking payloads, and fan-out planning.
 3. **Crypto abstraction:** defines primitive contracts and value types without choosing a platform implementation.
-4. **Provider and persistence adapters:** bind those contracts to JCA/libsodium and SQLite/IndexedDB.
+4. **Provider and persistence adapters:** bind those contracts to JCA/Bouncy Castle/libsodium and SQLite/IndexedDB.
 5. **Java backend helpers:** validate opaque client-submitted protocol objects; they do not participate in client-side session state.
 
 ### Current implementation boundary

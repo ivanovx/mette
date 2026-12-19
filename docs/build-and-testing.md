@@ -81,9 +81,9 @@ The Maven publication command publishes `:backend-java` and the JVM artifacts it
 | Module | Test focus |
 |---|---|
 | `:crypto-core` | Common value types, encoding, constant-time helpers, and KDF behavior |
-| `:crypto-provider-jvm` | JCA primitives, AES-GCM/ChaCha20-Poly1305, and shared crypto-conformance checks |
+| `:crypto-provider-jvm` | JCA/Bouncy Castle primitives, AES-GCM/ChaCha20-Poly1305, and shared crypto-conformance checks |
 | `:crypto-provider-wasm` | libsodium-backed primitives and shared crypto-conformance checks under Wasm/Node |
-| `:protocol-core` | Common protocol behavior plus JVM/Wasm engine tests, deterministic parser fuzzing, bundle validation, ratchet, persistence, devices, and fan-out |
+| `:protocol-core` | Common protocol behavior plus JVM/Wasm engine tests, deterministic parser fuzzing, seeded random conversations (reordering, loss, replay, tampering, crashes during commit), bundle validation, ratchet, persistence, devices, and fan-out |
 | `:storage-sqldelight` | SQLite adapter and transaction behavior |
 | `:storage-indexeddb` | Browser-only adapter; Wasm/Node compile checks plus IndexedDB/Web Locks browser runtime tests |
 | `:backend-java` | JVM backend helper validation and packet inspection |

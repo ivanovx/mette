@@ -4,6 +4,9 @@ package org.mette.protocol.storage
 class FakeBlobBackend(initial: List<BlobRow> = emptyList()) : BlobBackend {
     private val rows = LinkedHashMap<String, BlobRow>()
     var failNextCommit = false
+
+    /** Записът минава, но извикващият не научава — срив веднага след commit. Сторът трябва да се отвори наново. */
+    var crashAfterNextCommit = false
     val commits = ArrayList<List<BlobChange>>()
 
     init {
@@ -23,6 +26,10 @@ class FakeBlobBackend(initial: List<BlobRow> = emptyList()) : BlobBackend {
             val composite = "${c.table}/${c.key}"
             val value = c.value
             if (value == null) rows.remove(composite) else rows[composite] = BlobRow(c.table, c.key, value)
+        }
+        if (crashAfterNextCommit) {
+            crashAfterNextCommit = false
+            throw IllegalStateException("simulated crash after commit")
         }
     }
 

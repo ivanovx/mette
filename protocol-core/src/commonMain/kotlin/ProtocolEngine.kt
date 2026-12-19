@@ -423,8 +423,8 @@ public class ProtocolEngine(
         // успешна е архивирана сесия: тя се повишава до текуща, старата текуща отива в архива
         val promoted = newState?.copy() ?: record.previous[index - 1].copy()
         val archived = ArrayList<SessionState>()
-        archived += record.current.copy()
-        record.previous.forEachIndexed { i, s -> if (i != index - 1) archived += s.copy() }
+        archived += record.current.archivedCopy()
+        record.previous.forEachIndexed { i, s -> if (i != index - 1) archived += s.archivedCopy() }
         while (archived.size > limits.maxArchivedSessions) archived.removeAt(archived.size - 1).close()
         return SessionRecord(promoted, archived)
     }

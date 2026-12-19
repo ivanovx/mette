@@ -268,4 +268,26 @@ class PostQuantumSessionTest {
     private companion object {
         const val REGISTRATION = 7
     }
+
+    /** Архивираната сесия не пази първия си плик (ML-KEM шифротекст), но продължава да чете и да бъде повишавана. */
+    @Test
+    fun anArchivedSessionDropsItsHandshakeEnvelopeAndStillWorks() = runTest {
+        val a = node(alice)
+        val b = node(bob)
+        a.engine.establishSession(bob, b.publish(1))
+        val first = a.send(b, "first")
+        assertEquals("first", b.read(a, first))
+        val reply = b.send(a, "reply") // в старата сесия, още недоставено
+
+        a.engine.establishSession(bob, b.publish(2))
+        val record = assertNotNull(a.state.sessions.load(bob))
+        assertNotNull(record.current.pending)
+        assertNull(record.previous.single().pending)
+        record.close()
+
+        assertEquals("reply", a.read(b, reply)) // повишава архивираната сесия
+        val next = a.send(b, "next")
+        assertTrue(InboundPacket.decode(next) is InboundPacket.Message)
+        assertEquals("next", b.read(a, next))
+    }
 }

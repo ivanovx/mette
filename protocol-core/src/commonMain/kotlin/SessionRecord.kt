@@ -22,8 +22,8 @@ public class SessionRecord(
     /** Нова текуща сесия; старата влиза в архива като копие. [newCurrent] се поема. */
     public fun withNewCurrent(newCurrent: SessionState, maxArchived: Int): SessionRecord {
         val archived = ArrayList<SessionState>()
-        archived += current.copy()
-        previousList.forEach { archived += it.copy() }
+        archived += current.archivedCopy()
+        previousList.forEach { archived += it.archivedCopy() }
         while (archived.size > maxArchived) archived.removeAt(archived.size - 1).close()
         return SessionRecord(newCurrent, archived)
     }

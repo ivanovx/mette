@@ -1,7 +1,7 @@
 package org.mette.crypto.jvm
 
+import org.bouncycastle.math.ec.rfc8032.Ed25519
 import org.mette.crypto.Bytes
-import org.mette.crypto.CryptoException
 import org.mette.crypto.DomainContext
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SignatureVerifier
@@ -19,22 +19,27 @@ public class JcaEd25519Verifier : SignatureVerifier {
     ): Boolean {
         if (signature.size != SIGNATURE_SIZE) return false
         val encodedKey = publicKey.copyBytes()
-        if (isSmallOrder(encodedKey)) return false
-        val key = try {
-            KeyFactory.getInstance("Ed25519")
+        if (isSmallOrder(encodedKey) || isSmallOrder(signature)) return false // ключът и R, както в libsodium
+        val payload = domain.signingPayload(message)
+        // Bouncy Castle проверява уравнението, умножено по 8, т.е. приема повече от JCA и libsodium. Разлика има само при
+        // ключ или R извън основната подгрупа (честен подписващ не създава такива); там решава JCA, за да приемат всички
+        // платформи едно и също.
+        if (!Ed25519.verify(signature, 0, encodedKey, 0, payload, 0, payload.size)) return false
+        if (Ed25519.validatePublicKeyFull(encodedKey, 0) && Ed25519.validatePublicKeyFull(signature, 0)) return true
+        return verifyWithJca(encodedKey, payload, signature)
+    }
+
+    private fun verifyWithJca(encodedKey: ByteArray, payload: ByteArray, signature: ByteArray): Boolean =
+        try {
+            val key = KeyFactory.getInstance("Ed25519")
                 .generatePublic(X509EncodedKeySpec(Bytes.concat(ED25519_SPKI_PREFIX, encodedKey)))
-        } catch (e: GeneralSecurityException) {
-            throw CryptoException.InvalidPublicKey(cause = e)
-        }
-        return try {
             val sig = Signature.getInstance("Ed25519")
             sig.initVerify(key)
-            sig.update(domain.signingPayload(message))
+            sig.update(payload)
             sig.verify(signature)
         } catch (e: GeneralSecurityException) {
             false
         }
-    }
 
     public companion object {
         public const val SIGNATURE_SIZE: Int = 64
@@ -53,8 +58,9 @@ public class JcaEd25519Verifier : SignatureVerifier {
             "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
         ).map { it.hexToByteArray() }
 
-        private fun isSmallOrder(key: ByteArray): Boolean {
-            val y = key.copyOf().also { it[31] = (it[31].toInt() and 0x7F).toByte() }
+        /** Гледа първите 32 байта: ключ или R в началото на подпис. */
+        private fun isSmallOrder(encoded: ByteArray): Boolean {
+            val y = encoded.copyOf(32).also { it[31] = (it[31].toInt() and 0x7F).toByte() }
             return SMALL_ORDER_KEYS.any { it.contentEquals(y) }
         }
     }

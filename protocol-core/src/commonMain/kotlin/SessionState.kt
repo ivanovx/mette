@@ -76,6 +76,12 @@ public class SessionState(
             postQuantum?.copy(),
         )
 
+    /**
+     * Копие за архива, без [pending]: архивирана сесия изпраща отново едва след като успешно дешифрира съобщение, а то
+     * и без това изчиства [pending]. Спестява над 1 KB на V3 сесия при всяко четене и запис на записа.
+     */
+    internal fun archivedCopy(): SessionState = copy().also { it.pending = null }
+
     override fun close() {
         rootKey.wipe()
         dhSelf.close()

@@ -12,7 +12,7 @@
 - Post-quantum sessions (protocol version 3): hybrid X3DH + ML-KEM-768 handshake, last-resort ML-KEM prekeys, and a periodic ML-KEM ratchet.
 - Signed prekey bundles, one-time prekeys, identity trust decisions, and safety-number utilities.
 - Multi-device reconciliation, fan-out planning, and device-linking payloads.
-- Common crypto contracts with a JVM JCA provider and a Wasm libsodium provider.
+- Common crypto contracts with a JVM provider (JCA and Bouncy Castle) and a Wasm libsodium provider.
 - Encrypted-at-rest protocol state behind a transactional key-value storage API, with SQLite and IndexedDB adapters.
 - Java-callable backend helpers for bundle validation, packet inspection, and linking-message parsing.
 
@@ -43,7 +43,7 @@ To omit Wasm targets in an environment without the Wasm/Node toolchain, add `-Pe
 | Module | Purpose |
 |---|---|
 | `:crypto-core` | Platform-neutral crypto contracts, key wrappers, domain contexts, and common KDF code |
-| `:crypto-provider-jvm` | JVM JCA implementation for X25519, Ed25519, hashing, KDF, AEAD, and secure random |
+| `:crypto-provider-jvm` | JVM implementation (JCA and Bouncy Castle) for X25519, Ed25519, hashing, KDF, AEAD, and secure random |
 | `:crypto-provider-wasm` | Kotlin/Wasm provider backed by libsodium |
 | `:protocol-core` | Pairwise protocol, packet codecs, session state, trust, prekeys, linking, and device utilities |
 | `:storage-sqldelight` | JVM SQLite `BlobStore` adapter |

@@ -5,6 +5,9 @@ import org.mette.crypto.DomainContext
 import org.mette.crypto.HkdfSha256
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.PKCS8EncodedKeySpec
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -91,6 +94,23 @@ class SignatureTest {
         assertFalse(verifier.verify(kp.publicKey, msg, sig, DomainContext(1, "sig/prekey-bundle")))
         assertFalse(verifier.verify(kp.publicKey, "other".encodeToByteArray(), sig, domain))
         assertFalse(verifier.verify(kp.publicKey, msg, sig.copyOf(10), domain))
+    }
+
+    /** Подписите са стандартният Ed25519: JCA ги проверява и създава същите байтове. */
+    @Test
+    fun signaturesMatchJca() {
+        repeat(20) { round ->
+            val pair = signer.generateKeyPair()
+            val msg = ByteArray(round * 7) { it.toByte() }
+            val payload = domain.signingPayload(msg)
+            val pkcs8 = "302e020100300506032b657004220420".hexToByteArray() + pair.privateKey.copyBytes()
+            val jca = Signature.getInstance("Ed25519")
+            jca.initSign(KeyFactory.getInstance("Ed25519").generatePrivate(PKCS8EncodedKeySpec(pkcs8)))
+            jca.update(payload)
+            val signature = signer.sign(pair.privateKey, msg, domain)
+            assertContentEquals(jca.sign(), signature)
+            assertTrue(verifier.verify(pair.publicKey, msg, signature, domain))
+        }
     }
 }
 
