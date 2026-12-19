@@ -17,8 +17,8 @@ import org.mette.protocol.SignedPreKeyRecord
 import org.mette.protocol.peerAddress
 
 /**
- * V2 handshake композиция: смесва X3DH резултата и еднократния ML-KEM-768 секрет чрез
- * версиониран KDF, обвързан с transcript. Обикновеният ratchet packet остава във формат V1.
+ * V2/V3 handshake композиция: смесва X3DH резултата и ML-KEM-768 секрета (към еднократен или, във V3, към резервния
+ * ключ на signed prekey-а) чрез версиониран KDF, обвързан с transcript.
  */
 internal class PqXdh(
     private val suite: CryptoSuite,
@@ -37,19 +37,18 @@ internal class PqXdh(
         senderRegistrationId: Int,
     ): Initiation {
         val mlKem = suite.mlKem768 ?: throw ProtocolError.PostQuantumUnavailable()
-        val publicKey = bundle.oneTimeMlKemPreKey ?: throw ProtocolError.HandshakeFailed()
-        val preKeyId = bundle.oneTimeMlKemPreKeyId ?: throw ProtocolError.HandshakeFailed()
+        val publicKey = bundle.oneTimeMlKemPreKey ?: bundle.lastResortMlKemPreKey ?: throw ProtocolError.HandshakeFailed()
         val classical = x3dh.initiate(identity, bundle)
         try {
             val encapsulation = mlKem.encapsulate(publicKey)
             try {
                 val info = transcript(
-                    sender, bundle.address, senderRegistrationId, bundle.registrationId,
+                    bundle.version, sender, bundle.address, senderRegistrationId, bundle.registrationId,
                     identity.signing.publicKey, identity.dh.publicKey, bundle.identityDhKey,
                     classical.ephemeral.publicKey, bundle.signedPreKeyId, bundle.signedPreKey,
-                    bundle.oneTimePreKeyId, preKeyId, publicKey, encapsulation.ciphertext,
+                    bundle.oneTimePreKeyId, bundle.oneTimeMlKemPreKeyId, publicKey, encapsulation.ciphertext,
                 )
-                val secret = mix(classical.secret, encapsulation.sharedSecret, info)
+                val secret = mix(bundle.version, classical.secret, encapsulation.sharedSecret, info)
                 return Initiation(secret, classical.ephemeral, encapsulation.ciphertext)
             } finally {
                 encapsulation.sharedSecret.wipe()
@@ -63,6 +62,7 @@ internal class PqXdh(
     }
 
     fun respond(
+        version: Int,
         classicalSecret: SecretBytes,
         ciphertext: ByteArray,
         privateKey: SecretBytes,
@@ -77,26 +77,26 @@ internal class PqXdh(
         signedPreKeyId: Int,
         signedPreKey: PublicKeyBytes,
         oneTimePreKeyId: Int?,
-        oneTimeMlKemPreKeyId: Int,
-        oneTimeMlKemPublicKey: org.mette.crypto.MlKem768PublicKey,
+        oneTimeMlKemPreKeyId: Int?,
+        mlKemPublicKey: org.mette.crypto.MlKem768PublicKey,
     ): SecretBytes {
         val mlKem = suite.mlKem768 ?: throw ProtocolError.PostQuantumUnavailable()
         if (ciphertext.size != MlKem768Encapsulation.CIPHERTEXT_SIZE) throw ProtocolError.HandshakeFailed()
         val kemSecret = mlKem.decapsulate(ciphertext, privateKey)
         try {
             val info = transcript(
-                sender, recipient, senderRegistrationId, recipientRegistrationId,
+                version, sender, recipient, senderRegistrationId, recipientRegistrationId,
                 senderSigningKey, senderIdentityDhKey, recipientIdentityDhKey, ephemeralKey,
                 signedPreKeyId, signedPreKey, oneTimePreKeyId, oneTimeMlKemPreKeyId,
-                oneTimeMlKemPublicKey, ciphertext,
+                mlKemPublicKey, ciphertext,
             )
-            return mix(classicalSecret, kemSecret, info)
+            return mix(version, classicalSecret, kemSecret, info)
         } finally {
             kemSecret.wipe()
         }
     }
 
-    private fun mix(classical: SecretBytes, kem: SecretBytes, info: ByteArray): SecretBytes {
+    private fun mix(version: Int, classical: SecretBytes, kem: SecretBytes, info: ByteArray): SecretBytes {
         val inputBytes = ByteArray(64)
         try {
             classical.withBytes { it.copyInto(inputBytes, 0) }
@@ -105,7 +105,7 @@ internal class PqXdh(
             try {
                 return suite.kdf.derive(
                     input,
-                    DomainContext(ProtocolVersion.V2, DomainPurposes.PQXDH_SECRET, info),
+                    DomainContext(version, DomainPurposes.PQXDH_SECRET, info),
                     MlKem768Encapsulation.SHARED_SECRET_SIZE,
                 )
             } finally {
@@ -117,6 +117,7 @@ internal class PqXdh(
     }
 
     private fun transcript(
+        version: Int,
         sender: PeerAddress,
         recipient: PeerAddress,
         senderRegistrationId: Int,
@@ -128,8 +129,8 @@ internal class PqXdh(
         signedPreKeyId: Int,
         signedPreKey: PublicKeyBytes,
         oneTimePreKeyId: Int?,
-        oneTimeMlKemPreKeyId: Int,
-        oneTimeMlKemPublicKey: org.mette.crypto.MlKem768PublicKey,
+        oneTimeMlKemPreKeyId: Int?,
+        mlKemPublicKey: org.mette.crypto.MlKem768PublicKey,
         ciphertext: ByteArray,
     ): ByteArray {
         val w = BinaryWriter(2048)
@@ -150,8 +151,9 @@ internal class PqXdh(
             w.u8(1)
             w.u32(oneTimePreKeyId.toLong())
         }
-        w.u32(oneTimeMlKemPreKeyId.toLong())
-        w.bytes(oneTimeMlKemPublicKey.copyBytes())
+        if (version == ProtocolVersion.V3) w.u8(if (oneTimeMlKemPreKeyId == null) 0 else 1)
+        if (oneTimeMlKemPreKeyId != null) w.u32(oneTimeMlKemPreKeyId.toLong())
+        w.bytes(mlKemPublicKey.copyBytes())
         w.bytes(ciphertext)
         return w.toByteArray()
     }

@@ -1,5 +1,6 @@
 package org.mette.protocol.storage
 
+import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PeerAddress
 
 internal object StoreKeys {
@@ -14,6 +15,14 @@ internal object StoreKeys {
         "${skippedScopePrefix(scope)}${keyId.toHexString()}|$counter"
 
     fun skippedScopePrefix(scope: String): String = "${scope.encodeToByteArray().toHexString()}|"
+
+    /** Обхватът на ключ от [skipped]. */
+    fun skippedScope(key: String): String = key.substringBefore('|')
+
+    fun handshake(signedPreKeyId: Int, baseKey: PublicKeyBytes): String =
+        "${handshakePrefix(signedPreKeyId)}${baseKey.copyBytes().toHexString()}"
+
+    fun handshakePrefix(signedPreKeyId: Int): String = "$signedPreKeyId|"
 
     fun context(table: String, key: String): String = "$table|$key"
 }

@@ -32,8 +32,41 @@ public class SafetyNumberGenerator(
 
     public fun fingerprint(stableIdentifier: ByteArray, identityKey: PublicKeyBytes): String {
         val key33 = Bytes.concat(byteArrayOf(DJB_TYPE), identityKey.copyBytes())
-        var h = Bytes.concat(Bytes.u16be(FINGERPRINT_VERSION), key33, stableIdentifier)
-        repeat(iterations) { h = sha512.digest(Bytes.concat(h, key33)) }
+        return digits(FINGERPRINT_VERSION, key33, stableIdentifier)
+    }
+
+    /**
+     * Отпечатък върху ДВАТА идентични ключа. [generate] покрива само X25519 ключа (заради съвместимостта със Signal),
+     * така че подменен Ed25519 ключ не променя онези цифри. Не е съвместим със Signal; двете страни трябва да
+     * ползват един и същи вариант.
+     */
+    public fun identityFingerprint(stableIdentifier: ByteArray, identity: IdentityPublicKeys): String {
+        return digits(IDENTITY_FINGERPRINT_VERSION, keyMaterial(identity), stableIdentifier)
+    }
+
+    /** Safety number върху пълните идентичности — препоръчителният вариант за Mette клиенти. */
+    public fun generateForIdentities(
+        localStableIdentifier: ByteArray,
+        localIdentity: IdentityPublicKeys,
+        remoteStableIdentifier: ByteArray,
+        remoteIdentity: IdentityPublicKeys,
+    ): SafetyNumber =
+        combine(
+            identityFingerprint(localStableIdentifier, localIdentity),
+            identityFingerprint(remoteStableIdentifier, remoteIdentity),
+        )
+
+    /** Цифрите за сверяване при свързване на устройство; отделна версия => никога не съвпадат със safety number. */
+    internal fun linkingCode(transcript: ByteArray, identity: IdentityPublicKeys): String =
+        digits(LINKING_CODE_VERSION, keyMaterial(identity), transcript)
+
+    private fun keyMaterial(identity: IdentityPublicKeys): ByteArray =
+        Bytes.concat(
+            byteArrayOf(DJB_TYPE), identity.dhKey.copyBytes(), byteArrayOf(ED25519_TYPE), identity.signingKey.copyBytes(),
+        )
+
+    private fun digits(version: Int, keyMaterial: ByteArray, stableIdentifier: ByteArray): String {
+        val h = sha512.iterate(Bytes.concat(Bytes.u16be(version), keyMaterial, stableIdentifier), keyMaterial, iterations)
         val out = StringBuilder(DIGITS_PER_PARTY)
         for (chunk in 0 until CHUNKS) {
             var v = 0L
@@ -49,10 +82,14 @@ public class SafetyNumberGenerator(
         remoteStableIdentifier: ByteArray,
         remoteIdentityKey: PublicKeyBytes,
     ): SafetyNumber {
-        val local = fingerprint(localStableIdentifier, localIdentityKey)
-        val remote = fingerprint(remoteStableIdentifier, remoteIdentityKey)
-        return SafetyNumber(if (local <= remote) local + remote else remote + local)
+        return combine(
+            fingerprint(localStableIdentifier, localIdentityKey),
+            fingerprint(remoteStableIdentifier, remoteIdentityKey),
+        )
     }
+
+    private fun combine(local: String, remote: String): SafetyNumber =
+        SafetyNumber(if (local <= remote) local + remote else remote + local)
 
     /** Удобство: stable identifier като UTF-8 низ (напр. E.164 номер). */
     public fun generate(
@@ -69,7 +106,10 @@ public class SafetyNumberGenerator(
     public companion object {
         public const val DEFAULT_ITERATIONS: Int = 5_200
         private const val FINGERPRINT_VERSION = 0
+        private const val IDENTITY_FINGERPRINT_VERSION = 1
+        private const val LINKING_CODE_VERSION = 2
         private const val DJB_TYPE: Byte = 0x05
+        private const val ED25519_TYPE: Byte = 0x06
         private const val CHUNKS = 6
         private const val CHUNK_BYTES = 5
         private const val DIGITS_PER_CHUNK = 5

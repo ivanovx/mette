@@ -14,10 +14,11 @@ public class LinkingSession internal constructor(
     private var finished = false
 
     /**
-     * Дешифрира и валидира получената идентичност. При грешка сесията остава отворена (може да дойде верен
+     * Дешифрира и валидира получената идентичност. Това НЕ доказва кой я е изпратил — за това служи сверяването на
+     * [PendingLink.verificationCode], едва след което [PendingLink.confirm] я предава. При грешка сесията остава отворена (може да дойде верен
      * плик); при успех е завършена и повторно извикване дава [IllegalStateException].
      */
-    public fun accept(envelope: ProvisioningEnvelope): ProvisionedIdentity {
+    public fun accept(envelope: ProvisioningEnvelope): PendingLink {
         check(!finished) { "linking session already finished" }
         if (envelope.version != ProtocolVersion.V1) throw ProtocolError.UnsupportedVersion(envelope.version)
         if (envelope.suiteId != suite.suiteId) throw ProtocolError.ProvisioningFailed()
@@ -47,15 +48,16 @@ public class LinkingSession internal constructor(
         } finally {
             plaintext.fill(0)
         }
-        try {
+        val code = try {
             decoded.second.verifyConsistency(suite)
+            linkVerificationCode(suite, request, envelope, decoded.second.publicKeys)
         } catch (e: Throwable) {
             decoded.second.close()
             throw e
         }
         finished = true
         ephemeral.close()
-        return ProvisionedIdentity(decoded.first, decoded.second)
+        return PendingLink(code, ProvisionedIdentity(decoded.first, decoded.second))
     }
 
     override fun close() {

@@ -59,6 +59,28 @@ public object CryptoConformance {
                 "Test Using Larger Than Block-Size Key - Hash Key First".encodeToByteArray(),
             ).toHexString(),
         )
+        checkKeyedHmac(hmac)
+    }
+
+    /** [HmacSha256.withKey] трябва да съвпада с отделни [HmacSha256.mac] извиквания. */
+    public fun checkKeyedHmac(hmac: HmacSha256) {
+        for (keySize in listOf(1, 32, 64, 131)) {
+            val key = ByteArray(keySize) { it.toByte() }
+            val inputs = listOf(0, 1, 3, 4, 5, 63, 64, 65, 200).map { size -> ByteArray(size) { (it * 7).toByte() } }
+            val keyed = hmac.withKey(key) { mac -> inputs.map(mac) }
+            inputs.forEachIndexed { i, input -> assertContentEquals(hmac.mac(key, input), keyed[i]) }
+        }
+    }
+
+    /** [Sha512.iterate] трябва да съвпада с наивната дефиниция. */
+    public fun checkSha512Iterate(sha: Sha512) {
+        val initial = "initial".encodeToByteArray()
+        val suffix = ByteArray(33) { (it + 1).toByte() }
+        var expected = initial
+        for (rounds in 1..5) {
+            expected = sha.digest(expected + suffix)
+            assertContentEquals(expected, sha.iterate(initial, suffix, rounds))
+        }
     }
 
     public fun checkSha512(sha: Sha512) {
@@ -105,6 +127,10 @@ public object CryptoConformance {
 
             assertFailsWith<CryptoException.InvalidCiphertext> {
                 kem.decapsulate(ciphertext.copyOf(MlKem768Encapsulation.CIPHERTEXT_SIZE - 1), recipient.privateKey)
+            }
+            // FIPS 203 §7.2: коефициенти >= q са невалиден публичен ключ
+            assertFailsWith<CryptoException.InvalidPublicKey> {
+                kem.encapsulate(MlKem768PublicKey(ByteArray(MlKem768PublicKey.PUBLIC_KEY_SIZE) { -1 }))
             }
             val invalidPrivateKey = SecretBytes.adopt(ByteArray(1))
             try {
@@ -198,6 +224,10 @@ public object CryptoConformance {
         assertFalse(verifier.verify(publicKey, message, signature.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }, domain))
         assertFalse(verifier.verify(publicKey, message, signature.copyOf(63), domain))
 
+        // Ключ от малък ред: R = неутралния елемент, S = 0 би бил валиден подпис за всяко съобщение.
+        val identityPoint = ByteArray(32).also { it[0] = 1 }
+        assertFalse(verifier.verify(PublicKeyBytes(identityPoint), message, identityPoint + ByteArray(32), domain))
+
         val pair = signer.generateKeyPair()
         assertTrue(verifier.verify(pair.publicKey, message, signer.sign(pair.privateKey, message, domain), domain))
     }
@@ -258,6 +288,7 @@ public object CryptoConformance {
     public fun checkSuite(suite: CryptoSuite) {
         checkDomainEncoding()
         checkSha512(suite.sha512)
+        checkSha512Iterate(suite.sha512)
         checkKeyAgreement(suite.keyAgreement)
         checkMlKem768(requireNotNull(suite.mlKem768) { "CryptoSuite must provide ML-KEM-768" })
         checkSignatures(suite.signer, suite.verifier)

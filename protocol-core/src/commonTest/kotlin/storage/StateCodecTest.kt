@@ -1,5 +1,6 @@
 package org.mette.protocol.storage
 
+import org.mette.protocol.LastResortMlKemPreKey
 import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.MlKem768KeyPair
@@ -13,6 +14,8 @@ import org.mette.protocol.OneTimePreKeyRecord
 import org.mette.protocol.OneTimeMlKemPreKeyRecord
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.PendingPreKey
+import org.mette.protocol.PostQuantumHeader
+import org.mette.protocol.PostQuantumRatchet
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.RatchetChain
 import org.mette.protocol.SessionRecord
@@ -50,7 +53,38 @@ class StateCodecTest {
         ) else null,
     )
 
+    private fun postQuantumState(id: String): SessionState {
+        val base = state(id, full = false)
+        return SessionState(
+            base.sessionId, base.remote, base.remoteRegistrationId, base.localIdentityDhKey, base.remoteIdentityDhKey,
+            base.baseKey, base.rootKey, base.dhSelf, base.dhRemote, base.sendChain, base.recvChain, 1,
+            // резервен ключ: шифротекст без id
+            PendingPreKey(key(10), 4, null, bytes(13, 64), 77, null, bytes(15, MlKem768Encapsulation.CIPHERTEXT_SIZE), 3),
+            PostQuantumRatchet(
+                PostQuantumHeader(MlKem768PublicKey(bytes(16, 1184)), bytes(17, 1088)),
+                MlKem768KeyPair(MlKem768PublicKey(bytes(18, 1184)), SecretBytes.copyOf(bytes(19, 2400))),
+                MlKem768PublicKey(bytes(20, 1184)), 6,
+            ),
+        )
+    }
+
     private fun record() = SessionRecord(state("aa11", full = true), listOf(state("bb22", full = false), state("cc33", full = true)))
+
+    @Test
+    fun postQuantumSessionRoundTripsAndRejectsTruncation() {
+        val encoded = StateCodec.encodeSessionRecord(SessionRecord(postQuantumState("dd44")))
+        val decoded = StateCodec.decodeSessionRecord(encoded).current
+        assertContentEquals(encoded, StateCodec.encodeSessionRecord(SessionRecord(decoded)))
+        assertEquals(3, decoded.version)
+        assertEquals(3, decoded.pending?.handshakeVersion)
+        assertNull(decoded.pending?.oneTimeMlKemPreKeyId)
+        assertEquals(6, decoded.postQuantum?.chainsSinceKey)
+        assertEquals(2400, decoded.postQuantum?.selfKey?.privateKey?.size)
+        assertEquals(MlKem768PublicKey(bytes(20, 1184)), decoded.postQuantum?.remoteKey)
+        for (len in 0 until encoded.size step 17) {
+            assertFailsWith<ProtocolError.StorageError>("len=$len") { StateCodec.decodeSessionRecord(encoded.copyOf(len)) }
+        }
+    }
 
     @Test
     fun sessionRecordRoundTrips() {
@@ -89,13 +123,13 @@ class StateCodecTest {
     fun trailingBytesAndUnknownVersionAreRejected() {
         val encoded = StateCodec.encodeSessionRecord(record())
         assertFailsWith<ProtocolError.StorageError> { StateCodec.decodeSessionRecord(encoded + byteArrayOf(0)) }
-        assertFailsWith<ProtocolError.StorageError> { StateCodec.decodeSessionRecord(encoded.copyOf().also { it[0] = 3 }) }
+        assertFailsWith<ProtocolError.StorageError> { StateCodec.decodeSessionRecord(encoded.copyOf().also { it[0] = 4 }) }
     }
 
-    @Test
-    fun versionOneSessionWithPendingPreKeyRemainsReadable() {
+    /** Записите на предишните издания: без handshakeVersion и без ML-KEM ratchet. */
+    private fun legacySession(version: Int): ByteArray {
         val w = org.mette.protocol.BinaryWriter()
-        w.u8(1)
+        w.u8(version)
         w.lengthPrefixed("legacy".encodeToByteArray())
         w.peerAddress(PeerAddress("bob", 2))
         w.u32(22)
@@ -117,12 +151,54 @@ class StateCodecTest {
         w.u32(12)
         w.bytes(bytes(13, 64))
         w.u32(77)
+        if (version == 2) {
+            w.u8(1)
+            w.u32(9)
+            w.bytes(bytes(14, 1088))
+        }
         w.u16(0)
+        return w.toByteArray()
+    }
 
-        val decoded = StateCodec.decodeSessionRecord(w.toByteArray())
+    @Test
+    fun versionOneSessionWithPendingPreKeyRemainsReadable() {
+        val decoded = StateCodec.decodeSessionRecord(legacySession(1))
         assertEquals("legacy", decoded.current.sessionId)
         assertEquals(12, decoded.current.pending?.oneTimePreKeyId)
         assertNull(decoded.current.pending?.oneTimeMlKemPreKeyId)
+        assertEquals(1, decoded.current.pending?.handshakeVersion)
+        assertEquals(1, decoded.current.version)
+    }
+
+    @Test
+    fun versionTwoSessionRemainsReadableAndKeepsItsProtocolVersion() {
+        val decoded = StateCodec.decodeSessionRecord(legacySession(2))
+        assertEquals(9, decoded.current.pending?.oneTimeMlKemPreKeyId)
+        assertEquals(2, decoded.current.pending?.handshakeVersion)
+        assertEquals(1, decoded.current.version)
+
+        // презаписването надгражда формата на диска, не и протокола на сесията
+        val rewritten = StateCodec.encodeSessionRecord(decoded)
+        assertEquals(3, rewritten[0].toInt())
+        val again = StateCodec.decodeSessionRecord(rewritten)
+        assertEquals(2, again.current.pending?.handshakeVersion)
+        assertContentEquals(bytes(14, 1088), again.current.pending?.oneTimeMlKemCiphertext)
+        assertEquals(1, again.current.version)
+    }
+
+    @Test
+    fun signedPreKeyWithLastResortKeyRoundTrips() {
+        val mlKem = LastResortMlKemPreKey(
+            MlKem768KeyPair(MlKem768PublicKey(bytes(5, 1184)), SecretBytes.copyOf(bytes(6, 2400))), bytes(7, 64),
+        )
+        val record = SignedPreKeyRecord(7, KeyPairBytes(secret(1), key(2)), 5L, bytes(3, 64), mlKem)
+        val encoded = StateCodec.encodeSignedPreKey(record)
+        assertEquals(2, encoded[0].toInt())
+        val decoded = StateCodec.decodeSignedPreKey(encoded)
+        assertContentEquals(bytes(5, 1184), decoded.lastResortMlKem?.keyPair?.publicKey?.copyBytes())
+        assertContentEquals(bytes(7, 64), decoded.lastResortMlKem?.signature)
+        assertContentEquals(encoded, StateCodec.encodeSignedPreKey(decoded))
+        assertFailsWith<ProtocolError.StorageError> { StateCodec.decodeSignedPreKey(encoded.copyOf(encoded.size - 1)) }
     }
 
     @Test

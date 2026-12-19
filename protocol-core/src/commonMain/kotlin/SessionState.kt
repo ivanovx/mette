@@ -1,6 +1,7 @@
 package org.mette.protocol
 
 import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
 
@@ -24,7 +25,14 @@ public class SessionState(
     recvChain: RatchetChain?,
     previousSendChainLength: Long,
     pending: PendingPreKey?,
+    postQuantum: PostQuantumRatchet? = null,
 ) : AutoCloseable {
+    init {
+        require(pending == null || (pending.handshakeVersion == ProtocolVersion.V3) == (postQuantum != null)) {
+            "pending handshake does not match the session version"
+        }
+    }
+
     public var rootKey: SecretBytes = rootKey
         internal set
 
@@ -47,6 +55,13 @@ public class SessionState(
     public var pending: PendingPreKey? = pending
         internal set
 
+    /** Има го точно във V3 сесиите. */
+    public var postQuantum: PostQuantumRatchet? = postQuantum
+        internal set
+
+    /** Версията на [WirePacket] в тази сесия: V1 (след V1/V2 handshake) или V3. Не се променя. */
+    public val version: Int get() = if (postQuantum == null) ProtocolVersion.V1 else ProtocolVersion.V3
+
     /** Дълбоко копие (всички тайни се копират). */
     public fun copy(): SessionState =
         SessionState(
@@ -58,6 +73,7 @@ public class SessionState(
             recvChain?.copy(),
             previousSendChainLength,
             pending,
+            postQuantum?.copy(),
         )
 
     override fun close() {
@@ -65,5 +81,6 @@ public class SessionState(
         dhSelf.close()
         sendChain?.close()
         recvChain?.close()
+        postQuantum?.close()
     }
 }

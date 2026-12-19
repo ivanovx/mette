@@ -60,14 +60,14 @@ preKeyManager.acknowledgePublishedOneTimePreKeys(
 )
 ```
 
-Call the acknowledgement only for IDs the server confirms as accepted; on timeout, retain the queue and retry idempotently. Never delete local private prekeys to reconcile a server count: a server may already have handed a key out. The host validates each uploaded KEM prekey, then assembles a V2 fetch bundle with `BundleAssembler.withOneTimeMlKemPreKey`; it may add a classical one-time prekey afterward. A fetched V2 bundle chooses the hybrid handshake and does not fall back silently to V1. If a signed prekey was not rotated but the server needs the current bundle re-published, use `currentSignedPreKeyBundle()`. The library does not make network calls.
+Call the acknowledgement only for IDs the server confirms as accepted; on timeout, retain the queue and retry idempotently. Never delete local private prekeys to reconcile a server count: a server may already have handed a key out. The host validates each uploaded KEM prekey, then assembles a fetch bundle with `BundleAssembler.withOneTimeMlKemPreKey`; it may add a classical one-time prekey afterward. New signed prekeys use protocol version 3 by default, which older clients cannot read; follow the [rollout steps](protocol-core.md#rollout) before enabling it in a deployed product. If a signed prekey was not rotated but the server needs the current bundle re-published, use `currentSignedPreKeyBundle()`. The library does not make network calls.
 
 ## Establish sessions and send to devices
 
 Obtain the recipient's device list and bundles through the application service. Reconcile fresh device data before planning fan-out. For every planned address without a current session, fetch and decode a bundle, then call `establishSession`.
 
 ```kotlin
-DeviceListReconciler(state.devices, state.sessions).reconcile(recipientUserId, freshDevices)
+DeviceListReconciler(state.devices, engine).reconcile(recipientUserId, freshDevices)
 val plan = fanOutPlanner.plan(recipientUserId)
 
 for (target in plan.needingSession) {
@@ -112,15 +112,19 @@ val plaintext = engine.decrypt(senderAddress, packetBytes, appContext)
 
 The engine handles both ordinary `WirePacket` messages and initial `PreKeyMessage` messages. Only deliver plaintext to application code after `decrypt` returns successfully. Treat protocol errors as failed input and do not silently retry with altered identity or context.
 
+A first message that used no one-time prekey is accepted once per signed prekey. After `resetSession`, further messages of the old session fail with `ProtocolError.ReplayDetected` or `SessionNotFound`; the sender has to establish a new session.
+
 ## Identity changes and user confirmation
 
 When a bundle presents a changed remote identity, `establishSession` raises `ProtocolError.UntrustedIdentity`. Present the change through the application's trusted UI flow. After explicit user approval, call `acceptIdentityChange(userId, newIdentity, affectedDevices)`; this resets those device sessions and records the new trusted identity. Never auto-accept changed identity keys.
 
-The project also provides `SafetyNumberGenerator`; it uses the X25519 identity key and stable account identifiers. The application's identifier normalization must match the product's identity model.
+An inbound first message with a changed identity also fails with `UntrustedIdentity` and changes nothing, so it can be decrypted again after approval. With `IdentityChangePolicy.ALLOW_WITH_FLAG`, use `engine.receive(...)` and show a warning when `newSessionTrust` is `UNTRUSTED_CHANGED_KEY`.
+
+The project also provides `SafetyNumberGenerator`; prefer `generateForIdentities`, which covers both identity keys and stable account identifiers. The application's identifier normalization must match the product's identity model.
 
 ## Link a new device
 
-The new device creates a `LinkingSession` and transfers its encoded request through an authenticated, non-substitutable pairing channel such as an in-person QR scan. The primary device validates and authorizes the request, then the new device authenticates the returned envelope.
+The new device creates a `LinkingSession` and transfers its encoded request by an in-person QR scan. The primary device validates and authorizes the request, the new device decrypts the returned envelope, and the user compares a code on both screens.
 
 ```kotlin
 // New device
@@ -128,20 +132,28 @@ val linking = DeviceLinkInitiator(suite).start(nowMillis())
 showPairingCode(linking.request.encode())
 
 // Primary device, after scanning the request
-val envelope = DeviceLinkAuthorizer(suite).authorize(
-    request = LinkingRequest.decode(scannedBytes),
-    primaryIdentity = identities.getLocalIdentity(),
-    primaryAddress = identities.getLocalAddress(),
-    newDeviceId = assignedDeviceId,
+val authorizer = DeviceLinkAuthorizer(suite)
+val request = LinkingRequest.decode(scannedBytes)
+val envelope = authorizer.authorize(
+    request = request,
+    identity = identities.getLocalIdentity(),
+    primary = identities.getLocalAddress(),
+    assignedDeviceId = assignedDeviceId,
     nowMillis = nowMillis(),
 )
 api.sendProvisioningEnvelope(envelope.encode())
+showCode(authorizer.verificationCode(request, envelope, identities.getLocalIdentity().publicKeys))
 
 // New device, after receiving the relayed envelope
-val provisioned = linking.accept(ProvisioningEnvelope.decode(envelopeBytes))
+val pending = linking.accept(ProvisioningEnvelope.decode(envelopeBytes))
+if (userConfirmsSameCode(pending.verificationCode)) {
+    persist(pending.confirm())
+} else {
+    pending.close() // start over with a new request
+}
 ```
 
-The relay sees the opaque request/envelope bytes but does not learn the identity private keys. The application must authenticate the pairing channel, assign device IDs, and persist the provisioned identity using `PersistentIdentityKeyStore.open`.
+The relay sees the opaque request/envelope bytes but does not learn the identity private keys. Anyone who saw the request can answer it, so never skip the comparison and never shorten the code. Before calling `authorize`, ask the user whether they are really adding a device. The application must also assign device IDs and persist the provisioned identity using `PersistentIdentityKeyStore.open`.
 
 ## Error, lifecycle, and security responsibilities
 

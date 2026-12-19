@@ -9,6 +9,7 @@
 ## Features
 
 - X3DH-style session establishment and a Double Ratchet message flow.
+- Post-quantum sessions (protocol version 3): hybrid X3DH + ML-KEM-768 handshake, last-resort ML-KEM prekeys, and a periodic ML-KEM ratchet.
 - Signed prekey bundles, one-time prekeys, identity trust decisions, and safety-number utilities.
 - Multi-device reconciliation, fan-out planning, and device-linking payloads.
 - Common crypto contracts with a JVM JCA provider and a Wasm libsodium provider.

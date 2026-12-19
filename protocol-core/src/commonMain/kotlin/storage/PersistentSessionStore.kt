@@ -1,6 +1,7 @@
 package org.mette.protocol.storage
 
 import org.mette.crypto.Bytes
+import org.mette.protocol.HandshakeKeys
 import org.mette.protocol.BinaryReader
 import org.mette.protocol.BinaryWriter
 import org.mette.protocol.PeerAddress
@@ -48,8 +49,7 @@ public class PersistentSessionStore internal constructor(
         record: SessionRecord,
         skippedKeys: List<SkippedKeyPut>,
         preKeys: org.mette.protocol.PreKeyStore,
-        oneTimePreKeyId: Int?,
-        oneTimeMlKemPreKeyId: Int?,
+        handshake: HandshakeKeys,
         identities: IdentityKeyStore,
         remoteUserId: String,
         remoteIdentity: IdentityPublicKeys,
@@ -84,9 +84,7 @@ public class PersistentSessionStore internal constructor(
             if (trust == TrustDecision.UNTRUSTED_CHANGED_KEY && !allowChangedIdentity) {
                 throw ProtocolError.UntrustedIdentity()
             }
-            if (!preKeys.consumeOneTimePreKeys(tx, oneTimePreKeyId, oneTimeMlKemPreKeyId)) {
-                throw ProtocolError.HandshakeFailed()
-            }
+            preKeys.acceptHandshake(tx, handshake)
             skipped.apply(tx, skippedKeys, emptyList())
             writeRecord(tx, peer, record)
             if (remoteUserId != localUserId && trust != TrustDecision.TRUSTED) {

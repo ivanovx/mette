@@ -1,17 +1,21 @@
 package org.mette.protocol
 
-import org.mette.crypto.AeadCipher
 import org.mette.crypto.DomainContext
 import org.mette.crypto.DomainPurposes
 import org.mette.crypto.KeyDerivationFunction
+import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.SecretBytes
 
 /** Всички KDF стъпки на Double Ratchet, с отделен domain label за всяка. */
 public class RatchetKdf(
     private val kdf: KeyDerivationFunction,
-    private val protocolVersion: Int = ProtocolVersion.V1,
+    internal val protocolVersion: Int = ProtocolVersion.V1,
 ) {
+    // Без сол и контекст: едни и същи за всяко съобщение, затова се кодират веднъж.
+    private val chainDomain = DomainContext(protocolVersion, DomainPurposes.RATCHET_CHAIN)
+    private val messageKeyDomain = DomainContext(protocolVersion, DomainPurposes.MESSAGE_KEY)
+
     public class RootStep(public val rootKey: SecretBytes, public val chainKey: SecretBytes) : AutoCloseable {
         override fun close() {
             rootKey.wipe()
@@ -28,7 +32,7 @@ public class RatchetKdf(
 
     /** (RK, DH изход) -> (RK', CK). */
     public fun rootStep(rootKey: SecretBytes, dhOutput: SecretBytes): RootStep {
-        val domain = DomainContext(protocolVersion, DomainPurposes.RATCHET_ROOT, salt = rootKey.copyBytes())
+        val domain = rootKey.withBytes { DomainContext(protocolVersion, DomainPurposes.RATCHET_ROOT, salt = it) }
         try {
             val (a, b) = splitInHalf(kdf.derive(dhOutput, domain, 2 * KEY_LEN))
             return RootStep(a, b)
@@ -37,30 +41,43 @@ public class RatchetKdf(
         }
     }
 
+    /**
+     * (RK, DH изход, ML-KEM секрет) -> (RK', CK). Стъпката е сигурна, докато поне един от двата секрета е неизвестен;
+     * ключът и шифротекстът влизат в контекста, за да е вързана точно към тази капсулация.
+     */
+    public fun hybridRootStep(
+        rootKey: SecretBytes,
+        dhOutput: SecretBytes,
+        kemSecret: SecretBytes,
+        kemPublicKey: MlKem768PublicKey,
+        kemCiphertext: ByteArray,
+    ): RootStep {
+        val transcript = kemPublicKey.copyBytes() + kemCiphertext
+        val domain = rootKey.withBytes {
+            DomainContext(protocolVersion, DomainPurposes.RATCHET_ROOT_HYBRID, transcript, it)
+        }
+        val ikm = dhOutput.withBytes { dh -> kemSecret.withBytes { kem -> SecretBytes.adopt(dh + kem) } }
+        try {
+            val (a, b) = splitInHalf(kdf.derive(ikm, domain, 2 * KEY_LEN))
+            return RootStep(a, b)
+        } finally {
+            ikm.wipe()
+            domain.wipe()
+        }
+    }
+
     /** CK -> (CK', message seed). */
     public fun chainStep(chainKey: SecretBytes): ChainStep {
-        val (next, seed) = splitInHalf(kdf.derive(chainKey, DomainContext(protocolVersion, DomainPurposes.RATCHET_CHAIN), 2 * KEY_LEN))
+        val (next, seed) = splitInHalf(kdf.derive(chainKey, chainDomain, 2 * KEY_LEN))
         return ChainStep(next, seed)
     }
 
-    /** message seed -> (AEAD ключ, nonce). */
-    public fun expandMessageKey(seed: SecretBytes): MessageKeyMaterial {
-        val out = kdf.derive(
+    /** (message seed, сол на пакета) -> (AEAD ключ, nonce). Без сол — само във V1. */
+    public fun expandMessageKey(seed: SecretBytes, salt: ByteArray? = null): MessageKeyMaterial =
+        kdf.deriveKeyMaterial(
             seed,
-            DomainContext(protocolVersion, DomainPurposes.MESSAGE_KEY),
-            AeadCipher.KEY_SIZE + AeadCipher.NONCE_SIZE,
+            if (salt == null) messageKeyDomain else DomainContext(protocolVersion, DomainPurposes.MESSAGE_KEY, salt),
         )
-        try {
-            return out.withBytes {
-                MessageKeyMaterial(
-                    SecretBytes.adopt(it.copyOfRange(0, AeadCipher.KEY_SIZE)),
-                    it.copyOfRange(AeadCipher.KEY_SIZE, AeadCipher.KEY_SIZE + AeadCipher.NONCE_SIZE),
-                )
-            }
-        } finally {
-            out.wipe()
-        }
-    }
 
     private fun splitInHalf(out: SecretBytes): Pair<SecretBytes, SecretBytes> =
         try {

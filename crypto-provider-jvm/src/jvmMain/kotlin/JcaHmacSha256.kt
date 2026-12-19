@@ -7,13 +7,18 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 public class JcaHmacSha256 : HmacSha256 {
-    override fun mac(key: ByteArray, data: ByteArray): ByteArray {
+    override fun mac(key: ByteArray, data: ByteArray): ByteArray = keyed(key).doFinal(data)
+
+    /** `doFinal` връща [Mac] в начално състояние със същия ключ, затова ключът се разгръща само веднъж. */
+    override fun <R> withKey(key: ByteArray, block: (mac: (ByteArray) -> ByteArray) -> R): R {
+        val mac = keyed(key)
+        return block(mac::doFinal)
+    }
+
+    private fun keyed(key: ByteArray): Mac =
         try {
-            val mac = Mac.getInstance("HmacSHA256")
-            mac.init(SecretKeySpec(key, "HmacSHA256"))
-            return mac.doFinal(data)
+            Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
         } catch (e: GeneralSecurityException) {
             throw CryptoException.ProviderFailure(cause = e)
         }
-    }
 }

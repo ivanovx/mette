@@ -11,7 +11,10 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
         registrationId: Int,
         id: Int,
         timestampMillis: Long,
+        /** Добавя резервен ML-KEM ключ; такъв prekey се публикува само във V3 bundle и не може да бъде свален до V1/V2. */
+        postQuantum: Boolean = false,
     ): SignedPreKeyRecord {
+        val mlKem = if (postQuantum) suite.mlKem768 ?: throw ProtocolError.PostQuantumUnavailable() else null
         val keyPair = suite.keyAgreement.generateKeyPair()
         val payload = PreKeyBundle.signedPayload(
             address, registrationId, identity.signing.publicKey, identity.dh.publicKey,
@@ -20,9 +23,20 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
         val signature = suite.signer.sign(
             identity.signing.privateKey,
             payload,
-            PreKeyBundle.signingDomain(ProtocolVersion.V1, suite.suiteId),
+            PreKeyBundle.signedPreKeyDomain(if (postQuantum) ProtocolVersion.V3 else ProtocolVersion.V1, suite.suiteId),
         )
-        return SignedPreKeyRecord(id, keyPair, timestampMillis, signature)
+        val lastResort = mlKem?.generateKeyPair()?.let { mlKemPair ->
+            val mlKemPayload = PreKeyBundle.oneTimeMlKemSignedPayload(
+                address, registrationId, identity.signing.publicKey, identity.dh.publicKey, id, mlKemPair.publicKey,
+            )
+            LastResortMlKemPreKey(
+                mlKemPair,
+                suite.signer.sign(
+                    identity.signing.privateKey, mlKemPayload, PreKeyBundle.lastResortMlKemSigningDomain(suite.suiteId),
+                ),
+            )
+        }
+        return SignedPreKeyRecord(id, keyPair, timestampMillis, signature, lastResort)
     }
 
     public fun generateOneTimePreKeys(startId: Int, count: Int): List<OneTimePreKeyRecord> {
@@ -61,7 +75,11 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
         oneTimeMlKemPreKey: OneTimeMlKemPreKeyUpload? = null,
     ): PreKeyBundle =
         PreKeyBundle(
-            version = if (oneTimeMlKemPreKey == null) ProtocolVersion.V1 else ProtocolVersion.V2,
+            version = when {
+                signedPreKey.lastResortMlKem != null -> ProtocolVersion.V3
+                oneTimeMlKemPreKey == null -> ProtocolVersion.V1
+                else -> ProtocolVersion.V2
+            },
             suiteId = suite.suiteId,
             address = address,
             registrationId = registrationId,
@@ -76,6 +94,8 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
             oneTimeMlKemPreKeyId = oneTimeMlKemPreKey?.id,
             oneTimeMlKemPreKey = oneTimeMlKemPreKey?.publicKey,
             oneTimeMlKemPreKeySignature = oneTimeMlKemPreKey?.signature,
+            lastResortMlKemPreKey = signedPreKey.lastResortMlKem?.keyPair?.publicKey.takeIf { oneTimeMlKemPreKey == null },
+            lastResortMlKemPreKeySignature = signedPreKey.lastResortMlKem?.signature.takeIf { oneTimeMlKemPreKey == null },
         )
 
     public companion object {

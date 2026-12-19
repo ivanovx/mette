@@ -11,7 +11,7 @@ public class HkdfSha256(private val hmac: HmacSha256) : KeyDerivationFunction {
             "outputLength must be 1..$MAX_OUTPUT" 
             }
         
-        val info = domain.encodeInfo()
+        val info = domain.encodedInfo
         
         return ikm.withBytes { 
             ikmBytes -> val prk = extract(domain.saltOrNull(), ikmBytes)
@@ -43,27 +43,30 @@ public class HkdfSha256(private val hmac: HmacSha256) : KeyDerivationFunction {
             "length must be 1..$MAX_OUTPUT" 
         }
         
-        val blocks = (length + HASH_LEN - 1) / HASH_LEN
         val okm = ByteArray(length)
-        var previous = ByteArray(0)
-        var position = 0
-        
-        for (i in 1..blocks) {
-            val input = Bytes.concat(previous, info, byteArrayOf(i.toByte()))
-            val next = hmac.mac(prk, input)
-            
-            input.fill(0)
-            previous.fill(0)
-            previous = next
-            
-            val take = minOf(HASH_LEN, length - position)
-            
-            previous.copyInto(okm, position, 0, take)
-            position += take
+        // T(i) = HMAC(prk, T(i-1) || info || i); T(0) е празен, затова първият вход е без първите HASH_LEN байта.
+        val input = ByteArray(HASH_LEN + info.size + 1)
+        info.copyInto(input, HASH_LEN)
+
+        hmac.withKey(prk) { mac ->
+            var position = 0
+            var counter = 1
+
+            while (position < length) {
+                input[input.size - 1] = counter.toByte()
+                val block = mac(if (counter == 1) input.copyOfRange(HASH_LEN, input.size) else input)
+                val take = minOf(HASH_LEN, length - position)
+
+                block.copyInto(okm, position, 0, take)
+                position += take
+                counter++
+                if (position < length) block.copyInto(input)
+                block.fill(0)
+            }
         }
-        
-        previous.fill(0)
-        
+
+        input.fill(0)
+
         return okm
     }
 

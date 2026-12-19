@@ -54,7 +54,7 @@ val plaintext = engine.decrypt(fromAddress, packetBytes) // и обикнове�
 ## 5. Списък с устройства (при всяка промяна от сървъра)
 
 ```kotlin
-DeviceListReconciler(state.devices, state.sessions).reconcile(userId, freshDevices)   // чисти сесии на премахнати/пререгистрирани
+DeviceListReconciler(state.devices, engine).reconcile(userId, freshDevices)   // през engine, под заключването на сесията; чисти сесии на премахнати/пререгистрирани
 ```
 
 ## 6. Свързване на ново устройство
@@ -63,26 +63,36 @@ DeviceListReconciler(state.devices, state.sessions).reconcile(userId, freshDevic
 ```kotlin
 val session = DeviceLinkInitiator(suite).start(nowMillis())
 showQr(session.request.encode())                         // 58 байта
-val provisioned = session.accept(ProvisioningEnvelope.decode(api.waitForEnvelope()))
+val pending = session.accept(ProvisioningEnvelope.decode(api.waitForEnvelope()))
+showCode(pending.verificationCode)                       // потребителят го сравнява с кода на основното устройство
+val provisioned = pending.confirm()                      // САМО ако кодовете съвпадат; иначе pending.close()
 // после: PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) { provisioned.identity }
 ```
 Основно устройство (след сканиране на QR):
 ```kotlin
-val envelope = DeviceLinkAuthorizer(suite).authorize(LinkingRequest.decode(qrBytes), identity, myAddress, assignedDeviceId, nowMillis())
+val authorizer = DeviceLinkAuthorizer(suite)
+val request = LinkingRequest.decode(qrBytes)             // първо попитай: „свързваш ли ново устройство?“
+val envelope = authorizer.authorize(request, identity, myAddress, assignedDeviceId, nowMillis())
 api.sendEnvelope(envelope.encode())
+showCode(authorizer.verificationCode(request, envelope, identity.publicKeys))
 ```
 QR кодът трябва да стигне до основното устройство по канал, който нападателят не може да подмени (сканиране отблизо).
+Който е видял QR кода, може да изпрати свой плик — подмяната личи само по различния код, затова сверяването не се пропуска.
 
 ## 7. Смяна на идентичност на събеседник
 
 ```kotlin
 try { engine.establishSession(address, bundle) } catch (e: ProtocolError.UntrustedIdentity) {
-    val number = SafetyNumberGenerator(suite.sha512).generate(myStableId, myIdentity.dh.publicKey, theirStableId, theirDhKey)
+    val number = SafetyNumberGenerator(suite.sha512).generateForIdentities(myStableId, myIdentity.publicKeys, theirStableId, newIdentityKeys)
     // покажи number.formatted(); при потвърждение от потребителя:
     engine.acceptIdentityChange(userId, newIdentityKeys, devicesOfThatUser)
 }
 ```
-Safety number се смята върху X25519 идентичния ключ (`IdentityPublicKeys.dhKey`) и стабилен идентификатор (E.164/ACI).
+Safety number се смята върху двата идентични ключа и стабилен идентификатор (E.164/ACI); `generate` покрива само X25519
+ключа и съществува за съвместимост със Signal.
+
+Първо съобщение със сменена идентичност също дава `UntrustedIdentity` от `decrypt` и не променя нищо — след потвърждение
+може да се дешифрира отново.
 
 ## 8. Ресет на повредена сесия
 `engine.resetSession(peerAddress)`, после нов `establishSession`.

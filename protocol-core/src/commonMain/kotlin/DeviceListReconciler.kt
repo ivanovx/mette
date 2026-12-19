@@ -3,6 +3,9 @@ package org.mette.protocol
 /**
  * Прилага нов списък с устройства: валидира го, изчислява разликата, изтрива сесиите към премахнатите и
  * пререгистрираните устройства и накрая запазва списъка.
+ *
+ * Като [sessions] подай [ProtocolEngine]: той трие под заключването на сесията. Директно изтриване от [SessionStore]
+ * може да се застъпи с текущо шифроване/дешифриране, което после да запише премахнатата сесия обратно.
  */
 public class DeviceListReconciler(
     private val directory: DeviceDirectory,
@@ -11,6 +14,7 @@ public class DeviceListReconciler(
 ) {
     init {
         require(maxDevices >= 1)
+        require(sessions !is SessionStore) { "pass the ProtocolEngine, not the raw SessionStore" }
     }
 
     public suspend fun reconcile(userId: String, fresh: List<DeviceInfo>): DeviceDiff {

@@ -58,4 +58,15 @@ public class DeviceLinkAuthorizer(
             senderEphemeral.close()
         }
     }
+
+    /**
+     * Кодът, който основното устройство показва след [authorize]; потребителят го сверява с [PendingLink.verificationCode]
+     * на новото. Доказва, че новото устройство е приело точно този плик и тази идентичност. Не пази, ако потребителят е
+     * подмамен да сканира ЧУЖДА заявка — затова приложението трябва ясно да пита „свързваш ли ново устройство?“.
+     */
+    public fun verificationCode(
+        request: LinkingRequest,
+        envelope: ProvisioningEnvelope,
+        identity: IdentityPublicKeys,
+    ): String = linkVerificationCode(suite, request, envelope, identity)
 }

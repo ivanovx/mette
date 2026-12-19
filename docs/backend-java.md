@@ -39,8 +39,8 @@ classDiagram
 |---|---|---|
 | `BundleVerifier.verifyUpload` | Encoded bundle, authenticated user/device, current time, optional pinned identity keys; returns `VerifiedBundle` | Decodes and validates suite, address, signed-prekey age, public keys, signatures, and optional identity pin |
 | `BundleVerifier.verifyOneTimeMlKemPreKeyUpload` | Suite, authenticated device identity, registration ID, and signed ML-KEM upload | Validates the ML-KEM public-key signature before the host stores the one-time key |
-| `BundleAssembler.withOneTimePreKey` | Stored bundle and classical one-time public key; returns encoded bundle | Adds one classical one-time prekey and preserves any V2 ML-KEM fields |
-| `BundleAssembler.withOneTimeMlKemPreKey` | V1 signed bundle and signed one-time ML-KEM upload; returns encoded V2 bundle | Verifies the upload signature and attaches the one-time ML-KEM key |
+| `BundleAssembler.withOneTimePreKey` | Stored bundle and classical one-time public key; returns encoded bundle | Adds one classical one-time prekey and preserves any ML-KEM fields |
+| `BundleAssembler.withOneTimeMlKemPreKey` | V1 or V3 signed bundle and signed one-time ML-KEM upload; returns an encoded bundle | Verifies the upload signature and attaches the key: V1 becomes V2, and in V3 it replaces the last-resort key |
 | `PacketInspector.inspect` | Encoded packet and optional maximum size; returns `PacketInfo` | Strictly parses the inbound packet and returns only packet kind, version, suite, size, and prekey sender address when present |
 | `LinkingValidator.checkLinkingRequest` | Encoded link request | Checks that request bytes decode under the protocol's validation rules |
 | `LinkingValidator.checkProvisioningEnvelope` | Encoded provisioning envelope | Checks envelope structure; does not decrypt the envelope |
@@ -102,3 +102,5 @@ sequenceDiagram
 The host can call `PacketInspector.inspect` before storage or forwarding to reject malformed and oversized packets and to route a first-message packet using its sender address. This is structural parsing only. It does not authenticate the transport sender, validate session state, verify a prekey-message signature, or decrypt a message.
 
 `BundleAssembler` attaches one-time public keys to the stored signed bundle when serving a fetch. The host must authenticate ML-KEM uploads with `verifyOneTimeMlKemPreKeyUpload`, allocate them without ID reuse, and atomically consume the selected one-time keys according to its own account protocol. The helper does not implement that database transaction or the upload/download endpoints.
+
+Upgrade the backend before any client publishes V3 bundles; earlier versions reject them. A V3 bundle already contains a last-resort ML-KEM key, so serve it unchanged when no one-time ML-KEM key is left.

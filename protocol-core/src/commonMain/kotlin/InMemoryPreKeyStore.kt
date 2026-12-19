@@ -2,6 +2,7 @@ package org.mette.protocol
 
 import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.MlKem768KeyPair
+import org.mette.crypto.PublicKeyBytes
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -12,6 +13,7 @@ public class InMemoryPreKeyStore : PreKeyStore {
     private val oneTimeMlKem = HashMap<Int, OneTimeMlKemPreKeyRecord>()
     private val pendingOneTimeUploads = HashMap<Int, OneTimePreKeyUpload>()
     private val pendingMlKemUploads = HashMap<Int, OneTimeMlKemPreKeyUpload>()
+    private val acceptedHandshakes = HashMap<Int, HashSet<PublicKeyBytes>>()
     private val nextIds = HashMap<PreKeyKind, Int>()
 
     override suspend fun storeSignedPreKey(record: SignedPreKeyRecord) {
@@ -103,6 +105,20 @@ public class InMemoryPreKeyStore : PreKeyStore {
             true
         }
 
+    /** Консумира еднократните ключове на handshake-а или, ако няма такива, го запомня. Нищо не се променя при грешка. */
+    internal suspend fun acceptHandshake(keys: HandshakeKeys) {
+        if (!keys.needsReplayRecord) {
+            if (!consumeOneTimePreKeys(keys.oneTimePreKeyId, keys.oneTimeMlKemPreKeyId)) throw ProtocolError.HandshakeFailed()
+            return
+        }
+        mutex.withLock {
+            if (keys.signedPreKeyId !in signed) throw ProtocolError.KeyExpiredOrRotated()
+            if (!acceptedHandshakes.getOrPut(keys.signedPreKeyId) { HashSet() }.add(keys.baseKey)) {
+                throw ProtocolError.ReplayDetected()
+            }
+        }
+    }
+
     override suspend fun allocateIds(kind: PreKeyKind, count: Int): Int =
         mutex.withLock {
             require(count in 1..PreKeyFactory.MAX_BATCH) { "invalid count" }
@@ -113,11 +129,12 @@ public class InMemoryPreKeyStore : PreKeyStore {
         }
 
     override suspend fun listSignedPreKeys(): List<SignedPreKeyInfo> =
-        mutex.withLock { signed.values.map { SignedPreKeyInfo(it.id, it.timestampMillis) }.sortedBy { it.id } }
+        mutex.withLock { signed.values.map { SignedPreKeyInfo(it.id, it.timestampMillis, it.lastResortMlKem != null) }.sortedBy { it.id } }
 
     override suspend fun deleteSignedPreKey(keyId: Int): Boolean =
         mutex.withLock {
             val record = signed.remove(keyId)
+            acceptedHandshakes.remove(keyId)
             record?.close()
             record != null
         }
@@ -128,6 +145,7 @@ public class InMemoryPreKeyStore : PreKeyStore {
             KeyPairBytes(record.keyPair.privateKey.copy(), record.keyPair.publicKey),
             record.timestampMillis,
             record.signature,
+            record.lastResortMlKem?.copy(),
         )
 
     private fun copyOf(record: OneTimePreKeyRecord) =

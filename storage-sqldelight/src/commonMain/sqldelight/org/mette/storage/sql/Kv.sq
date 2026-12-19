@@ -15,6 +15,7 @@ INSERT OR REPLACE INTO kv(tbl, k, v) VALUES (?, ?, ?);
 deleteKey:
 DELETE FROM kv WHERE tbl = ? AND k = ?;
 
--- Ключовете са [a-z0-9.|:-] (BlobKeys), така че LIKE префиксът няма специални символи.
+-- Ключовете са [a-z0-9.|:-] (BlobKeys), всички преди '~', затова [prefix, prefix~) е точно множеството с този префикс.
+-- За разлика от LIKE, диапазонът ползва първичния ключ.
 selectByPrefix:
-SELECT k, v FROM kv WHERE tbl = ? AND k LIKE ? || '%' ORDER BY k;
+SELECT k, v FROM kv WHERE tbl = ? AND k >= :prefix AND k < :prefix || '~' ORDER BY k;

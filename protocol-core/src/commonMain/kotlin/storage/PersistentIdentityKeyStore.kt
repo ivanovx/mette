@@ -13,11 +13,13 @@ import org.mette.protocol.TrustDecision
  */
 public class PersistentIdentityKeyStore private constructor(
     private val blobs: BlobStore,
-    private val protector: AtRestProtector,
+    protector: AtRestProtector,
     private val localAddress: PeerAddress,
     private val identity: IdentityKeyPair,
     private val registrationId: Int,
 ) : IdentityKeyStore, AutoCloseable {
+    private val remote = SealedTable(protector, Tables.REMOTE_IDENTITIES)
+
     override suspend fun getLocalAddress(): PeerAddress = localAddress
 
     override suspend fun getLocalIdentity(): IdentityKeyPair = identity
@@ -58,17 +60,7 @@ public class PersistentIdentityKeyStore private constructor(
 
     override suspend fun getRemoteIdentity(userId: String): IdentityPublicKeys? {
         if (userId == localAddress.userId) return identity.publicKeys
-        return blobs.transaction { tx ->
-            val key = StoreKeys.user(userId)
-            tx.get(Tables.REMOTE_IDENTITIES, key)?.let { sealed ->
-                val plaintext = protector.openFrom(Tables.REMOTE_IDENTITIES, key, sealed)
-                try {
-                    StateCodec.decodeRemoteIdentity(plaintext)
-                } finally {
-                    plaintext.fill(0)
-                }
-            }
-        }
+        return blobs.transaction { tx -> readRemoteIdentity(tx, userId) }
     }
 
     internal fun belongsTo(store: BlobStore): Boolean = blobs === store
@@ -78,19 +70,7 @@ public class PersistentIdentityKeyStore private constructor(
         userId: String,
         remoteIdentity: IdentityPublicKeys,
     ): TrustDecision {
-        val known = if (userId == localAddress.userId) {
-            identity.publicKeys
-        } else {
-            val key = StoreKeys.user(userId)
-            tx.get(Tables.REMOTE_IDENTITIES, key)?.let { sealed ->
-                val plaintext = protector.openFrom(Tables.REMOTE_IDENTITIES, key, sealed)
-                try {
-                    StateCodec.decodeRemoteIdentity(plaintext)
-                } finally {
-                    plaintext.fill(0)
-                }
-            }
-        }
+        val known = if (userId == localAddress.userId) identity.publicKeys else readRemoteIdentity(tx, userId)
         return when {
             known == null -> TrustDecision.FIRST_USE
             known == remoteIdentity -> TrustDecision.TRUSTED
@@ -100,13 +80,11 @@ public class PersistentIdentityKeyStore private constructor(
 
     internal fun recordIdentity(tx: BlobTransaction, userId: String, remoteIdentity: IdentityPublicKeys) {
         require(userId != localAddress.userId) { "own account identity cannot be overwritten" }
-        val key = StoreKeys.user(userId)
-        tx.put(
-            Tables.REMOTE_IDENTITIES,
-            key,
-            protector.sealTo(Tables.REMOTE_IDENTITIES, key, StateCodec.encodeRemoteIdentity(remoteIdentity)),
-        )
+        remote.put(tx, StoreKeys.user(userId), StateCodec.encodeRemoteIdentity(remoteIdentity))
     }
+
+    private fun readRemoteIdentity(tx: BlobTransaction, userId: String): IdentityPublicKeys? =
+        remote.read(tx, StoreKeys.user(userId), StateCodec::decodeRemoteIdentity)
 
     override fun close(): Unit = identity.close()
 
@@ -126,21 +104,12 @@ public class PersistentIdentityKeyStore private constructor(
             newIdentity: () -> IdentityKeyPair,
         ): PersistentIdentityKeyStore {
             require(newRegistrationId >= 0) { "registrationId must be non-negative" }
+            val table = SealedTable(protector, Tables.IDENTITY)
             val local = blobs.transaction { tx ->
-                val sealed = tx.get(Tables.IDENTITY, LOCAL_KEY)
-                if (sealed != null) {
-                    val plaintext = protector.openFrom(Tables.IDENTITY, LOCAL_KEY, sealed)
-                    try {
-                        StateCodec.decodeLocalIdentity(plaintext)
-                    } finally {
-                        plaintext.fill(0)
+                table.read(tx, LOCAL_KEY, StateCodec::decodeLocalIdentity)
+                    ?: StateCodec.LocalIdentity(localAddress, newRegistrationId, newIdentity()).also {
+                        table.put(tx, LOCAL_KEY, StateCodec.encodeLocalIdentity(it.address, it.registrationId, it.identity))
                     }
-                } else {
-                    val created = StateCodec.LocalIdentity(localAddress, newRegistrationId, newIdentity())
-                    val plaintext = StateCodec.encodeLocalIdentity(created.address, created.registrationId, created.identity)
-                    tx.put(Tables.IDENTITY, LOCAL_KEY, protector.sealTo(Tables.IDENTITY, LOCAL_KEY, plaintext))
-                    created
-                }
             }
             if (local.address != localAddress) {
                 local.identity.close()

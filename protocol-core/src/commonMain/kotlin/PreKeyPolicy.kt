@@ -10,12 +10,16 @@ package org.mette.protocol
  * - one-time prekeys: когато сървърът е останал с по-малко от [oneTimePreKeyLowWatermark], се качват нови до
  *   [oneTimePreKeyTarget].
  * - one-time ML-KEM prekeys: същите прагове се прилагат, когато [PreKeyManager.maintain] получи броя им от сървъра.
+ * - [postQuantumSignedPreKeys]: всеки нов signed prekey носи резервен ML-KEM ключ и се публикува като V3 bundle. Клиенти
+ *   без V3 не могат да започнат сесия с такова устройство: при постепенно внедряване дръж `false`, докато всички клиенти
+ *   разбират V3. Без ML-KEM в [org.mette.crypto.CryptoSuite] настройката няма ефект.
  */
 public class PreKeyPolicy(
     public val signedPreKeyRotationMillis: Long = 7L * 24 * 60 * 60 * 1000,
     public val signedPreKeyRetentionMillis: Long = 30L * 24 * 60 * 60 * 1000,
     public val oneTimePreKeyLowWatermark: Int = 20,
     public val oneTimePreKeyTarget: Int = 100,
+    public val postQuantumSignedPreKeys: Boolean = true,
 ) {
     init {
         require(signedPreKeyRotationMillis >= 1) { "rotation interval must be positive" }

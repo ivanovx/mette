@@ -70,4 +70,18 @@ class SqlDelightBlobStoreTest {
         val reopened = SqliteBlobStores.file(file.absolutePath)
         assertContentEquals(byteArrayOf(1, 2, 3), reopened.transaction { it.get("t", "a") })
     }
+
+    @Test
+    fun prefixScanReturnsExactlyTheMatchingKeys() = runTest {
+        val store = SqliteBlobStores.inMemory()
+        val keys = listOf("a", "a-", "a.1", "a0", "a:", "aa", "az", "az|9", "a|", "a||z", "b", "0", "|", "z")
+        store.transaction { tx ->
+            keys.forEach { tx.put("t", it, byteArrayOf(1)) }
+            tx.put("other", "a", byteArrayOf(2))
+        }
+        for (prefix in listOf("", "a", "az", "a|", "|", "zz")) {
+            val found = store.transaction { tx -> tx.scan("t", prefix).map { it.key } }
+            assertEquals(keys.filter { it.startsWith(prefix) }.sorted(), found, "prefix=$prefix")
+        }
+    }
 }

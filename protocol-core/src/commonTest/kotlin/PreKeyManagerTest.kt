@@ -135,11 +135,7 @@ class PreKeyManagerTest {
         // сървърът добавя един one-time prekey към съхранения bundle (както BundleAssembler)
         val stored = PreKeyBundle.decode(assertNotNull(published.signedPreKeyBundle))
         val otp = published.newOneTimePreKeys.first()
-        val forAlice = PreKeyBundle(
-            stored.version, stored.suiteId, stored.address, stored.registrationId, stored.identitySigningKey, stored.identityDhKey,
-            stored.signedPreKeyId, stored.signedPreKey, stored.signedPreKeyTimestampMillis, stored.signedPreKeySignature,
-            otp.id, PublicKeyBytes(otp.publicKey),
-        )
+        val forAlice = stored.withOneTimePreKey(otp.id, PublicKeyBytes(otp.publicKey))
 
         aliceEngine.establishSession(bobAddress, forAlice)
         val first = aliceEngine.encrypt(bobAddress, "hello".encodeToByteArray())
@@ -217,7 +213,30 @@ class PreKeyManagerTest {
     }
 
     @Test
-    fun managerCreatesSignedOneTimeMlKemUploadsAndVersionTwoBundles() = runTest {
+    fun managerCreatesSignedOneTimeMlKemUploadsForEveryBundleVersion() = runTest {
+        oneTimeMlKemUploadsGiveBundlesOfVersion(2, postQuantumSignedPreKeys = false)
+        oneTimeMlKemUploadsGiveBundlesOfVersion(3, postQuantumSignedPreKeys = true)
+    }
+
+    @Test
+    fun aClassicalSignedPreKeyIsReplacedAtOnceWhenPostQuantumIsEnabled() = runTest {
+        val suite = testCryptoSuite()
+        val address = PeerAddress("bob", 2)
+        val identities = InMemoryIdentityKeyStore(address, IdentityKeyPair.generate(suite), 22)
+        val store = InMemoryPreKeyStore()
+        val before = PreKeyManager(suite, identities, store, PreKeyPolicy(postQuantumSignedPreKeys = false)) { clock }
+        assertEquals(1, PreKeyBundle.decode(assertNotNull(before.maintain(100).signedPreKeyBundle)).version)
+
+        val after = PreKeyManager(suite, identities, store) { clock } // същият момент: ротацията не чака интервала
+        val rotated = PreKeyBundle.decode(assertNotNull(after.maintain(100).signedPreKeyBundle))
+        assertEquals(3, rotated.version)
+        assertEquals(2, rotated.signedPreKeyId)
+        assertEquals(2, PreKeyBundle.decode(assertNotNull(after.currentSignedPreKeyBundle())).signedPreKeyId)
+        assertNotNull(store.loadSignedPreKey(1)) // вече раздадените V1 bundles още работят
+        assertTrue(after.maintain(100).signedPreKeyBundle == null)
+    }
+
+    private suspend fun oneTimeMlKemUploadsGiveBundlesOfVersion(version: Int, postQuantumSignedPreKeys: Boolean) {
         val suite = testCryptoSuite()
         val address = PeerAddress("bob", 2)
         val identity = IdentityKeyPair.generate(suite)
@@ -225,7 +244,9 @@ class PreKeyManagerTest {
         val store = InMemoryPreKeyStore()
         val manager = PreKeyManager(
             suite, identities, store,
-            PreKeyPolicy(oneTimePreKeyLowWatermark = 1, oneTimePreKeyTarget = 2),
+            PreKeyPolicy(
+                oneTimePreKeyLowWatermark = 1, oneTimePreKeyTarget = 2, postQuantumSignedPreKeys = postQuantumSignedPreKeys,
+            ),
         ) { clock }
 
         val maintenance = manager.maintain(
@@ -242,7 +263,7 @@ class PreKeyManagerTest {
                 address, 22, identity, signed,
                 oneTimeMlKemPreKey = maintenance.newOneTimeMlKemPreKeys.first(),
             )
-            assertEquals(2, bundle.version)
+            assertEquals(version, bundle.version)
             PreKeyBundleVerifier(suite).verify(address, bundle, clock)
         } finally {
             signed.close()

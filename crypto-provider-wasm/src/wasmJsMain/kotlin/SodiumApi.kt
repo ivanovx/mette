@@ -48,7 +48,12 @@ internal external interface SodiumApi : JsAny {
         key: Uint8Array,
     ): Uint8Array
 
-    fun crypto_hash_sha256(message: Uint8Array): Uint8Array
+    /** Състоянието се освобождава от `final`. */
+    fun crypto_auth_hmacsha256_init(key: Uint8Array): JsAny
+
+    fun crypto_auth_hmacsha256_update(state: JsAny, message: Uint8Array)
+
+    fun crypto_auth_hmacsha256_final(state: JsAny): Uint8Array
 
     fun crypto_hash_sha512(message: Uint8Array): Uint8Array
 }

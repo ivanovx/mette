@@ -145,7 +145,7 @@ classDiagram
 
 The suite ID is written into bundles and packets and is bound into signed or authenticated protocol contexts. It is not dynamically negotiated. A sender and recipient must be configured for compatible suites before exchanging bundles.
 
-Both providers expose FIPS 203 ML-KEM-768 with 1,184-byte public keys, 2,400-byte private keys, 1,088-byte ciphertexts, and 32-byte shared secrets. The implementations use the suite's cryptographic random source for ML-KEM coins. Version-1 X3DH remains unchanged; version-2 session establishment mixes the X3DH and one-time ML-KEM secrets using a transcript-bound, domain-separated KDF.
+Both providers expose FIPS 203 ML-KEM-768 with 1,184-byte public keys, 2,400-byte private keys, 1,088-byte ciphertexts, and 32-byte shared secrets. The implementations use the suite's cryptographic random source for ML-KEM coins. Version-1 X3DH remains unchanged; version-2 and version-3 session establishment mix the X3DH and ML-KEM secrets using a transcript-bound, domain-separated KDF. Version-3 sessions also mix fresh ML-KEM secrets into the root key during the conversation (see [Protocol version 3](protocol-core.md#protocol-version-3)).
 
 | Suite ID | Key agreement | Signatures | KDF / digest | AEAD | Available provider |
 |---:|---|---|---|---|---|

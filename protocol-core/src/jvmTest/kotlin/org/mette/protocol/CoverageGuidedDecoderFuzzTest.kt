@@ -95,7 +95,7 @@ class CoverageGuidedDecoderFuzzTest {
                 oneTimeMlKemPreKeyId = 16,
                 oneTimeMlKemCiphertext = ByteArray(1088) { 17 },
             )
-            return Stream.of(
+            return (versionThreeWireFixtures() + listOf(
                 message.encode(),
                 v1Bundle.encode(),
                 v2Bundle.encode(),
@@ -103,7 +103,7 @@ class CoverageGuidedDecoderFuzzTest {
                 v2Message.encode(),
                 LinkingRequest(1, 1, key(18), ByteArray(16) { 19 }, 1_700_000_000_000L).encode(),
                 ProvisioningEnvelope(1, 1, key(20), ByteArray(32) { 21 }).encode(),
-            ).map { Arguments.of(it) }
+            )).stream().map { Arguments.of(it) }
         }
     }
 }

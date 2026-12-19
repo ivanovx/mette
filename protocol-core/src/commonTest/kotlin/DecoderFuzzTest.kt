@@ -75,7 +75,7 @@ class DecoderFuzzTest {
             pqPreKeyMessage.encode(),
             LinkingRequest(1, 1, key(18), ByteArray(16) { 19 }, 1_700_000_000_000L).encode(),
             ProvisioningEnvelope(1, 1, key(20), ByteArray(32) { 21 }).encode(),
-        )
+        ) + versionThreeWireFixtures()
     }
 
     @Test
@@ -127,4 +127,29 @@ class DecoderFuzzTest {
             // Malformed and unsupported wire inputs must fail through the protocol error API.
         }
     }
+}
+
+/** V3 форматите: с и без еднократен ключ, с всички полета на [PostQuantumHeader]. */
+internal fun versionThreeWireFixtures(): List<ByteArray> {
+    fun key(value: Int) = PublicKeyBytes(ByteArray(PublicKeyBytes.SIZE) { value.toByte() })
+    val kemKey = MlKem768PublicKey(ByteArray(MlKem768PublicKey.PUBLIC_KEY_SIZE) { 9 })
+    fun packet(header: PostQuantumHeader) =
+        WirePacket.adopt(3, 1, PacketType.MESSAGE, key(1), 0, 0, ByteArray(16) { 5 }, header, ByteArray(16) { 2 })
+    val lastResort = PreKeyBundle(
+        3, 1, PeerAddress("bob", 1), 3, key(3), key(4), 5, key(6), 1_700_000_000_000L, ByteArray(64) { 7 },
+        lastResortMlKemPreKey = kemKey, lastResortMlKemPreKeySignature = ByteArray(64) { 10 },
+    )
+    fun message(id: Int?) = PreKeyMessage(
+        3, 1, PeerAddress("alice", 2), 4, key(11), key(12), key(13), 14, null, ByteArray(64) { 15 },
+        packet(PostQuantumHeader.EMPTY), id, ByteArray(1088) { 17 },
+    )
+    return listOf(
+        packet(PostQuantumHeader.EMPTY).encode(),
+        packet(PostQuantumHeader(kemKey, null)).encode(),
+        packet(PostQuantumHeader(kemKey, ByteArray(1088) { 3 })).encode(),
+        lastResort.encode(),
+        lastResort.withOneTimeMlKemPreKey(OneTimeMlKemPreKeyUpload(8, kemKey, ByteArray(64) { 11 })).encode(),
+        message(null).encode(),
+        message(16).encode(),
+    )
 }

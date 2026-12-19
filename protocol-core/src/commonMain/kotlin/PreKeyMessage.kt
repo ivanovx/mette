@@ -13,12 +13,13 @@ import org.mette.crypto.PublicKeyBytes
  * Подписът от Ed25519 идентичния ключ доказва притежание на подписващия ключ и вързва подателя, получателя
  * (адрес на устройството), registrationId, идентичните ключове, ефемерния ключ и използваните prekey ids.
  *
- * Wire layout (v1/v2, big-endian; v2 carries a one-time ML-KEM ciphertext):
+ * Wire layout (big-endian):
  * ```
  * version u8 | suiteId u8 | packetType u8 (= 2) | sender address | registrationId u32
  * identitySigningKey[32] | identityDhKey[32] | ephemeralKey[32]
  * signedPreKeyId u32 | hasOneTimePreKey u8 (0|1) [ | oneTimePreKeyId u32 ]
  * [ V2: oneTimeMlKemPreKeyId u32 | mlKemCiphertext[1088] ]
+ * [ V3: hasOneTimeMlKemPreKey u8 (0 = резервният ключ) [ | oneTimeMlKemPreKeyId u32 ] | mlKemCiphertext[1088] ]
  * signature[64] | lp(inner WirePacket)
  * ```
  */
@@ -41,19 +42,13 @@ public class PreKeyMessage(
     private val mlKemCiphertextBytes: ByteArray? = oneTimeMlKemCiphertext?.copyOf()
 
     init {
-        require(version in ProtocolVersion.V1..ProtocolVersion.V2) { "unsupported prekey message version" }
+        requireHandshakeShape(version, oneTimeMlKemPreKeyId, mlKemCiphertextBytes)
         require(suiteId in 1..255) { "suiteId must be 1..255" }
         require(registrationId >= 0 && signedPreKeyId >= 0) { "ids must be non-negative" }
         require(oneTimePreKeyId == null || oneTimePreKeyId >= 0) { "oneTimePreKeyId must be non-negative" }
         require(signatureBytes.size == SIGNATURE_SIZE) { "signature must be $SIGNATURE_SIZE bytes" }
-        require(inner.version == ProtocolVersion.V1 && inner.suiteId == suiteId) {
-            "inner ratchet packet must use version 1 and match the suite"
-        }
-        require((version == ProtocolVersion.V2) == (oneTimeMlKemPreKeyId != null)) {
-            "version 2 prekey messages require a one-time ML-KEM prekey"
-        }
-        require((oneTimeMlKemPreKeyId == null) == (mlKemCiphertextBytes == null)) {
-            "one-time ML-KEM prekey id and ciphertext go together"
+        require(inner.version == innerVersion(version) && inner.suiteId == suiteId) {
+            "inner ratchet packet must match the handshake version and the suite"
         }
         require(oneTimeMlKemPreKeyId == null || oneTimeMlKemPreKeyId >= 0) {
             "oneTimeMlKemPreKeyId must be non-negative"
@@ -68,7 +63,7 @@ public class PreKeyMessage(
     public val oneTimeMlKemCiphertext: ByteArray? get() = mlKemCiphertextBytes?.copyOf()
 
     public fun encode(): ByteArray {
-        val w = BinaryWriter(256 + inner.ciphertext.size)
+        val w = BinaryWriter(512 + (mlKemCiphertextBytes?.size ?: 0) + inner.encodedSize)
         w.u8(version)
         w.u8(suiteId)
         w.u8(PacketType.PREKEY_MESSAGE.code)
@@ -84,17 +79,26 @@ public class PreKeyMessage(
         } else {
             w.u8(0)
         }
-        if (version == ProtocolVersion.V2) {
-            w.u32(checkNotNull(oneTimeMlKemPreKeyId).toLong())
-            w.bytes(checkNotNull(mlKemCiphertextBytes))
-        }
+        w.mlKemCiphertext(version, oneTimeMlKemPreKeyId, mlKemCiphertextBytes)
         w.bytes(signatureBytes)
-        w.lengthPrefixed(inner.encode())
+        w.u32(inner.encodedSize.toLong())
+        inner.writeTo(w)
         return w.toByteArray()
     }
 
     public companion object {
         public const val SIGNATURE_SIZE: Int = 64
+
+        /** V1 и V2 се различават само по handshake-а; ratchet пакетът им е V1. */
+        private fun innerVersion(version: Int): Int =
+            if (version == ProtocolVersion.V3) ProtocolVersion.V3 else ProtocolVersion.V1
+
+        private fun BinaryWriter.mlKemCiphertext(version: Int, oneTimeId: Int?, ciphertext: ByteArray?) {
+            if (version == ProtocolVersion.V1) return
+            if (version == ProtocolVersion.V3) u8(if (oneTimeId == null) 0 else 1)
+            if (oneTimeId != null) u32(oneTimeId.toLong())
+            bytes(checkNotNull(ciphertext))
+        }
 
         public fun signingDomain(version: Int, suiteId: Int): DomainContext =
             DomainContext(version, DomainPurposes.PREKEY_MESSAGE, byteArrayOf(suiteId.toByte()))
@@ -111,10 +115,9 @@ public class PreKeyMessage(
             oneTimePreKeyId: Int?,
             oneTimeMlKemPreKeyId: Int? = null,
             oneTimeMlKemCiphertext: ByteArray? = null,
+            version: Int = if (oneTimeMlKemPreKeyId == null) ProtocolVersion.V1 else ProtocolVersion.V2,
         ): ByteArray {
-            require((oneTimeMlKemPreKeyId == null) == (oneTimeMlKemCiphertext == null)) {
-                "one-time ML-KEM prekey id and ciphertext go together"
-            }
+            requireHandshakeShape(version, oneTimeMlKemPreKeyId, oneTimeMlKemCiphertext)
             val w = BinaryWriter(256)
             w.peerAddress(sender)
             w.peerAddress(recipient)
@@ -129,10 +132,7 @@ public class PreKeyMessage(
             } else {
                 w.u8(0)
             }
-            if (oneTimeMlKemPreKeyId != null && oneTimeMlKemCiphertext != null) {
-                w.u32(oneTimeMlKemPreKeyId.toLong())
-                w.bytes(oneTimeMlKemCiphertext)
-            }
+            w.mlKemCiphertext(version, oneTimeMlKemPreKeyId, oneTimeMlKemCiphertext)
             return w.toByteArray()
         }
 
@@ -140,7 +140,7 @@ public class PreKeyMessage(
             if (bytes.size > limits.maxPacketBytes) throw ProtocolError.MalformedPacket()
             val r = BinaryReader(bytes)
             val version = r.u8()
-            if (version !in ProtocolVersion.V1..ProtocolVersion.V2) {
+            if (version !in ProtocolVersion.V1..ProtocolVersion.V3) {
                 throw ProtocolError.UnsupportedVersion(version)
             }
             val suiteId = r.u8()
@@ -157,29 +157,25 @@ public class PreKeyMessage(
                 1 -> r.nonNegativeInt()
                 else -> throw ProtocolError.MalformedPacket()
             }
-            val oneTimeMlKemId: Int?
-            val oneTimeMlKemCiphertext: ByteArray?
-            if (version == ProtocolVersion.V2) {
-                oneTimeMlKemId = r.nonNegativeInt()
-                oneTimeMlKemCiphertext = r.bytes(MlKem768Encapsulation.CIPHERTEXT_SIZE)
-            } else {
-                oneTimeMlKemId = null
-                oneTimeMlKemCiphertext = null
+            val oneTimeMlKemId: Int? = when (version) {
+                ProtocolVersion.V1 -> null
+                ProtocolVersion.V2 -> r.nonNegativeInt()
+                else -> when (r.u8()) {
+                    0 -> null
+                    1 -> r.nonNegativeInt()
+                    else -> throw ProtocolError.MalformedPacket()
+                }
             }
+            val oneTimeMlKemCiphertext =
+                if (version == ProtocolVersion.V1) null else r.bytes(MlKem768Encapsulation.CIPHERTEXT_SIZE)
             val signature = r.bytes(SIGNATURE_SIZE)
             val inner = WirePacket.decode(r.lengthPrefixed(limits.maxPacketBytes), limits)
             r.requireFullyConsumed()
-            if (inner.version != ProtocolVersion.V1 || inner.suiteId != suiteId) throw ProtocolError.MalformedPacket()
+            if (inner.version != innerVersion(version) || inner.suiteId != suiteId) throw ProtocolError.MalformedPacket()
             return PreKeyMessage(
                 version, suiteId, sender, registrationId, signingKey, dhKey, ephemeral,
                 signedPreKeyId, oneTimeId, signature, inner, oneTimeMlKemId, oneTimeMlKemCiphertext,
             )
-        }
-
-        private fun BinaryReader.nonNegativeInt(): Int {
-            val v = u32()
-            if (v > Int.MAX_VALUE) throw ProtocolError.MalformedPacket()
-            return v.toInt()
         }
     }
 }

@@ -17,7 +17,7 @@ public class PreKeyManager(
 ) {
     /** Bundle (без one-time prekey) с ТЕКУЩИЯ signed prekey — за първа регистрация или повторно качване; `null` ако още няма. */
     public suspend fun currentSignedPreKeyBundle(): ByteArray? {
-        val newest = preKeys.listSignedPreKeys().maxByOrNull { it.timestampMillis } ?: return null
+        val newest = newestOf(preKeys.listSignedPreKeys()) ?: return null
         val record = preKeys.loadSignedPreKey(newest.id) ?: return null
         try {
             return PreKeyFactory(suite).buildBundle(
@@ -56,14 +56,17 @@ public class PreKeyManager(
         val identity = identities.getLocalIdentity()
         val registrationId = identities.getRegistrationId()
 
-        // 1) signed prekey: нов при липса или изтекъл интервал
+        // 1) signed prekey: нов при липса, изтекъл интервал или ако текущият още няма резервен ML-KEM ключ
         val existing = preKeys.listSignedPreKeys()
-        val newest = existing.maxByOrNull { it.timestampMillis }
+        val newest = newestOf(existing)
+        val postQuantum = policy.postQuantumSignedPreKeys && suite.mlKem768 != null
         var bundleBytes: ByteArray? = null
         val currentId: Int
-        if (newest == null || now - newest.timestampMillis >= policy.signedPreKeyRotationMillis) {
+        if (newest == null || now - newest.timestampMillis >= policy.signedPreKeyRotationMillis ||
+            (postQuantum && !newest.postQuantum)
+        ) {
             val id = preKeys.allocateIds(PreKeyKind.SIGNED, 1)
-            val record = factory.generateSignedPreKey(identity, address, registrationId, id, now)
+            val record = factory.generateSignedPreKey(identity, address, registrationId, id, now, postQuantum)
             try {
                 preKeys.storeSignedPreKey(record)
                 bundleBytes = factory.buildBundle(address, registrationId, identity, record, null).encode()
@@ -121,4 +124,7 @@ public class PreKeyManager(
         val pendingMlKemUploads = preKeys.listPendingOneTimeMlKemPreKeyUploads().sortedBy { it.id }
         return PreKeyMaintenance(bundleBytes, pendingClassicalUploads, deleted, pendingMlKemUploads)
     }
+
+    private fun newestOf(infos: List<SignedPreKeyInfo>): SignedPreKeyInfo? =
+        infos.maxWithOrNull(compareBy({ it.timestampMillis }, { it.id }))
 }

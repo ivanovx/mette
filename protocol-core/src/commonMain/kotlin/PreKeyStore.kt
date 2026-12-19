@@ -81,5 +81,6 @@ public interface PreKeyStore {
     /** Само метаданни — без тайни. */
     public suspend fun listSignedPreKeys(): List<SignedPreKeyInfo>
 
+    /** Изтрива ключа и записите за приети с него handshake-и — без ключа повторението им вече е невъзможно. */
     public suspend fun deleteSignedPreKey(keyId: Int): Boolean
 }

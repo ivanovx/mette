@@ -5,20 +5,14 @@ import org.mette.protocol.DeviceInfo
 
 public class PersistentDeviceDirectory internal constructor(
     private val blobs: BlobStore,
-    private val protector: AtRestProtector,
+    protector: AtRestProtector,
 ) : DeviceDirectory {
+    private val table = SealedTable(protector, Tables.DEVICES)
+
     override suspend fun getDevices(userId: String): List<DeviceInfo>? =
-        blobs.transaction { tx ->
-            val key = StoreKeys.user(userId)
-            tx.get(Tables.DEVICES, key)?.let {
-                StateCodec.decodeDevices(protector.openFrom(Tables.DEVICES, key, it))
-            }
-        }
+        blobs.transaction { tx -> table.read(tx, StoreKeys.user(userId), StateCodec::decodeDevices) }
 
     override suspend fun setDevices(userId: String, devices: List<DeviceInfo>) {
-        blobs.transaction { tx ->
-            val key = StoreKeys.user(userId)
-            tx.put(Tables.DEVICES, key, protector.sealTo(Tables.DEVICES, key, StateCodec.encodeDevices(devices)))
-        }
+        blobs.transaction { tx -> table.put(tx, StoreKeys.user(userId), StateCodec.encodeDevices(devices)) }
     }
 }

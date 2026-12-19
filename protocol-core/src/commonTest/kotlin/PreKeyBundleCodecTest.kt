@@ -107,9 +107,9 @@ class PreKeyBundleCodecTest {
     @Test
     fun unsupportedVersionAndZeroSuite() {
         val e = assertFailsWith<ProtocolError.UnsupportedVersion> {
-            PreKeyBundle.decode(bundle(false).encode().also { it[0] = 3 })
+            PreKeyBundle.decode(bundle(false).encode().also { it[0] = 4 })
         }
-        assertEquals(3, e.version)
+        assertEquals(4, e.version)
         assertFailsWith<ProtocolError.MalformedPacket> { PreKeyBundle.decode(bundle(false).encode().also { it[1] = 0 }) }
     }
 

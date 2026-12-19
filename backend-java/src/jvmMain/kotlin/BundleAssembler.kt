@@ -1,7 +1,6 @@
 package org.mette.backend
 
 import org.mette.crypto.CryptoException
-import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PreKeyBundle
 import org.mette.protocol.PreKeyBundleVerifier
@@ -33,25 +32,10 @@ public object BundleAssembler {
         
         PreKeyBundleVerifier(Suites.forId(bundle.suiteId)).verifyDhPublicKey(key)
         
-        return PreKeyBundle(
-            version = bundle.version,
-            suiteId = bundle.suiteId,
-            address = bundle.address,
-            registrationId = bundle.registrationId,
-            identitySigningKey = bundle.identitySigningKey,
-            identityDhKey = bundle.identityDhKey,
-            signedPreKeyId = bundle.signedPreKeyId,
-            signedPreKey = bundle.signedPreKey,
-            signedPreKeyTimestampMillis = bundle.signedPreKeyTimestampMillis,
-            signedPreKeySignature = bundle.signedPreKeySignature,
-            oneTimePreKeyId = oneTimePreKeyId,
-            oneTimePreKey = key,
-            oneTimeMlKemPreKeyId = bundle.oneTimeMlKemPreKeyId,
-            oneTimeMlKemPreKey = bundle.oneTimeMlKemPreKey,
-            oneTimeMlKemPreKeySignature = bundle.oneTimeMlKemPreKeySignature,
-        ).encode()
+        return bundle.withOneTimePreKey(oneTimePreKeyId, key).encode()
     }
 
+    /** V1 bundle става V2; във V3 еднократният ключ заменя резервния. */
     @JvmStatic
     @Throws(ProtocolError::class)
     public fun withOneTimeMlKemPreKey(
@@ -60,8 +44,8 @@ public object BundleAssembler {
         
         val bundle = PreKeyBundle.decode(bundleBytes)
         
-        require(bundle.version == ProtocolVersion.V1) {
-            "a one-time ML-KEM prekey can only be added to a version 1 bundle"
+        require(bundle.oneTimeMlKemPreKey == null) {
+            "bundle already carries a one-time ML-KEM prekey"
         }
         
         val suite = Suites.forId(bundle.suiteId)
@@ -84,22 +68,6 @@ public object BundleAssembler {
         
         if (!valid) throw ProtocolError.InvalidSignature()
         
-        return PreKeyBundle(
-            version = ProtocolVersion.V2,
-            suiteId = bundle.suiteId,
-            address = bundle.address,
-            registrationId = bundle.registrationId,
-            identitySigningKey = bundle.identitySigningKey,
-            identityDhKey = bundle.identityDhKey,
-            signedPreKeyId = bundle.signedPreKeyId,
-            signedPreKey = bundle.signedPreKey,
-            signedPreKeyTimestampMillis = bundle.signedPreKeyTimestampMillis,
-            signedPreKeySignature = bundle.signedPreKeySignature,
-            oneTimePreKeyId = bundle.oneTimePreKeyId,
-            oneTimePreKey = bundle.oneTimePreKey,
-            oneTimeMlKemPreKeyId = preKey.id,
-            oneTimeMlKemPreKey = preKey.publicKey,
-            oneTimeMlKemPreKeySignature = preKey.signature,
-        ).encode()
+        return bundle.withOneTimeMlKemPreKey(preKey).encode()
     }
 }

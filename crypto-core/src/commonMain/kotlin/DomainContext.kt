@@ -32,8 +32,8 @@ public class DomainContext(
     
     public val salt: ByteArray? get() = saltBytes?.copyOf()
 
-    /** Каноничен `info` вход за HKDF. */
-    public fun encodeInfo(): ByteArray = Bytes.concat(
+    /** Каноничното кодиране, изчислено веднъж; само за четене в модула. */
+    internal val encodedInfo: ByteArray = Bytes.concat(
         INFO_MAGIC,
         byteArrayOf(protocolVersion.toByte()),
         Bytes.u16be(purposeBytes.size),
@@ -41,9 +41,12 @@ public class DomainContext(
         Bytes.u32be(contextInfoBytes.size),
         contextInfoBytes)
 
+    /** Каноничен `info` вход за HKDF. */
+    public fun encodeInfo(): ByteArray = encodedInfo.copyOf()
+
     /** Домейн-свързан вход за подпис: подписът не може да бъде пренесен в друг контекст. */
     public fun signingPayload(message: ByteArray): ByteArray =
-        Bytes.concat(SIG_MAGIC, encodeInfo(), Bytes.u32be(message.size), message)
+        Bytes.concat(SIG_MAGIC, encodedInfo, Bytes.u32be(message.size), message)
 
     /** Занулява вътрешното копие на солта (ако е чувствителна, напр. root key). */
     public fun wipe() {

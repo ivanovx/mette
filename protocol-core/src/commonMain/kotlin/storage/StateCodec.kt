@@ -4,6 +4,7 @@ import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.MlKem768KeyPair
 import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.BinaryReader
@@ -11,10 +12,13 @@ import org.mette.protocol.BinaryWriter
 import org.mette.protocol.DeviceInfo
 import org.mette.protocol.IdentityKeyPair
 import org.mette.protocol.IdentityPublicKeys
+import org.mette.protocol.LastResortMlKemPreKey
 import org.mette.protocol.OneTimePreKeyRecord
 import org.mette.protocol.OneTimeMlKemPreKeyRecord
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.PendingPreKey
+import org.mette.protocol.PostQuantumHeader
+import org.mette.protocol.PostQuantumRatchet
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.RatchetChain
 import org.mette.protocol.SessionRecord
@@ -37,7 +41,8 @@ internal inline fun <T> decoding(block: () -> T): T =
 
 /**
  * Версиониран двоичен формат на постоянното състояние (big-endian, същите примитиви като wire форматите).
- * Първият байт на всеки blob е версията; session record е v2, останалите записи са v1.
+ * Първият байт на всеки blob е версията. Session record се пише като v3 (v1 и v2 се четат); SignedPreKey е v2,
+ * когато има резервен ML-KEM ключ; останалите записи са v1.
  * Непозната версия или остатъчни байтове => StorageError.
  * Буферите с тайни се зануляват след употреба.
  *
@@ -46,10 +51,15 @@ internal inline fun <T> decoding(block: () -> T): T =
  * state          = lp(sessionId) | address | remoteRegistrationId u32 | localIdentityDh[32] | remoteIdentityDh[32]
  *                  | opt(baseKey) | rootKey[32] | dhSelfPrivate[32] | dhSelfPublic[32] | opt(dhRemote)
  *                  | opt(chain) send | opt(chain) recv | previousSendChainLength u64 | opt(pending)
+ *                  | opt(pqRatchet) (session v3)
  * chain          = chainKey[32] | counter u64
  * pending        = ephemeral[32] | signedPreKeyId u32 | opt(oneTimePreKeyId u32) | signature[64] | registrationId u32
- *                  | opt(oneTimeMlKemPreKeyId u32 | mlKemCiphertext[1088]) (session v2)
+ *                  | opt(oneTimeMlKemPreKeyId u32 | mlKemCiphertext[1088])                        (session v2)
+ *                  | handshakeVersion u8 | opt(oneTimeMlKemPreKeyId u32) | opt(mlKemCiphertext[1088]) (session v3)
+ * pqRatchet      = PostQuantumHeader | opt(selfPrivate[2400] | selfPublic[1184]) | opt(remotePublic[1184])
+ *                  | chainsSinceKey u32
  * SignedPreKey   = ver | id u32 | private[32] | public[32] | timestamp u64 | signature[64]
+ *                  [ | mlKemPrivate[2400] | mlKemPublic[1184] | mlKemSignature[64] ] (v2)
  * OneTimePreKey  = ver | id u32 | private[32] | public[32]
  * IdentityPair   = ver | signingPriv[32] | signingPub[32] | dhPriv[32] | dhPub[32]
  * LocalIdentity  = ver | address | registrationId u32 | IdentityPair-body
@@ -60,7 +70,8 @@ internal inline fun <T> decoding(block: () -> T): T =
  */
 internal object StateCodec {
     private const val VERSION = 1
-    private const val SESSION_VERSION = 2
+    private const val SESSION_VERSION = 3
+    private const val SIGNED_PREKEY_VERSION_ML_KEM = 2
     private const val KEY = PublicKeyBytes.SIZE
     private const val SIGNATURE = 64
     private const val ML_KEM_PRIVATE = MlKem768KeyPair.PRIVATE_KEY_SIZE
@@ -121,6 +132,7 @@ internal object StateCodec {
         w.chain(s.recvChain)
         w.u64(s.previousSendChainLength)
         w.pending(s.pending)
+        w.postQuantum(s.postQuantum)
     }
 
     private fun readState(r: BinaryReader, acquired: MutableList<SecretBytes>, version: Int): SessionState {
@@ -139,23 +151,31 @@ internal object StateCodec {
         val recvChain = r.chain(acquired)
         val previousSendChainLength = r.u64()
         val pending = r.pending(version)
+        val postQuantum = if (version >= 3) r.postQuantum(acquired) else null
         return SessionState(
             sessionId, remote, remoteRegistrationId, localIdentityDh, remoteIdentityDh, baseKey,
             rootKey, dhSelf, dhRemote, sendChain, recvChain, previousSendChainLength, pending,
+            postQuantum,
         )
     }
 
     // ------------------------------------------------------------ prekeys
 
     fun encodeSignedPreKey(record: SignedPreKeyRecord): ByteArray {
-        val w = BinaryWriter(192)
+        val mlKem = record.lastResortMlKem
+        val w = BinaryWriter(if (mlKem == null) 192 else 192 + ML_KEM_PRIVATE + ML_KEM_PUBLIC + SIGNATURE)
         try {
-            w.u8(VERSION)
+            w.u8(if (mlKem == null) VERSION else SIGNED_PREKEY_VERSION_ML_KEM)
             w.u32(record.id.toLong())
             record.keyPair.privateKey.withBytes { w.bytes(it) }
             w.bytes(record.keyPair.publicKey.copyBytes())
             w.u64(record.timestampMillis)
             w.bytes(record.signature)
+            if (mlKem != null) {
+                mlKem.keyPair.privateKey.withBytes { w.bytes(it) }
+                w.bytes(mlKem.keyPair.publicKey.copyBytes())
+                w.bytes(mlKem.signature)
+            }
             return w.toByteArray()
         } finally {
             w.wipe()
@@ -165,17 +185,29 @@ internal object StateCodec {
     fun decodeSignedPreKey(bytes: ByteArray): SignedPreKeyRecord =
         decoding {
             val r = BinaryReader(bytes)
-            r.version()
+            val version = r.versionValue()
+            if (version !in VERSION..SIGNED_PREKEY_VERSION_ML_KEM) throw ProtocolError.MalformedPacket()
             val id = r.nonNegativeInt()
             val priv = r.bytes(KEY)
+            var mlKemPriv: ByteArray? = null
             try {
                 val pub = PublicKeyBytes(r.bytes(KEY))
                 val timestamp = r.u64()
                 val signature = r.bytes(SIGNATURE)
+                val mlKem = if (version == VERSION) {
+                    null
+                } else {
+                    val mlKemPrivate = r.bytes(ML_KEM_PRIVATE).also { mlKemPriv = it }
+                    val mlKemPublic = MlKem768PublicKey(r.bytes(ML_KEM_PUBLIC))
+                    LastResortMlKemPreKey(
+                        MlKem768KeyPair(mlKemPublic, SecretBytes.adopt(mlKemPrivate)), r.bytes(SIGNATURE),
+                    )
+                }
                 r.requireFullyConsumed()
-                SignedPreKeyRecord(id, KeyPairBytes(SecretBytes.adopt(priv), pub), timestamp, signature)
+                SignedPreKeyRecord(id, KeyPairBytes(SecretBytes.adopt(priv), pub), timestamp, signature, mlKem)
             } catch (t: Throwable) {
                 priv.fill(0)
+                mlKemPriv?.fill(0)
                 throw t
             }
         }
@@ -371,12 +403,6 @@ internal object StateCodec {
 
     private fun BinaryReader.versionValue(): Int = u8()
 
-    private fun BinaryReader.nonNegativeInt(): Int {
-        val v = u32()
-        if (v > Int.MAX_VALUE) throw ProtocolError.MalformedPacket()
-        return v.toInt()
-    }
-
     private fun BinaryReader.sessionId(): String {
         val raw = lengthPrefixed(MAX_SESSION_ID_BYTES)
         if (raw.isEmpty()) throw ProtocolError.MalformedPacket()
@@ -440,15 +466,9 @@ internal object StateCodec {
         }
         bytes(pending.signature)
         u32(pending.registrationId.toLong())
-        val mlKemId = pending.oneTimeMlKemPreKeyId
-        val mlKemCiphertext = pending.oneTimeMlKemCiphertext
-        if (mlKemId == null || mlKemCiphertext == null) {
-            u8(0)
-        } else {
-            u8(1)
-            u32(mlKemId.toLong())
-            bytes(mlKemCiphertext)
-        }
+        u8(pending.handshakeVersion)
+        optional(pending.oneTimeMlKemPreKeyId) { u32(it.toLong()) }
+        optional(pending.oneTimeMlKemCiphertext) { bytes(it) }
     }
 
     private fun BinaryReader.pending(version: Int): PendingPreKey? =
@@ -464,26 +484,65 @@ internal object StateCodec {
                 }
                 val signature = bytes(SIGNATURE)
                 val registrationId = nonNegativeInt()
+                val handshakeVersion: Int
                 val mlKemId: Int?
                 val mlKemCiphertext: ByteArray?
-                if (version >= SESSION_VERSION) {
-                    when (u8()) {
-                        0 -> {
-                            mlKemId = null
-                            mlKemCiphertext = null
-                        }
-                        1 -> {
-                            mlKemId = nonNegativeInt()
-                            mlKemCiphertext = bytes(MlKem768Encapsulation.CIPHERTEXT_SIZE)
-                        }
-                        else -> throw ProtocolError.MalformedPacket()
-                    }
+                if (version >= 3) {
+                    handshakeVersion = u8()
+                    mlKemId = optional { nonNegativeInt() }
+                    mlKemCiphertext = optional { bytes(MlKem768Encapsulation.CIPHERTEXT_SIZE) }
                 } else {
-                    mlKemId = null
-                    mlKemCiphertext = null
+                    val mlKem = if (version == 2) {
+                        optional { Pair(nonNegativeInt(), bytes(MlKem768Encapsulation.CIPHERTEXT_SIZE)) }
+                    } else {
+                        null
+                    }
+                    handshakeVersion = if (mlKem == null) ProtocolVersion.V1 else ProtocolVersion.V2
+                    mlKemId = mlKem?.first
+                    mlKemCiphertext = mlKem?.second
                 }
-                PendingPreKey(ephemeral, signedPreKeyId, oneTime, signature, registrationId, mlKemId, mlKemCiphertext)
+                PendingPreKey(
+                    ephemeral, signedPreKeyId, oneTime, signature, registrationId,
+                    mlKemId, mlKemCiphertext, handshakeVersion,
+                )
             }
+            else -> throw ProtocolError.MalformedPacket()
+        }
+
+    private fun BinaryWriter.postQuantum(ratchet: PostQuantumRatchet?) {
+        optional(ratchet) { pq ->
+            pq.header.writeTo(this)
+            optional(pq.selfKey) { key ->
+                key.privateKey.withBytes { bytes(it) }
+                bytes(key.publicKey.copyBytes())
+            }
+            optional(pq.remoteKey) { bytes(it.copyBytes()) }
+            u32(pq.chainsSinceKey.toLong())
+        }
+    }
+
+    private fun BinaryReader.postQuantum(acquired: MutableList<SecretBytes>): PostQuantumRatchet? =
+        optional {
+            PostQuantumRatchet(
+                header = PostQuantumHeader.read(this),
+                selfKey = optional {
+                    val privateKey = SecretBytes.adopt(bytes(ML_KEM_PRIVATE)).also { acquired += it }
+                    MlKem768KeyPair(MlKem768PublicKey(bytes(ML_KEM_PUBLIC)), privateKey)
+                },
+                remoteKey = optional { MlKem768PublicKey(bytes(ML_KEM_PUBLIC)) },
+                chainsSinceKey = nonNegativeInt(),
+            )
+        }
+
+    private inline fun <T : Any> BinaryWriter.optional(value: T?, write: (T) -> Unit) {
+        u8(if (value == null) 0 else 1)
+        if (value != null) write(value)
+    }
+
+    private inline fun <T : Any> BinaryReader.optional(read: () -> T): T? =
+        when (u8()) {
+            0 -> null
+            1 -> read()
             else -> throw ProtocolError.MalformedPacket()
         }
 }

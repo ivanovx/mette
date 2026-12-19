@@ -19,6 +19,7 @@ import org.mette.crypto.PublicKeyBytes
  * signedPreKeyId u32 | signedPreKey[32] | timestampMillis u64 | signature[64]
  * hasOneTimePreKey u8 (0|1) [ | oneTimePreKeyId u32 | oneTimePreKey[32] ]
  * [ V2: oneTimeMlKemPreKeyId u32 | oneTimeMlKemPreKey[1184] | oneTimeMlKemSignature[64] ]
+ * [ V3: 1 u8 | както V2,  или  0 u8 | lastResortMlKemPreKey[1184] | lastResortSignature[64] ]
  * ```
  */
 public class PreKeyBundle(
@@ -37,12 +38,16 @@ public class PreKeyBundle(
     public val oneTimeMlKemPreKeyId: Int? = null,
     public val oneTimeMlKemPreKey: MlKem768PublicKey? = null,
     oneTimeMlKemPreKeySignature: ByteArray? = null,
+    /** Само V3: резервният ключ, когато няма еднократен. Id-то му е [signedPreKeyId]. */
+    public val lastResortMlKemPreKey: MlKem768PublicKey? = null,
+    lastResortMlKemPreKeySignature: ByteArray? = null,
 ) {
+    private val lastResortSignatureBytes: ByteArray? = lastResortMlKemPreKeySignature?.copyOf()
     private val signatureBytes: ByteArray = signedPreKeySignature.copyOf()
     private val mlKemSignatureBytes: ByteArray? = oneTimeMlKemPreKeySignature?.copyOf()
 
     init {
-        require(version in ProtocolVersion.V1..ProtocolVersion.V2) { "unsupported prekey bundle version" }
+        require(version in ProtocolVersion.V1..ProtocolVersion.V3) { "unsupported prekey bundle version" }
         require(suiteId in 1..255) { "suiteId must be 1..255" }
         require(registrationId >= 0) { "registrationId must be non-negative" }
         require(signedPreKeyId >= 0) { "signedPreKeyId must be non-negative" }
@@ -56,14 +61,52 @@ public class PreKeyBundle(
         require(mlKemSignatureBytes == null || mlKemSignatureBytes.size == SIGNATURE_SIZE) {
             "ML-KEM prekey signature must be $SIGNATURE_SIZE bytes"
         }
-        require(
-            (version == ProtocolVersion.V2) == (oneTimeMlKemPreKeyId != null),
-        ) { "version 2 bundles require exactly one signed one-time ML-KEM prekey" }
+        require((lastResortMlKemPreKey == null) == (lastResortSignatureBytes == null)) {
+            "last-resort ML-KEM prekey and signature go together"
+        }
+        require(lastResortSignatureBytes == null || lastResortSignatureBytes.size == SIGNATURE_SIZE) {
+            "last-resort ML-KEM prekey signature must be $SIGNATURE_SIZE bytes"
+        }
+        when (version) {
+            ProtocolVersion.V1 -> require(oneTimeMlKemPreKeyId == null && lastResortMlKemPreKey == null) {
+                "version 1 bundles carry no ML-KEM prekey"
+            }
+            ProtocolVersion.V2 -> require(oneTimeMlKemPreKeyId != null && lastResortMlKemPreKey == null) {
+                "version 2 bundles require exactly one signed one-time ML-KEM prekey"
+            }
+            else -> require((oneTimeMlKemPreKeyId == null) != (lastResortMlKemPreKey == null)) {
+                "version 3 bundles carry either a one-time or the last-resort ML-KEM prekey"
+            }
+        }
     }
 
     public val signedPreKeySignature: ByteArray get() = signatureBytes.copyOf()
     public val oneTimeMlKemPreKeySignature: ByteArray?
         get() = mlKemSignatureBytes?.copyOf()
+
+    public val lastResortMlKemPreKeySignature: ByteArray?
+        get() = lastResortSignatureBytes?.copyOf()
+
+    /** Добавя класически one-time prekey; той не е подписан, затова не засяга подписите. */
+    public fun withOneTimePreKey(id: Int, key: PublicKeyBytes): PreKeyBundle {
+        require(oneTimePreKeyId == null) { "bundle already carries a one-time prekey" }
+        return PreKeyBundle(
+            version, suiteId, address, registrationId, identitySigningKey, identityDhKey, signedPreKeyId, signedPreKey,
+            signedPreKeyTimestampMillis, signatureBytes, id, key,
+            oneTimeMlKemPreKeyId, oneTimeMlKemPreKey, mlKemSignatureBytes, lastResortMlKemPreKey, lastResortSignatureBytes,
+        )
+    }
+
+    /** Добавя еднократен ML-KEM ключ: V1 става V2, а във V3 той заменя резервния ключ. */
+    public fun withOneTimeMlKemPreKey(upload: OneTimeMlKemPreKeyUpload): PreKeyBundle {
+        require(oneTimeMlKemPreKeyId == null) { "bundle already carries a one-time ML-KEM prekey" }
+        return PreKeyBundle(
+            if (version == ProtocolVersion.V1) ProtocolVersion.V2 else version,
+            suiteId, address, registrationId, identitySigningKey, identityDhKey, signedPreKeyId, signedPreKey,
+            signedPreKeyTimestampMillis, signatureBytes, oneTimePreKeyId, oneTimePreKey,
+            upload.id, upload.publicKey, upload.signature,
+        )
+    }
 
     /** Каноничното съобщение, което е подписано. */
     public fun signedPayload(): ByteArray =
@@ -97,10 +140,14 @@ public class PreKeyBundle(
         } else {
             w.u8(0)
         }
-        if (version == ProtocolVersion.V2) {
-            w.u32(checkNotNull(oneTimeMlKemPreKeyId).toLong())
+        if (version == ProtocolVersion.V3) w.u8(if (oneTimeMlKemPreKeyId == null) 0 else 1)
+        if (oneTimeMlKemPreKeyId != null) {
+            w.u32(oneTimeMlKemPreKeyId.toLong())
             w.bytes(checkNotNull(oneTimeMlKemPreKey).copyBytes())
             w.bytes(checkNotNull(mlKemSignatureBytes))
+        } else if (lastResortMlKemPreKey != null) {
+            w.bytes(lastResortMlKemPreKey.copyBytes())
+            w.bytes(checkNotNull(lastResortSignatureBytes))
         }
         return w.toByteArray()
     }
@@ -112,6 +159,17 @@ public class PreKeyBundle(
         /** Домейнът на подписа: версия, предназначение и suite (против cross-suite повторна употреба). */
         public fun signingDomain(version: Int, suiteId: Int): DomainContext =
             DomainContext(version, DomainPurposes.SIGNED_PREKEY, byteArrayOf(suiteId.toByte()))
+
+        /**
+         * Домейнът на signed prekey-а в bundle с версия [bundleVersion]. V3 има свой, затова сървърът не може да
+         * представи V3 prekey като V1/V2 и така да махне постквантовата защита.
+         */
+        public fun signedPreKeyDomain(bundleVersion: Int, suiteId: Int): DomainContext =
+            signingDomain(if (bundleVersion == ProtocolVersion.V3) ProtocolVersion.V3 else ProtocolVersion.V1, suiteId)
+
+        /** Payload-ът е [oneTimeMlKemSignedPayload] с id = signedPreKeyId; различава ги домейнът. */
+        public fun lastResortMlKemSigningDomain(suiteId: Int): DomainContext =
+            DomainContext(ProtocolVersion.V3, DomainPurposes.LAST_RESORT_ML_KEM_PREKEY, byteArrayOf(suiteId.toByte()))
 
         public fun oneTimeMlKemSigningDomain(suiteId: Int): DomainContext =
             DomainContext(
@@ -163,7 +221,7 @@ public class PreKeyBundle(
             if (bytes.size > MAX_ENCODED_BYTES) throw ProtocolError.MalformedPacket()
             val r = BinaryReader(bytes)
             val version = r.u8()
-            if (version !in ProtocolVersion.V1..ProtocolVersion.V2) throw ProtocolError.UnsupportedVersion(version)
+            if (version !in ProtocolVersion.V1..ProtocolVersion.V3) throw ProtocolError.UnsupportedVersion(version)
             val suiteId = r.u8()
             if (suiteId == 0) throw ProtocolError.MalformedPacket()
             val address = r.peerAddress()
@@ -184,25 +242,26 @@ public class PreKeyBundle(
                 }
                 else -> throw ProtocolError.MalformedPacket()
             }
-            var mlKemId: Int? = null
-            var mlKemKey: MlKem768PublicKey? = null
-            var mlKemSignature: ByteArray? = null
-            if (version == ProtocolVersion.V2) {
-                mlKemId = r.nonNegativeInt()
-                mlKemKey = MlKem768PublicKey(r.bytes(MlKem768PublicKey.PUBLIC_KEY_SIZE))
-                mlKemSignature = r.bytes(SIGNATURE_SIZE)
+            val hasOneTimeMlKem = when (version) {
+                ProtocolVersion.V1 -> false
+                ProtocolVersion.V2 -> true
+                else -> when (r.u8()) {
+                    0 -> false
+                    1 -> true
+                    else -> throw ProtocolError.MalformedPacket()
+                }
             }
+            val mlKemId = if (hasOneTimeMlKem) r.nonNegativeInt() else null
+            val mlKemKey =
+                if (version == ProtocolVersion.V1) null else MlKem768PublicKey(r.bytes(MlKem768PublicKey.PUBLIC_KEY_SIZE))
+            val mlKemSignature = if (version == ProtocolVersion.V1) null else r.bytes(SIGNATURE_SIZE)
             r.requireFullyConsumed()
             return PreKeyBundle(
                 version, suiteId, address, registrationId, identitySigningKey, identityDhKey,
-                signedPreKeyId, signedPreKey, timestamp, signature, otpId, otp, mlKemId, mlKemKey, mlKemSignature,
+                signedPreKeyId, signedPreKey, timestamp, signature, otpId, otp,
+                mlKemId, mlKemKey.takeIf { hasOneTimeMlKem }, mlKemSignature.takeIf { hasOneTimeMlKem },
+                mlKemKey.takeIf { !hasOneTimeMlKem }, mlKemSignature.takeIf { !hasOneTimeMlKem },
             )
-        }
-
-        private fun BinaryReader.nonNegativeInt(): Int {
-            val v = u32()
-            if (v > Int.MAX_VALUE) throw ProtocolError.MalformedPacket()
-            return v.toInt()
         }
     }
 }

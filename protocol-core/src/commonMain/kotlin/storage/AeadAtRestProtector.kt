@@ -8,7 +8,9 @@ import org.mette.crypto.DomainContext
 import org.mette.crypto.DomainPurposes
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.SecretBytes
+import org.mette.protocol.MessageKeyMaterial
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.deriveKeyMaterial
 
 /**
  * AEAD защита с главен ключ. За всеки blob се генерира нова сол, от която се извеждат отделен ключ и nonce.
@@ -19,6 +21,7 @@ public class AeadAtRestProtector(
     masterKey: SecretBytes,
 ) : AtRestProtector, AutoCloseable {
     private val master: SecretBytes = masterKey.copy()
+    private val suiteContext = byteArrayOf(suite.suiteId.toByte())
 
     init {
         require(master.size == AeadCipher.KEY_SIZE) { "master key must be ${AeadCipher.KEY_SIZE} bytes" }
@@ -28,11 +31,10 @@ public class AeadAtRestProtector(
         val salt = suite.random.nextBytes(SALT_SIZE)
         val material = deriveMaterial(salt)
         try {
-            val ciphertext = suite.aead.encrypt(material.first, material.second, plaintext, aad(context))
+            val ciphertext = suite.aead.encrypt(material.aeadKey, material.nonce, plaintext, aad(context))
             return Bytes.concat(byteArrayOf(VERSION.toByte()), salt, ciphertext)
         } finally {
-            material.first.wipe()
-            material.second.fill(0)
+            material.close()
         }
     }
 
@@ -44,31 +46,18 @@ public class AeadAtRestProtector(
         val ciphertext = sealed.copyOfRange(1 + SALT_SIZE, sealed.size)
         val material = deriveMaterial(salt)
         try {
-            return suite.aead.decrypt(material.first, material.second, ciphertext, aad(context))
+            return suite.aead.decrypt(material.aeadKey, material.nonce, ciphertext, aad(context))
         } catch (e: CryptoException.AeadAuthenticationFailed) {
             throw ProtocolError.StorageError(e)
         } finally {
-            material.first.wipe()
-            material.second.fill(0)
+            material.close()
         }
     }
 
     override fun close(): Unit = master.wipe()
 
-    private fun deriveMaterial(salt: ByteArray): Pair<SecretBytes, ByteArray> {
-        val domain = DomainContext(ProtocolVersion.V1, DomainPurposes.STORAGE, byteArrayOf(suite.suiteId.toByte()), salt)
-        val out = suite.kdf.derive(master, domain, AeadCipher.KEY_SIZE + AeadCipher.NONCE_SIZE)
-        try {
-            return out.withBytes {
-                Pair(
-                    SecretBytes.adopt(it.copyOfRange(0, AeadCipher.KEY_SIZE)),
-                    it.copyOfRange(AeadCipher.KEY_SIZE, AeadCipher.KEY_SIZE + AeadCipher.NONCE_SIZE),
-                )
-            }
-        } finally {
-            out.wipe()
-        }
-    }
+    private fun deriveMaterial(salt: ByteArray): MessageKeyMaterial =
+        suite.kdf.deriveKeyMaterial(master, DomainContext(ProtocolVersion.V1, DomainPurposes.STORAGE, suiteContext, salt))
 
     private fun aad(context: String): ByteArray {
         val ctx = context.encodeToByteArray()

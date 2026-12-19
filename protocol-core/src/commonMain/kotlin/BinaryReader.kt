@@ -27,6 +27,13 @@ public class BinaryReader(private val buffer: ByteArray) {
         return value
     }
 
+    /** u32, който трябва да се побира в неотрицателен [Int] (id-та, registrationId). */
+    internal fun nonNegativeInt(): Int {
+        val value = u32()
+        if (value > Int.MAX_VALUE) throw ProtocolError.MalformedPacket()
+        return value.toInt()
+    }
+
     public fun u64(): Long {
         need(8)
         var value = 0L

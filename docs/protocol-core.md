@@ -4,7 +4,7 @@
 
 ## Public surface and class model
 
-`ProtocolEngine` is the main application-facing facade. Its core operations are `establishSession`, `encrypt`, `decrypt`, `encryptForOutbox`, `decryptToInbox`, `resetSession`, `acceptIdentityChange`, and `hasSession`. The engine delegates crypto operations to the injected `CryptoSuite` and state operations to store interfaces.
+`ProtocolEngine` is the main application-facing facade. Its core operations are `establishSession`, `encrypt`, `decrypt`, `receive`, `encryptForOutbox`, `decryptToInbox`, `resetSession`, `acceptIdentityChange`, and `hasSession`. The engine delegates crypto operations to the injected `CryptoSuite` and state operations to store interfaces.
 
 <!-- mermaid-checked: all class identifiers are unique and relationships use valid Mermaid classDiagram syntax -->
 ```mermaid
@@ -56,12 +56,12 @@ classDiagram
 
 ## Session establishment and first message
 
-1. The initiating application obtains a signed `PreKeyBundle` from its own service. A V1 bundle uses classical X3DH; a V2 bundle includes a signed one-time ML-KEM-768 prekey and selects the hybrid handshake without silent downgrade.
+1. The initiating application obtains a signed `PreKeyBundle` from its own service. A V1 bundle uses classical X3DH. A V2 bundle adds a signed one-time ML-KEM-768 prekey. A V3 bundle always carries an ML-KEM-768 key: a one-time key when one is available, otherwise the last-resort key that belongs to the signed prekey. See [Protocol version 3](#protocol-version-3).
 2. `PreKeyBundleValidator` checks version, suite, expected device address, signed-prekey age and clock skew, DH public keys, signature, and identity trust.
-3. `ProtocolEngine.establishSession` derives the X3DH secret for V1 or mixes X3DH and ML-KEM secrets through the V2 transcript KDF, initializes the initiator's ratchet state, and persists the new session. Any existing session is archived up to `ProtocolLimits.maxArchivedSessions`.
+3. `ProtocolEngine.establishSession` derives the X3DH secret for V1 or mixes X3DH and ML-KEM secrets through the V2/V3 transcript KDF, initializes the initiator's ratchet state, and persists the new session. Any existing session is archived up to `ProtocolLimits.maxArchivedSessions`.
 4. While `PendingPreKey` remains set, outbound encrypted payloads are wrapped in a signed `PreKeyMessage`. The ratchet state is saved before packet bytes are returned.
-5. The responder validates the prekey message signature and trust, loads its signed and optional one-time prekeys, derives the V1 or V2 secret, and attempts to authenticate/decrypt the inner `WirePacket`.
-6. Only after successful AEAD authentication does the responder commit session state and skipped keys, atomically consume the classical and/or ML-KEM one-time prekeys, and record a new trusted identity.
+5. The responder validates the prekey message signature and trust, loads its signed and optional one-time prekeys, derives the secret for that version, and attempts to authenticate/decrypt the inner `WirePacket`.
+6. Only after successful AEAD authentication does the responder commit session state and skipped keys, atomically consume the classical and/or ML-KEM one-time prekeys, and record a new trusted identity. If the handshake used no one-time key, the same transaction records the initiator's ephemeral key, so the message cannot be accepted a second time.
 7. Receiving a reply clears the initiator's pending-prekey metadata; later packets use the ordinary `WirePacket` form.
 
 <!-- mermaid-checked: every participant uses `participant Id as "Label"`, no \n in aliases/messages/notes, every alt/opt/loop closed by end, no `:` inside any alias -->
@@ -171,9 +171,39 @@ sequenceDiagram
 
 `WirePacket` version 1 has a 43-byte authenticated header: version (1 byte), suite ID (1), packet type (1), ratchet public key (32), previous-chain counter (4), and message counter (4). The encoded packet then contains a 4-byte ciphertext length followed by ciphertext and AEAD tag. The nonce is not transmitted; message-key expansion derives it.
 
-`PreKeyMessage` uses packet type 2 and contains a length-prefixed inner V1 `WirePacket`. Its V2 outer format carries the selected one-time ML-KEM prekey ID and 1,088-byte encapsulation ciphertext; the initiator's signature covers both. The V2 transcript KDF mixes the 32-byte X3DH result and 32-byte ML-KEM shared secret and binds the sender/recipient addresses and registration IDs, identity and DH keys, signed-prekey data, KEM key ID/public key/ciphertext, and suite under the V2 `pqxdh/shared-secret` domain. V1 bundles and packets retain their original encoding; the ordinary Double Ratchet packet remains V1 in this release. These custom formats are not Signal wire formats.
+`PreKeyMessage` uses packet type 2 and contains a length-prefixed inner `WirePacket` (V1 for V1/V2 messages, V3 for V3 messages). Its V2 outer format carries the selected one-time ML-KEM prekey ID and 1,088-byte encapsulation ciphertext; the initiator's signature covers both. The V2 transcript KDF mixes the 32-byte X3DH result and 32-byte ML-KEM shared secret and binds the sender/recipient addresses and registration IDs, identity and DH keys, signed-prekey data, KEM key ID/public key/ciphertext, and suite under the V2 `pqxdh/shared-secret` domain. V1 bundles and packets retain their original encoding; after a V1 or V2 handshake the ordinary Double Ratchet packet is V1. These custom formats are not Signal wire formats.
 
-The V2 bundle retains the existing signed-prekey signature and adds a separate identity signature over the one-time ML-KEM key and its ID, bound to the device address, registration ID, and identity keys. A V2 bundle without a valid signed KEM prekey is rejected. ML-KEM decapsulation has implicit rejection, so ciphertext alteration is detected when the inner packet fails AEAD authentication; the one-time private key is not consumed before that authentication succeeds. The engine serializes use of a KEM key ID, and the built-in persistent store consumes the classical and ML-KEM keys in one transaction. Persistent session records are written as storage V2 and older V1 session records remain readable.
+The V2 bundle retains the existing signed-prekey signature and adds a separate identity signature over the one-time ML-KEM key and its ID, bound to the device address, registration ID, and identity keys. A V2 bundle without a valid signed KEM prekey is rejected. ML-KEM decapsulation has implicit rejection, so ciphertext alteration is detected when the inner packet fails AEAD authentication; the one-time private key is not consumed before that authentication succeeds. The engine serializes use of a KEM key ID, and the built-in persistent store consumes the classical and ML-KEM keys in one transaction.
+
+### Protocol version 3
+
+Version 3 covers the bundle, the prekey message, and the ratchet packet. A session keeps the version of its handshake for life: V1 and V2 handshakes give sessions with V1 packets, V3 handshakes give sessions with V3 packets.
+
+| Element | Version 3 format |
+|---|---|
+| `PreKeyBundle` | V1 fields, then `1 \| one-time ML-KEM id, key, signature` or `0 \| last-resort ML-KEM key, signature` |
+| `PreKeyMessage` | V1 fields, then `hasOneTimeMlKemPreKey u8 [\| id u32] \| ciphertext[1088]`, signature, inner V3 packet |
+| `WirePacket` | V1 header, then `salt[16] \| flags u8 [\| ML-KEM public key[1184]] [\| ML-KEM ciphertext[1088]]`, ciphertext length, ciphertext |
+
+Everything before the ciphertext length is authenticated as AAD.
+
+- **No downgrade of a V3 prekey.** The signed prekey is signed in a version-3 domain, so a server cannot present it in a V1 or V2 bundle. A responder also rejects a handshake whose version does not match the signed prekey.
+- **Last-resort ML-KEM key.** It is generated, rotated, and deleted together with the signed prekey and has its own signature domain. Draining the one-time keys no longer makes new sessions classical. Like a signed prekey, it is shared by the sessions started during its lifetime.
+- **Per-message salt.** A random 16-byte salt goes into the derivation of the AEAD key and nonce. If an old session row or backup is restored and a counter is used again, the key and nonce still differ. Restoring old state still weakens forward secrecy and can desynchronize a session; do not restore protocol state from backups.
+- **ML-KEM ratchet.** Every `ProtocolLimits.postQuantumRatchetInterval` sending chains (default 10), a party advertises a fresh ML-KEM key. The peer encapsulates to it in its next chain, and the shared secret is mixed into the root key together with the X25519 output. The responder advertises in its first reply. The private key is wiped after one use. An expected ciphertext that is missing, or an unexpected one, is rejected.
+
+Cost per message: 17 bytes always, plus 1,184 bytes in a chain that advertises a key and 1,088 bytes in the chain that answers it. All messages of a chain repeat the fields, because any of them may arrive first.
+
+#### Rollout
+
+1. Deploy the new version to the server. An older `:backend-java` rejects V3 bundles and packets.
+2. Ship clients with `PreKeyPolicy(postQuantumSignedPreKeys = false)`. They understand V3 but still publish V1 bundles.
+3. When all supported clients understand V3, remove the flag. The default is `true`, and the next `maintain` call replaces a classical signed prekey immediately. Older clients cannot start a session with a device that publishes a V3 bundle.
+4. Existing sessions stay on V1 packets and do not gain the salt or the ML-KEM ratchet. Use `ProtocolEngine.sessionVersion(peer)` to find them and call `establishSession` with a V3 bundle.
+
+A server can still hand out a V1 bundle that it stored before the upgrade, until that signed prekey exceeds `BundlePolicy.maxSignedPreKeyAgeMillis` (30 days). Use `requirePostQuantum` to refuse it.
+
+Session records are written in storage format 3. Formats 1 and 2 are read, but an older library version cannot read a record once it has been rewritten.
 
 ## Prekey maintenance
 
@@ -186,17 +216,18 @@ The V2 bundle retains the existing signed-prekey signature and adds a separate i
 | One-time-prekey low watermark | 20 |
 | One-time-prekey target server count | 100 |
 | One-time ML-KEM prekeys | Same watermarks when ML-KEM count is supplied |
+| Signed prekeys carry a last-resort ML-KEM key (V3) | Yes |
 | Maximum generated batch | 1,000 |
 
-The application is responsible for uploading the returned bundle and one-time public keys and for supplying the current server-side counts on subsequent calls. The service can use `BundleAssembler.withOneTimeMlKemPreKey` to attach an available signed KEM prekey to a V1 signed-prekey bundle, then optionally attach a classical one-time prekey. `currentSignedPreKeyBundle()` supports initial publication or re-publication.
+The application is responsible for uploading the returned bundle and one-time public keys and for supplying the current server-side counts on subsequent calls. The service can use `BundleAssembler.withOneTimeMlKemPreKey` to attach an available signed KEM prekey to a stored bundle (V1 becomes V2; in V3 it replaces the last-resort key), then optionally attach a classical one-time prekey. `currentSignedPreKeyBundle()` supports initial publication or re-publication.
 
 ## Device, trust, and fan-out features
 
 ### Device linking
 
-`DeviceLinkInitiator.start()` creates a one-time ephemeral X25519 key pair and a `LinkingRequest` suitable for transfer by QR. `DeviceLinkAuthorizer.authorize()` on the primary device checks version, suite, request age, and clock skew, derives a shared secret, and encrypts the account identity into a `ProvisioningEnvelope`. The new device calls `LinkingSession.accept()` to authenticate/decrypt the envelope and verify identity-key consistency. The server may relay request and envelope bytes but does not learn the identity private keys.
+`DeviceLinkInitiator.start()` creates a one-time ephemeral X25519 key pair and a `LinkingRequest` suitable for transfer by QR. `DeviceLinkAuthorizer.authorize()` on the primary device checks version, suite, request age, and clock skew, derives a shared secret, and encrypts the account identity into a `ProvisioningEnvelope`. The new device calls `LinkingSession.accept()` to authenticate/decrypt the envelope and verify identity-key consistency. This returns a `PendingLink`, not the identity: anyone who saw the request can produce a valid envelope, so the user must compare `PendingLink.verificationCode` with `DeviceLinkAuthorizer.verificationCode` on the primary device before `confirm()` releases the identity. The server may relay request and envelope bytes but does not learn the identity private keys.
 
-The default request age is five minutes with one minute of clock skew. The request's encoded size is 58 bytes. The application must provide an authenticated, non-substitutable pairing channel and assign the new device ID.
+The default request age is five minutes with one minute of clock skew. The request's encoded size is 58 bytes. The application assigns the new device ID. The 30-digit code detects a substituted envelope or identity. It does not help if the user is tricked into scanning an attacker's request on the primary device, which would hand over the account identity; ask for explicit confirmation before calling `authorize`.
 
 <!-- mermaid-checked: every participant uses `participant Id as "Label"`, no \n in aliases/messages/notes, every alt/opt/loop closed by end, no `:` inside any alias -->
 ```mermaid
@@ -212,17 +243,25 @@ sequenceDiagram
     Primary->>Relay: Submit opaque provisioning envelope
     Relay->>NewDevice: Relay envelope bytes
     NewDevice->>NewDevice: Authenticate envelope and verify identity consistency
-    NewDevice->>NewDevice: Persist provisioned identity in application storage
+    NewDevice->>Primary: User compares verification code on both screens
+    NewDevice->>NewDevice: Confirm link and persist provisioned identity
 ```
 
 ### Device directory and fan-out
 
-`DeviceListReconciler` validates a fresh device list (32 devices by default), deletes sessions for removed or re-registered devices, and persists the sorted list. `FanOutPlanner` constructs recipient and optional self-sync targets, marks each `READY`, `NEEDS_SESSION`, or `STALE_SESSION`, and treats an unavailable device list as an error. `FanOutExecutor` encrypts with bounded concurrency (8 by default), collects per-target `ProtocolError` failures, and propagates unrelated exceptions.
+`DeviceListReconciler` takes the `ProtocolEngine` as its `SessionIndex`, so deletions hold the session lock; passing a raw `SessionStore` is rejected. It validates a fresh device list (32 devices by default), deletes sessions for removed or re-registered devices, and persists the sorted list. `FanOutPlanner` constructs recipient and optional self-sync targets, marks each `READY`, `NEEDS_SESSION`, or `STALE_SESSION`, and treats an unavailable device list as an error. `FanOutExecutor` encrypts with bounded concurrency (8 by default), collects per-target `ProtocolError` failures, and propagates unrelated exceptions.
 
 Identity trust is stored per user, while sessions and prekeys are device-scoped via `PeerAddress(userId, deviceId)`. A key change can be rejected by policy and later accepted explicitly with `acceptIdentityChange`, which resets sessions for the supplied devices before recording the new identity.
 
+Under `IdentityChangePolicy.ALLOW_WITH_FLAG`, an inbound identity change is accepted only through `receive`, which reports it in `ReceivedMessage.newSessionTrust`. `decrypt` and `decryptToInbox` cannot report it, so they fail with `UntrustedIdentity` without changing state. A different identity for the local account is never accepted under any policy.
+
+## Optional hardening
+
+- `BundlePolicy(requirePostQuantum = true)` accepts only version-2 and version-3 (X3DH + ML-KEM-768) handshakes, outbound and inbound; classical ones fail with `ProtocolError.PostQuantumUnavailable`. The default is `false`, in which case a server can still downgrade peers that publish version-1 signed prekeys. A version-3 signed prekey cannot be downgraded.
+- `SafetyNumberGenerator.generateForIdentities` covers both the X25519 and the Ed25519 identity key. `generate` covers only the key it is given and keeps the libsignal-compatible digits. Both parties must display the same variant.
+
 ## Limits and errors
 
-`ProtocolLimits.DEFAULT` bounds packet size (1 MiB), skipped messages per chain (1,000), total cached skipped keys (2,000), lock wait (5 seconds), skipped-key TTL (7 days), and archived sessions per peer (5). `ProtocolError` is a sealed hierarchy for trust, parsing, handshake, replay, authentication, storage, and timeout failures. Its messages are designed not to include keys, plaintext, nonces, or raw packets.
+`ProtocolLimits.DEFAULT` bounds packet size (1 MiB), skipped messages per chain (1,000), total cached skipped keys (2,000; on overflow the sessions holding the most keys lose their oldest first), lock wait (5 seconds), skipped-key TTL (7 days), and archived sessions per peer (5). `ProtocolError` is a sealed hierarchy for trust, parsing, handshake, replay, authentication, storage, and timeout failures. Its messages are designed not to include keys, plaintext, nonces, or raw packets.
 
 The repository does not implement group sender-key encryption, group session persistence, media encryption, or a full server. A group AAD encoder alone does not provide a group messaging protocol.

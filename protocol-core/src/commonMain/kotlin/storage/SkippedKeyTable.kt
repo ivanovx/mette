@@ -1,6 +1,7 @@
 package org.mette.protocol.storage
 
 import org.mette.crypto.SecretBytes
+import org.mette.protocol.fairEvictions
 import org.mette.protocol.BinaryReader
 import org.mette.protocol.BinaryWriter
 import org.mette.protocol.SkippedKeyPut
@@ -37,7 +38,7 @@ internal class SkippedKeyTable(
         tx.scan(Tables.SKIPPED, StoreKeys.skippedScopePrefix(scope)).forEach { tx.delete(Tables.SKIPPED, it.key) }
     }
 
-    /** Първо премахва, после добавя; изселването (изтекли, после най-стари) става ЕДИН път на транзакция. */
+    /** Първо премахва, после добавя; изселването (изтекли, после [fairEvictions]) става ЕДИН път на транзакция. */
     fun apply(tx: BlobTransaction, puts: List<SkippedKeyPut>, removes: List<SkippedKeyRef>) {
         for (r in removes) tx.delete(Tables.SKIPPED, StoreKeys.skipped(r.scopeId, r.keyId, r.counter))
         if (puts.isEmpty()) return
@@ -64,13 +65,9 @@ internal class SkippedKeyTable(
         }
         writeSeq(tx, seq)
 
-        var excess = live.size - maxEntries
-        if (excess > 0) {
-            for ((key, _) in live.entries.sortedBy { it.value }) {
-                if (excess <= 0) break
-                tx.delete(Tables.SKIPPED, key)
-                excess--
-            }
+        if (live.size > maxEntries) {
+            val oldestFirst = live.entries.sortedBy { it.value }.map { it.key }
+            fairEvictions(oldestFirst, maxEntries, StoreKeys::skippedScope).forEach { tx.delete(Tables.SKIPPED, it) }
         }
     }
 

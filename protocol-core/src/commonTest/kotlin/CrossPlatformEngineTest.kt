@@ -179,7 +179,7 @@ class CrossPlatformEngineTest {
             val envelope = ProvisioningEnvelope.decode(
                 DeviceLinkAuthorizer(suite).authorize(session.request, identity, PeerAddress("alice", 1), 2, now + 1_000).encode(),
             )
-            val linked = session.accept(envelope)
+            val linked = session.accept(envelope).confirm()
             assertEquals(PeerAddress("alice", 2), linked.address)
             assertEquals(identity.publicKeys, linked.identity.publicKeys)
         }

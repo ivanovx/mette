@@ -162,6 +162,30 @@ class BackendApiTest {
     }
 
     @Test
+    fun versionThreeBundlesKeepTheirLastResortKeyUntilAOneTimeKeyReplacesIt() {
+        val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)
+        val factory = PreKeyFactory(suite)
+        val signed = factory.generateSignedPreKey(identity, address, 22, 7, now, postQuantum = true)
+        val stored = factory.buildBundle(address, 22, identity, signed).encode()
+        verifier.verifyUpload(stored, "bob", 2, now)
+
+        val otp = suite.keyAgreement.generateKeyPair().publicKey.copyBytes()
+        val withClassical = BundleAssembler.withOneTimePreKey(stored, 55, otp)
+        assertNotNull(PreKeyBundle.decode(withClassical).lastResortMlKemPreKey)
+        verifier.verifyUpload(withClassical, "bob", 2, now)
+
+        val record = factory.generateOneTimeMlKemPreKeys(91, 1).single()
+        val upload = factory.signOneTimeMlKemPreKey(identity, address, 22, record)
+        val withBoth = BundleAssembler.withOneTimeMlKemPreKey(withClassical, upload)
+        val bundle = PreKeyBundle.decode(withBoth)
+        assertEquals(3, bundle.version)
+        assertNull(bundle.lastResortMlKemPreKey)
+        assertEquals(55, bundle.oneTimePreKeyId)
+        assertEquals(91, verifier.verifyUpload(withBoth, "bob", 2, now).oneTimeMlKemPreKeyId)
+        assertFailsWith<IllegalArgumentException> { BundleAssembler.withOneTimeMlKemPreKey(withBoth, upload) }
+    }
+
+    @Test
     fun inspectorClassifiesPacketsWithoutSecrets() {
         val inner = WirePacket(1, 1, PacketType.MESSAGE, key(9), 0, 3, ByteArray(20) { 4 })
         val message = PacketInspector.inspect(inner.encode())

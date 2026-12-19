@@ -4,7 +4,10 @@ import org.mette.crypto.SecretBytes
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** In-memory реализация. Еднакъв TTL прави реда на вмъкване и ред на изтичане. */
+/**
+ * In-memory реализация. Еднакъв TTL прави реда на вмъкване и ред на изтичане. При препълване се маха най-старият ключ на
+ * НАЙ-ГОЛЕМИЯ обхват (същото правило като [fairEvictions]), така че един събеседник не изтласква ключовете на другите.
+ */
 public class InMemorySkippedKeyCache(
     private val maxEntries: Int,
     private val ttlMillis: Long,
@@ -13,10 +16,12 @@ public class InMemorySkippedKeyCache(
     public constructor(limits: ProtocolLimits, nowMillis: () -> Long = MonotonicClock::nowMillis) :
         this(limits.maxCachedSkippedKeys, limits.skippedKeyTtlMillis, nowMillis)
 
-    private class Entry(val key: SecretBytes, val expiresAt: Long)
+    private class Entry(val key: SecretBytes, val expiresAt: Long, val seq: Long)
 
     private val mutex = Mutex()
-    private val entries = LinkedHashMap<String, Entry>()
+    private val scopes = HashMap<String, LinkedHashMap<String, Entry>>()
+    private var size = 0
+    private var nextSeq = 0L
 
     init {
         require(maxEntries >= 1 && ttlMillis >= 1)
@@ -25,58 +30,62 @@ public class InMemorySkippedKeyCache(
     override suspend fun get(scopeId: String, keyId: ByteArray, counter: Long): SecretBytes? =
         mutex.withLock {
             purgeExpired()
-            entries[idOf(scopeId, keyId, counter)]?.key?.copy()
+            scopes[scopeId]?.get(idOf(keyId, counter))?.key?.copy()
         }
 
     override suspend fun remove(scopeId: String, keyId: ByteArray, counter: Long): Boolean =
-        mutex.withLock {
-            val removed = entries.remove(idOf(scopeId, keyId, counter))
-            removed?.key?.wipe()
-            removed != null
-        }
+        mutex.withLock { removeEntry(scopeId, idOf(keyId, counter)) }
 
     override suspend fun putBounded(scopeId: String, keyId: ByteArray, counter: Long, messageKey: SecretBytes) {
         mutex.withLock {
             purgeExpired()
-            val id = idOf(scopeId, keyId, counter)
-            entries.remove(id)?.key?.wipe()
-            while (entries.size >= maxEntries) {
-                val iterator = entries.entries.iterator()
-                val oldest = iterator.next()
-                iterator.remove()
-                oldest.value.key.wipe()
+            val id = idOf(keyId, counter)
+            removeEntry(scopeId, id)
+            scopes.getOrPut(scopeId) { LinkedHashMap() }[id] = Entry(messageKey.copy(), nowMillis() + ttlMillis, nextSeq++)
+            size++
+            while (size > maxEntries) {
+                val largest = scopes.entries.maxWith(
+                    compareBy<Map.Entry<String, LinkedHashMap<String, Entry>>> { it.value.size }
+                        .thenByDescending { it.value.values.first().seq },
+                )
+                removeEntry(largest.key, largest.value.keys.first())
             }
-            entries[id] = Entry(messageKey.copy(), nowMillis() + ttlMillis)
         }
     }
 
     override suspend fun clearScope(scopeId: String) {
         mutex.withLock {
-            val prefix = scopePrefix(scopeId)
-            val iterator = entries.entries.iterator()
-            while (iterator.hasNext()) {
-                val entry = iterator.next()
-                if (entry.key.startsWith(prefix)) {
-                    entry.value.key.wipe()
-                    iterator.remove()
-                }
-            }
+            val entries = scopes.remove(scopeId) ?: return@withLock
+            entries.values.forEach { it.key.wipe() }
+            size -= entries.size
         }
+    }
+
+    private fun removeEntry(scopeId: String, id: String): Boolean {
+        val entries = scopes[scopeId] ?: return false
+        val removed = entries.remove(id) ?: return false
+        removed.key.wipe()
+        size--
+        if (entries.isEmpty()) scopes.remove(scopeId)
+        return true
     }
 
     private fun purgeExpired() {
         val now = nowMillis()
-        val iterator = entries.entries.iterator()
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            if (entry.value.expiresAt > now) break
-            entry.value.key.wipe()
-            iterator.remove()
+        val scopeIterator = scopes.values.iterator()
+        while (scopeIterator.hasNext()) {
+            val entries = scopeIterator.next()
+            val iterator = entries.values.iterator()
+            while (iterator.hasNext()) {
+                val entry = iterator.next()
+                if (entry.expiresAt > now) break
+                entry.key.wipe()
+                iterator.remove()
+                size--
+            }
+            if (entries.isEmpty()) scopeIterator.remove()
         }
     }
 
-    private fun scopePrefix(scopeId: String) = "${scopeId.length}:$scopeId|"
-
-    private fun idOf(scopeId: String, keyId: ByteArray, counter: Long) =
-        scopePrefix(scopeId) + keyId.toHexString() + "|" + counter
+    private fun idOf(keyId: ByteArray, counter: Long) = keyId.toHexString() + "|" + counter
 }

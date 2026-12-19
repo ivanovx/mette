@@ -60,7 +60,11 @@ public class BinaryWriter(initialCapacity: Int = 128) {
     private fun ensure(extra: Int) {
         val needed = size + extra
         check(needed >= 0) { "buffer overflow" }
-        if (needed > buffer.size) buffer = buffer.copyOf(maxOf(needed, buffer.size * 2))
+        if (needed > buffer.size) {
+            val outgrown = buffer
+            buffer = outgrown.copyOf(maxOf(needed, outgrown.size * 2))
+            outgrown.fill(0) // може да съдържа секретен материал, който wipe() вече не достига
+        }
     }
 }
 

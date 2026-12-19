@@ -1,8 +1,6 @@
 package org.mette.protocol
 
-import org.mette.crypto.AeadCipher
 import org.mette.crypto.Bytes
-import org.mette.crypto.ConstantTime
 import org.mette.crypto.CryptoException
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.DomainContext
@@ -23,21 +21,7 @@ internal fun provisioningKeys(
     senderKey: PublicKeyBytes,
 ): MessageKeyMaterial {
     val info = Bytes.concat(linkId, newDeviceKey.copyBytes(), senderKey.copyBytes())
-    val out = suite.kdf.derive(
-        shared,
-        DomainContext(ProtocolVersion.V1, DomainPurposes.PROVISIONING, info),
-        AeadCipher.KEY_SIZE + AeadCipher.NONCE_SIZE,
-    )
-    try {
-        return out.withBytes {
-            MessageKeyMaterial(
-                SecretBytes.adopt(it.copyOfRange(0, AeadCipher.KEY_SIZE)),
-                it.copyOfRange(AeadCipher.KEY_SIZE, AeadCipher.KEY_SIZE + AeadCipher.NONCE_SIZE),
-            )
-        }
-    } finally {
-        out.wipe()
-    }
+    return suite.kdf.deriveKeyMaterial(shared, DomainContext(ProtocolVersion.V1, DomainPurposes.PROVISIONING, info))
 }
 
 internal fun provisioningAad(
@@ -56,6 +40,17 @@ internal fun provisioningAad(
     w.bytes(senderKey.copyBytes())
     return w.toByteArray()
 }
+
+/** Кодът за сверяване: 30 цифри (~99 бита) върху заявката, плика и приетата идентичност. */
+internal fun linkVerificationCode(
+    suite: CryptoSuite,
+    request: LinkingRequest,
+    envelope: ProvisioningEnvelope,
+    identity: IdentityPublicKeys,
+): String =
+    SafetyNumberGenerator(suite.sha512)
+        .linkingCode(Bytes.concat(request.encode(), envelope.encode()), identity)
+        .chunked(5).joinToString(" ")
 
 /** payload = version u8 | address | signingPriv[32] | signingPub[32] | dhPriv[32] | dhPub[32] */
 internal fun encodePayload(address: PeerAddress, identity: IdentityKeyPair): ByteArray {
@@ -104,13 +99,8 @@ internal fun decodePayload(bytes: ByteArray): Pair<PeerAddress, IdentityKeyPair>
 internal fun IdentityKeyPair.verifyConsistency(suite: CryptoSuite) {
     val probe = suite.keyAgreement.generateKeyPair()
     try {
-        val a = suite.keyAgreement.agree(dh.privateKey, probe.publicKey)
-        val b = suite.keyAgreement.agree(probe.privateKey, dh.publicKey)
-        val dhOk = try {
-            ConstantTime.contentEquals(a.copyBytes(), b.copyBytes())
-        } finally {
-            a.wipe()
-            b.wipe()
+        val dhOk = suite.keyAgreement.agree(dh.privateKey, probe.publicKey).use { a ->
+            suite.keyAgreement.agree(probe.privateKey, dh.publicKey).use { b -> a.constantTimeEquals(b) }
         }
         if (!dhOk) throw ProtocolError.ProvisioningFailed()
 

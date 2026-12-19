@@ -32,7 +32,7 @@ internal class SodiumKeyAgreement : KeyAgreement {
             privateKey.withBytes { secret ->
                 secret.useJs { secretJs ->
                     peerPublicKey.copyBytes().useJs { publicJs ->
-                        sodium.crypto_scalarmult(secretJs, publicJs).toByteArrayCopy()
+                        sodium.crypto_scalarmult(secretJs, publicJs).takeBytes()
                     }
                 }
             }

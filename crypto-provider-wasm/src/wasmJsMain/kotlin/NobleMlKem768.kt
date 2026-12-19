@@ -38,6 +38,8 @@ internal class NobleMlKem768(private val random: SecureRandomSource) : MlKem768 
         val message = messageBytes.toUint8Array()
         val encapsulated = try {
             ml_kem768.encapsulate(publicBytes, message)
+        } catch (e: Throwable) {
+            throw CryptoException.InvalidPublicKey(cause = e) // FIPS 203 §7.2 modulus check
         } finally {
             messageBytes.fill(0)
             message.wipe()
@@ -65,6 +67,8 @@ internal class NobleMlKem768(private val random: SecureRandomSource) : MlKem768 
         val encapsulation = ciphertext.toUint8Array()
         val sharedSecret = try {
             ml_kem768.decapsulate(encapsulation, encodedPrivateKey)
+        } catch (e: Throwable) {
+            throw CryptoException.InvalidPrivateKey(cause = e) // FIPS 203 §7.3 hash check
         } finally {
             encodedPrivateKeyBytes.fill(0)
             encodedPrivateKey.wipe()

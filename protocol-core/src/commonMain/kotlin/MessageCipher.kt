@@ -22,17 +22,21 @@ public class MessageCipher(
         plaintext: ByteArray,
         context: PairwiseContext,
         appContext: ByteArray = ByteArray(0),
+        postQuantum: PostQuantumHeader = PostQuantumHeader.EMPTY,
     ): WirePacket {
         require(message.number in 0..WirePacket.MAX_COUNTER) { "message number out of range" }
-        val material = kdf.expandMessageKey(message.seed)
+        val version = kdf.protocolVersion
+        val salt = if (version == ProtocolVersion.V3) suite.random.nextBytes(WirePacket.SALT_SIZE) else null
+        val material = kdf.expandMessageKey(message.seed, salt)
         try {
             val header = WirePacket.encodeHeader(
-                ProtocolVersion.V1, suite.suiteId, PacketType.MESSAGE, ratchetKey, previousCounter, message.number,
+                version, suite.suiteId, PacketType.MESSAGE, ratchetKey, previousCounter, message.number, salt, postQuantum,
             )
-            val aad = AadBuilder.pairwise(ProtocolVersion.V1, suite.suiteId, header, context, appContext)
+            val aad = AadBuilder.pairwise(version, suite.suiteId, header, context, appContext)
             val ciphertext = suite.aead.encrypt(material.aeadKey, material.nonce, plaintext, aad)
-            return WirePacket(
-                ProtocolVersion.V1, suite.suiteId, PacketType.MESSAGE, ratchetKey, previousCounter, message.number, ciphertext,
+            return WirePacket.adopt(
+                version, suite.suiteId, PacketType.MESSAGE, ratchetKey, previousCounter, message.number,
+                salt, postQuantum, ciphertext,
             )
         } finally {
             material.close()
@@ -51,10 +55,11 @@ public class MessageCipher(
         appContext: ByteArray = ByteArray(0),
     ): ByteArray {
         if (packet.suiteId != suite.suiteId) throw ProtocolError.MalformedPacket()
+        if (packet.version != kdf.protocolVersion) throw ProtocolError.AeadAuthenticationFailed()
         val aad = AadBuilder.pairwise(packet, context, appContext)
-        val material = kdf.expandMessageKey(messageSeed)
+        val material = kdf.expandMessageKey(messageSeed, packet.saltBytes)
         try {
-            return suite.aead.decrypt(material.aeadKey, material.nonce, packet.ciphertext, aad)
+            return suite.aead.decrypt(material.aeadKey, material.nonce, packet.ciphertextBytes, aad)
         } catch (e: CryptoException.AeadAuthenticationFailed) {
             throw ProtocolError.AeadAuthenticationFailed(e)
         } finally {

@@ -26,7 +26,7 @@ class DeviceLinkingTest {
     @Test
     fun newDeviceReceivesTheSharedIdentity() {
         initiator.start(now).use { session ->
-            val linked = session.accept(envelopeFor(session))
+            val linked = session.accept(envelopeFor(session)).confirm()
             assertEquals(PeerAddress("alice", 2), linked.address)
             assertEquals(identity.publicKeys, linked.identity.publicKeys)
 
@@ -40,6 +40,30 @@ class DeviceLinkingTest {
                 suite.keyAgreement.agree(linked.identity.dh.privateKey, peer.publicKey)
                     .constantTimeEquals(suite.keyAgreement.agree(peer.privateKey, identity.dh.publicKey)),
             )
+        }
+    }
+
+    @Test
+    fun bothDevicesShowTheSameCodeOnlyForTheSameEnvelopeAndIdentity() {
+        initiator.start(now).use { session ->
+            val envelope = envelopeFor(session)
+            val shown = authorizer.verificationCode(session.request, envelope, identity.publicKeys)
+            assertTrue(Regex("[0-9]{5}( [0-9]{5}){5}").matches(shown))
+
+            // нападател, видял QR кода, праща свой плик със своя идентичност: той е валиден, но кодът издава подмяната
+            val attacker = IdentityKeyPair.generate(suite)
+            val forged = authorizer.authorize(session.request, attacker, primary, 2, now + 1_000)
+            val pending = session.accept(forged)
+            assertTrue(pending.verificationCode != shown)
+            pending.close()
+            assertFailsWith<IllegalStateException> { pending.confirm() }
+        }
+        initiator.start(now).use { session ->
+            val envelope = envelopeFor(session)
+            val pending = session.accept(envelope)
+            assertEquals(authorizer.verificationCode(session.request, envelope, identity.publicKeys), pending.verificationCode)
+            assertEquals(identity.publicKeys, pending.confirm().identity.publicKeys)
+            assertFailsWith<IllegalStateException> { pending.confirm() }
         }
     }
 
@@ -66,7 +90,7 @@ class DeviceLinkingTest {
                 session.accept(ProvisioningEnvelope(1, good.suiteId, otherSender, good.ciphertext))
             }
             // верният плик още се приема
-            assertEquals(identity.publicKeys, session.accept(good).identity.publicKeys)
+            assertEquals(identity.publicKeys, session.accept(good).confirm().identity.publicKeys)
         }
     }
 
