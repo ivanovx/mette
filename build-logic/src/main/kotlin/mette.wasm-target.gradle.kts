@@ -4,10 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.multiplatform")
 }
 
-val enableBrowserTests = providers.gradleProperty("e2ee.wasm.browserTests").map(String::toBoolean).orElse(false)
+val enableBrowserTests = providers.gradleProperty("mette.wasm.browserTests").map(String::toBoolean).orElse(false)
 
-// Kotlin/Wasm (wasmJs) таргет за браузърния клиент. Изключва се с -Pe2ee.wasm=false (напр. на CI без Node).
-if (providers.gradleProperty("e2ee.wasm").orNull != "false") {
+// Kotlin/Wasm (wasmJs) таргет за браузърния клиент. Изключва се с -Pmette.wasm=false (напр. на CI без Node).
+if (providers.gradleProperty("mette.wasm").orNull != "false") {
     kotlin {
         @OptIn(ExperimentalWasmDsl::class)
         wasmJs {

@@ -64,7 +64,7 @@ class SqlDelightBlobStoreTest {
 
     @Test
     fun aFileDatabaseKeepsItsDataAcrossReopening() = runTest {
-        val file = java.io.File.createTempFile("e2ee-test", ".db")
+        val file = java.io.File.createTempFile("mette-test", ".db")
         file.deleteOnExit()
         SqliteBlobStores.file(file.absolutePath).transaction { it.put("t", "a", byteArrayOf(1, 2, 3)) }
         val reopened = SqliteBlobStores.file(file.absolutePath)

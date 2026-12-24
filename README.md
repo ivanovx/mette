@@ -26,17 +26,17 @@ Windows:
 
 ```powershell
 .\gradlew.bat build
-.\gradlew.bat build -Pe2ee.werror=true
+.\gradlew.bat build -Pmette.werror=true
 ```
 
 macOS/Linux:
 
 ```shell
 ./gradlew build
-./gradlew build -Pe2ee.werror=true
+./gradlew build -Pmette.werror=true
 ```
 
-To omit Wasm targets in an environment without the Wasm/Node toolchain, add `-Pe2ee.wasm=false`. That does not validate browser modules. More commands and test boundaries are in [Build and testing](docs/build-and-testing.md).
+To omit Wasm targets in an environment without the Wasm/Node toolchain, add `-Pmette.wasm=false`. That does not validate browser modules. More commands and test boundaries are in [Build and testing](docs/build-and-testing.md).
 
 ## Modules
 
@@ -52,7 +52,7 @@ To omit Wasm targets in an environment without the Wasm/Node toolchain, add `-Pe
 | `:crypto-conformance` | Shared provider conformance tests |
 | `build-logic` | Gradle conventions and target configuration |
 
-Wasm-only modules are included by default and can be excluded with `-Pe2ee.wasm=false`.
+Wasm-only modules are included by default and can be excluded with `-Pmette.wasm=false`.
 
 ## Documentation
 

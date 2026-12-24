@@ -26,7 +26,7 @@ kotlin {
 
     compilerOptions {
         allWarningsAsErrors.set(
-            providers.gradleProperty("e2ee.werror").map(String::toBoolean).orElse(false),
+            providers.gradleProperty("mette.werror").map(String::toBoolean).orElse(false),
         )
     }
 

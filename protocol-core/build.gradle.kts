@@ -1,7 +1,7 @@
 plugins {
-    id("e2ee.kmp-library")
-    id("e2ee.maven-publish")
-    id("e2ee.wasm-target")
+    id("mette.kmp-library")
+    id("mette.maven-publish")
+    id("mette.wasm-target")
 }
 
 kotlin {
@@ -21,7 +21,7 @@ kotlin {
 }
 
 // Общите тестове на engine-а се изпълняват и на Wasm (Node) с libsodium провайдъра.
-if (providers.gradleProperty("e2ee.wasm").orNull != "false") {
+if (providers.gradleProperty("mette.wasm").orNull != "false") {
     kotlin {
         sourceSets {
             wasmJsTest.dependencies {

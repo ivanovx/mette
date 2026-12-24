@@ -36,7 +36,7 @@ public object CryptoConformance {
     /** Фиксира каноничния encoding на домейна (платформено-независим). */
     public fun checkDomainEncoding() {
         assertEquals(
-            "737461726b656e2d653265652f736967737461726b656e2d653265652f696e666f0100117369672f7369676e65642d7072656b6579" +
+            "6d657474652f7369676d657474652f696e666f0100117369672f7369676e65642d7072656b6579" +
                 "000000010100000013636f6e666f726d616e6365206d657373616765",
             domain.signingPayload(message).toHexString(),
         )
@@ -60,57 +60,57 @@ public object CryptoConformance {
         EdgeSignature(
             "обикновен подпис",
             "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
-            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
-                "e52e99a974147b5bfc9f713f0f3d932f60aea358cab23949079bfa678a68140c",
+            "47cf6321efcbc6d6f2c4ef34e28ec5dc76dde8808b2cf08eac6b22249b17fe53" +
+                "aebde2a6c53466fc3a3bbda4680c9e9109a1eabc82dcfe9ff7d5e9be0e616c02",
             valid = true,
         ),
         EdgeSignature(
             "S + L: неканоничен S",
             "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
-            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
-                "d2028f068f778db3d23c69e2ed36724460aea358cab23949079bfa678a68141c",
+            "47cf6321efcbc6d6f2c4ef34e28ec5dc76dde8808b2cf08eac6b22249b17fe53" +
+                "9b91d803e097785411d8b44747067da609a1eabc82dcfe9ff7d5e9be0e616c12",
             valid = false,
         ),
         EdgeSignature(
             "R с компонент от ред 8",
             "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
             "8ea6b58beb2ecc0801fbd6c82c6dafee292cd29e8b6698bbb94c566b594d8ba9" +
-                "0158611b8bbdffeeeb92ecdc39bfd0d47db20edf6c3ea9920cf10d061b32b10b",
+                "a9457f1f3fc9575cd734957819ee6c131ff805e1b1323b5c53b888520213240f",
             valid = false,
         ),
         EdgeSignature(
             "ключ с компонент от ред 8, който тук се съкращава",
             "dd8952a66f04b15f61df8c66ce93471979a95c884f2dede0f89f1fc9f9b407b4",
-            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
-                "f3aafdb57b52b4d723f4970458684f85ad3c897d98c90832d3b8d087b2899101",
+            "47cf6321efcbc6d6f2c4ef34e28ec5dc76dde8808b2cf08eac6b22249b17fe53" +
+                "36e12885365abf1067b88fcf53ae59244c8b2d8b4667cbc1d2bdd994a18cad07",
             valid = true,
         ),
         EdgeSignature(
             "същият ключ, без съкращаване",
             "dd8952a66f04b15f61df8c66ce93471979a95c884f2dede0f89f1fc9f9b407b4",
-            "3477417706a7d07cc814c71df641b1784075f07b50dedeaabecb6a45a72d6e24" +
-                "160ee252864a06eb4aedeb0d34f5c23f9a56c8d9c19b4b05e83bbf13d769c70a",
+            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
+                "298b85c1b20f387a9eb1e6d4684bccd86f56fa96c3e558c8a52e5f995cc07708",
             valid = false,
         ),
         EdgeSignature(
             "R = неутралната точка",
             "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
             "0100000000000000000000000000000000000000000000000000000000000000" +
-                "031782b544e27a7751f60f5562f9af3b297ac6a1865093adf06a4bf4c8466e0d",
+                "2a6d32cabf3ef03d8ca85cb7ae5d6101fca170ce0b6460f652f7bd67277c9e04",
             valid = false,
         ),
         EdgeSignature(
             "R от ред 8",
             "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
             "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05" +
-                "85c243458215320f20d1a58b411b9ee6389463815d60fc5460b3524d9e224006",
+                "d17c514feef3faf711f377d4e8734c3f3b13d1d3eb559c84cecf4686c0c42b05",
             valid = false,
         ),
         EdgeSignature(
             "R = неутралната точка, неканонично кодирана",
             "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
             "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" +
-                "6b5d6e476cf58287d32326f34800ff6b42a58c38e67f5011ee3ca1b69f3b5208",
+                "adec9419cc80a17b7ad9432ce32fda3615f1cf772ce8e55fdf5b4305f6df4a06",
             valid = false,
         ),
     )

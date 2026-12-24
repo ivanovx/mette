@@ -54,7 +54,7 @@ public class DomainContext(
     }
 
     private companion object {
-        val INFO_MAGIC: ByteArray = "starken-e2ee/info".encodeToByteArray()
-        val SIG_MAGIC: ByteArray = "starken-e2ee/sig".encodeToByteArray()
+        val INFO_MAGIC: ByteArray = "mette/info".encodeToByteArray()
+        val SIG_MAGIC: ByteArray = "mette/sig".encodeToByteArray()
     }
 }

@@ -13,8 +13,8 @@ publishing {
         }
 
         pom {
-            name.set("starken-e2ee ${project.name}")
-            description.set("Kotlin/JVM library module from starken-e2ee.")
+            name.set("mette ${project.name}")
+            description.set("Kotlin library module from mette.")
             url.set("https://github.com/ivanovx/cunifer")
             licenses {
                 license {

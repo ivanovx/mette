@@ -11,7 +11,7 @@
 - **Статус:** Тестът за подписан еднократен ML-KEM prekey е самостоятелен и се
   изпълнява от JVM test runner-а.
 - **Проверка:** `:backend-java:jvmTest`.
-- **Източник:** [BackendApiTest](backend-java/src/jvmTest/kotlin/dev/starken/e2ee/backend/BackendApiTest.kt).
+- **Източник:** [BackendApiTest](backend-java/src/jvmTest/kotlin/BackendApiTest.kt).
 
 ### Maven публикация за Java услугата
 
@@ -36,7 +36,7 @@
   затварянето изчаква активните транзакции и освобождава Web Lock-а. Browser
   runtime тестовете покриват persistence, rollback, конкурентен writer и
   освобождаване на lock.
-- **Източници:** [IndexedDbBlobBackend](storage-indexeddb/src/wasmJsMain/kotlin/dev/starken/e2ee/storage/idb/IndexedDbBlobBackend.kt),
+- **Източници:** [IndexedDbBlobBackend](storage-indexeddb/src/wasmJsMain/kotlin/org/mette/storage/idb/IndexedDbBlobBackend.kt),
   [Build and testing](docs/build-and-testing.md).
 
 ### Изричен избор на криптографски suite
@@ -44,7 +44,7 @@
 - **Статус:** `JvmCryptoSuite.create()` изисква изричен `AeadKind`; няма
   подразбиращ се JVM suite, различен от Wasm. Документацията описва избора и
   interoperability изискването.
-- **Източници:** [JvmCryptoSuite](crypto-provider-jvm/src/jvmMain/kotlin/dev/starken/e2ee/crypto/jvm/JvmCryptoSuite.kt),
+- **Източници:** [JvmCryptoSuite](crypto-provider-jvm/src/jvmMain/kotlin/JvmCryptoSuite.kt),
   [Cryptography](docs/cryptography.md), [Client integration](docs/client-integration.md).
 
 ### Възстановяване на незавършено публикуване на prekeys
@@ -55,8 +55,8 @@
   private prekey.
 - **Проверка:** JVM/common тестове покриват повторен опит, рестарт и
   acknowledgement.
-- **Източници:** [PreKeyManager](protocol-core/src/commonMain/kotlin/dev/starken/e2ee/protocol/PreKeyManager.kt),
-  [PreKeyStore](protocol-core/src/commonMain/kotlin/dev/starken/e2ee/protocol/PreKeyStore.kt),
+- **Източници:** [PreKeyManager](protocol-core/src/commonMain/kotlin/PreKeyManager.kt),
+  [PreKeyStore](protocol-core/src/commonMain/kotlin/PreKeyStore.kt),
   [Client integration](docs/client-integration.md).
 
 ### Атомарно доверие и приемане на първоначално съобщение
@@ -71,8 +71,8 @@
   development/test път.
 - **Проверки:** Тестове покриват конкурентно първо доверие, rollback при storage
   failure, повторна доставка и различни BlobStore екземпляри.
-- **Източници:** [ProtocolEngine](protocol-core/src/commonMain/kotlin/dev/starken/e2ee/protocol/ProtocolEngine.kt),
-  [PersistentSessionStore](protocol-core/src/commonMain/kotlin/dev/starken/e2ee/protocol/storage/PersistentSessionStore.kt),
+- **Източници:** [ProtocolEngine](protocol-core/src/commonMain/kotlin/ProtocolEngine.kt),
+  [PersistentSessionStore](protocol-core/src/commonMain/kotlin/storage/PersistentSessionStore.kt),
   [Persistence](docs/persistence.md).
 
 ### Трайно изпращане и получаване
@@ -88,8 +88,8 @@
   retry се управляват независимо за всеки peer.
 - **Проверки:** Тестове покриват еднакъв retry, различен payload/context,
   acknowledgement/tombstone, рестарт, initial-prekey доставка и rollback.
-- **Източници:** [ProtocolEngine](protocol-core/src/commonMain/kotlin/dev/starken/e2ee/protocol/ProtocolEngine.kt),
-  [TransactionalDeliverySessionStore](protocol-core/src/commonMain/kotlin/dev/starken/e2ee/protocol/TransactionalDeliverySessionStore.kt),
+- **Източници:** [ProtocolEngine](protocol-core/src/commonMain/kotlin/ProtocolEngine.kt),
+  [TransactionalDeliverySessionStore](protocol-core/src/commonMain/kotlin/TransactionalDeliverySessionStore.kt),
   [Client integration](docs/client-integration.md).
 
 ### Parser fuzzing и runtime validation
@@ -102,7 +102,7 @@
   са изпълнявани. CI workflow-ът е конфигуриран, но това само по себе си не
   твърди, че remote workflow вече е изпълнен.
 - **Граница:** Нито fuzz тестовете, нито runtime suite заменят независим одит.
-- **Източници:** [CoverageGuidedDecoderFuzzTest](protocol-core/src/jvmTest/kotlin/dev/starken/e2ee/protocol/CoverageGuidedDecoderFuzzTest.kt),
+- **Източници:** [CoverageGuidedDecoderFuzzTest](protocol-core/src/jvmTest/kotlin/org/mette/protocol/CoverageGuidedDecoderFuzzTest.kt),
   [Validation workflow](.github/workflows/validation.yml),
   [Build and testing](docs/build-and-testing.md).
 

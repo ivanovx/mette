@@ -110,7 +110,7 @@ flowchart LR
     mBackend -.->|"KMP conventions"| mBuild
 ```
 
-`:crypto-provider-wasm` and `:storage-indexeddb` are included unless the build is invoked with `-Pe2ee.wasm=false`. `:crypto-conformance` is shared test code, not a production crypto provider.
+`:crypto-provider-wasm` and `:storage-indexeddb` are included unless the build is invoked with `-Pmette.wasm=false`. `:crypto-conformance` is shared test code, not a production crypto provider.
 
 ## Component Relationships
 

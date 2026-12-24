@@ -1,5 +1,5 @@
 plugins {
-    id("e2ee.kmp-library")
+    id("mette.kmp-library")
     alias(libs.plugins.sqldelight)
 }
 

@@ -17,7 +17,7 @@ The repository is a Gradle Kotlin Multiplatform project. The wrapper and version
 | Bouncy Castle `bcprov-jdk18on` | 1.87 |
 | JUnit BOM | 6.1.3 |
 
-The Wasm build uses the configured Node.js toolchain. A JVM-only environment can omit the browser modules using `-Pe2ee.wasm=false`; doing so does not validate Wasm compilation or tests.
+The Wasm build uses the configured Node.js toolchain. A JVM-only environment can omit the browser modules using `-Pmette.wasm=false`; doing so does not validate Wasm compilation or tests.
 
 ## Modules and dependency direction
 
@@ -62,14 +62,14 @@ On Windows, run from the repository root:
 
 ```powershell
 .\gradlew.bat build
-.\gradlew.bat build -Pe2ee.werror=true
+.\gradlew.bat build -Pmette.werror=true
 .\gradlew.bat publishJvmLibrariesToMavenLocal
 ```
 
 The second command enables warnings-as-errors for the project conventions. To build without the Wasm modules:
 
 ```powershell
-.\gradlew.bat build -Pe2ee.wasm=false
+.\gradlew.bat build -Pmette.wasm=false
 ```
 
 On macOS or Linux, use `./gradlew` with the same arguments. No separate wrapper generation step is needed when using the checked-in wrapper.
@@ -88,7 +88,7 @@ The Maven publication command publishes `:backend-java` and the JVM artifacts it
 | `:storage-indexeddb` | Browser-only adapter; Wasm/Node compile checks plus IndexedDB/Web Locks browser runtime tests |
 | `:backend-java` | JVM backend helper validation and packet inspection |
 
-`build` runs the configured verification tasks for included modules. Browser tests are opt-in locally; run `.\gradlew.bat :storage-indexeddb:wasmJsBrowserTest '-Pe2ee.wasm.browserTests=true'` in an environment with Chrome. CI runs this task on pushes and pull requests. `CoverageGuidedDecoderFuzzTest` uses Jazzer with the deterministic fixtures as seeds; scheduled CI runs coverage-guided fuzzing for up to 15 minutes, while normal test runs replay the regression seeds. These checks do not imply an independent cryptographic audit. To discover the exact platform task names for a particular Gradle/Kotlin plugin environment, run `.\gradlew.bat tasks --all`.
+`build` runs the configured verification tasks for included modules. Browser tests are opt-in locally; run `.\gradlew.bat :storage-indexeddb:wasmJsBrowserTest '-Pmette.wasm.browserTests=true'` in an environment with Chrome. CI runs this task on pushes and pull requests. `CoverageGuidedDecoderFuzzTest` uses Jazzer with the deterministic fixtures as seeds; scheduled CI runs coverage-guided fuzzing for up to 15 minutes, while normal test runs replay the regression seeds. These checks do not imply an independent cryptographic audit. To discover the exact platform task names for a particular Gradle/Kotlin plugin environment, run `.\gradlew.bat tasks --all`.
 
 ## Validation boundaries
 

@@ -7,7 +7,7 @@
 
 ```kotlin
 val suite = SodiumCryptoSuite.create()                   // suspend; зарежда libsodium; suiteId = 2
-val blobs = openBrowserBlobStore("e2ee-$userId")         // IndexedDB + кеш + Web Lock (един таб/прозорец)
+val blobs = openBrowserBlobStore("mette-$userId")         // IndexedDB + кеш + Web Lock (един таб/прозорец)
 val masterKey: SecretBytes = obtainMasterKey()           // ОТ ПРИЛОЖЕНИЕТО (парола/WebAuthn PRF/сървър) — виж README
 val protector = AeadAtRestProtector(suite, masterKey)
 

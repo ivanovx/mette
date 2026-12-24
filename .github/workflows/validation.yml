@@ -22,7 +22,7 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, test, and run browser storage tests
-        run: ./gradlew build :storage-indexeddb:wasmJsBrowserTest '-Pe2ee.wasm.browserTests=true'
+        run: ./gradlew build :storage-indexeddb:wasmJsBrowserTest '-Pmette.wasm.browserTests=true'
 
   parser-fuzz:
     runs-on: ubuntu-latest

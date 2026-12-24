@@ -5,7 +5,7 @@ package org.mette.protocol
  * идентичности, suite, версия или app context чупи тага преди да се върне plaintext.
  *
  * ```
- * "starken-e2ee/aad"                 16 bytes (фиксиран)
+ * "mette/aad"                         9 bytes (фиксиран)
  * version u8 | suiteId u8 | scope u8 (1 = pairwise, 2 = group)
  * pairwise: address(sender) address(recipient) senderIK[32] recipientIK[32]
  * group:    lp(groupId utf8) address(sender) epoch u64
@@ -20,7 +20,7 @@ public object AadBuilder {
 
     private const val SCOPE_PAIRWISE = 1
     private const val SCOPE_GROUP = 2
-    private val MAGIC: ByteArray = "starken-e2ee/aad".encodeToByteArray()
+    private val MAGIC: ByteArray = "mette/aad".encodeToByteArray()
 
     public fun pairwise(
         packet: WirePacket,

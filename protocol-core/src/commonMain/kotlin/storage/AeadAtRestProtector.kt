@@ -67,7 +67,7 @@ public class AeadAtRestProtector(
     public companion object {
         private const val VERSION = 1
         private const val SALT_SIZE = 16
-        private val MAGIC: ByteArray = "starken-e2ee/storage".encodeToByteArray()
+        private val MAGIC: ByteArray = "mette/storage".encodeToByteArray()
 
         public fun generateMasterKey(suite: CryptoSuite): SecretBytes =
             SecretBytes.adopt(suite.random.nextBytes(AeadCipher.KEY_SIZE))

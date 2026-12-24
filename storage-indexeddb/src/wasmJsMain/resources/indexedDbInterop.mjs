@@ -18,11 +18,11 @@ export function jsLoadAll(db) {
             tx.onerror = () => rejectTransaction(tx.error);
             tx.onabort = () => rejectTransaction(tx.error || new Error("aborted"));
         });
-        db.__starkenPending = db.__starkenPending || [];
-        db.__starkenPending.push(promise);
+        db.__mettePending = db.__mettePending || [];
+        db.__mettePending.push(promise);
         promise.then(
-            () => db.__starkenPending.splice(db.__starkenPending.indexOf(promise), 1),
-            () => db.__starkenPending.splice(db.__starkenPending.indexOf(promise), 1),
+            () => db.__mettePending.splice(db.__mettePending.indexOf(promise), 1),
+            () => db.__mettePending.splice(db.__mettePending.indexOf(promise), 1),
         );
         promise.then(resolve, reject);
     });
@@ -82,11 +82,11 @@ export function jsCommit(db, ops) {
             tx.onerror = () => rejectTransaction(tx.error);
             tx.onabort = () => rejectTransaction(tx.error || new Error("aborted"));
         });
-        db.__starkenPending = db.__starkenPending || [];
-        db.__starkenPending.push(promise);
+        db.__mettePending = db.__mettePending || [];
+        db.__mettePending.push(promise);
         promise.then(
-            () => db.__starkenPending.splice(db.__starkenPending.indexOf(promise), 1),
-            () => db.__starkenPending.splice(db.__starkenPending.indexOf(promise), 1),
+            () => db.__mettePending.splice(db.__mettePending.indexOf(promise), 1),
+            () => db.__mettePending.splice(db.__mettePending.indexOf(promise), 1),
         );
         promise.then(resolve, reject);
     });
@@ -94,7 +94,7 @@ export function jsCommit(db, ops) {
 
 export function jsCloseDb(db) {
     return new Promise((resolve, reject) => {
-        const pending = (db.__starkenPending || []).slice();
+        const pending = (db.__mettePending || []).slice();
         db.close();
         Promise.all(pending.map((promise) => promise.then(() => {}, () => {}))).then(resolve, reject);
     });
@@ -108,7 +108,7 @@ export function jsAcquireLock(name) {
         }
         let requestPromise;
         requestPromise = navigator.locks.request(
-            "starken-e2ee:" + name,
+            "mette:" + name,
             { ifAvailable: true },
             (lock) => {
                 if (!lock) {
@@ -117,8 +117,8 @@ export function jsAcquireLock(name) {
                 }
                 resolve("acquired");
                 return new Promise((release) => {
-                    globalThis.__starkenLockReleasers = globalThis.__starkenLockReleasers || {};
-                    globalThis.__starkenLockReleasers[name] = () => {
+                    globalThis.__metteLockReleasers = globalThis.__metteLockReleasers || {};
+                    globalThis.__metteLockReleasers[name] = () => {
                         release();
                         return requestPromise;
                     };
@@ -131,7 +131,7 @@ export function jsAcquireLock(name) {
 
 export function jsReleaseLock(name) {
     return new Promise((resolve, reject) => {
-        const releasers = globalThis.__starkenLockReleasers;
+        const releasers = globalThis.__metteLockReleasers;
         if (!releasers || !releasers[name]) {
             resolve(null);
             return;
@@ -175,5 +175,5 @@ export function browserApisAvailable() {
 }
 
 export function uniqueDatabaseName() {
-    return "starken-e2ee-test-" + Date.now() + "-" + Math.random();
+    return "mette-test-" + Date.now() + "-" + Math.random();
 }

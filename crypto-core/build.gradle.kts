@@ -1,5 +1,5 @@
 plugins {
-    id("e2ee.kmp-library")
-    id("e2ee.maven-publish")
-    id("e2ee.wasm-target")
+    id("mette.kmp-library")
+    id("mette.maven-publish")
+    id("mette.wasm-target")
 }

@@ -11,7 +11,7 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
 
 private const val PAYLOAD_VERSION = 1
-private val PROVISION_MAGIC: ByteArray = "starken-e2ee/provision".encodeToByteArray()
+private val PROVISION_MAGIC: ByteArray = "mette/provision".encodeToByteArray()
 
 internal fun provisioningKeys(
     suite: CryptoSuite,
