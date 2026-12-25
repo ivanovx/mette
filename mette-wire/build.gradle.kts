@@ -13,5 +13,9 @@ kotlin {
         commonMain.dependencies {
             api(project(":mette-domain"))
         }
+        jvmTest.dependencies {
+            implementation(project(":crypto-provider-jvm"))
+            implementation(libs.jazzer.junit)
+        }
     }
 }

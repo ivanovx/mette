@@ -14,5 +14,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":crypto-core"))
         }
+        jvmTest.dependencies {
+            implementation(project(":crypto-provider-jvm"))
+        }
     }
 }

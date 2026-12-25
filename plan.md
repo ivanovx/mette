@@ -96,7 +96,9 @@ handshake, ratchet, commit, архив и доставка. Той се разп
   (сурови ключове, `SessionRatchetService`, `X3dh`/`PqXdh`, `WirePacket.adopt`), е public с
   `@InternalMetteApi` (opt-in на ниво грешка); само модулите на mette правят opt-in.
 - [ ] `:protocol-core` -> `:mette-application`, а `storage` в отделен модул (засяга backend, CI и публикуването).
-- [ ] Тестовете на домейна да се преместят в `:mette-domain` (сега всички са в `:protocol-core`).
+- [x] Тестовете на домейна са в `:mette-domain` (AAD, ratchet верига, safety number), а тестовете на кодеците и
+  fuzz тестовете на парсерите са в `:mette-wire`. В `:protocol-core` остават тестовете, които минават през
+  стореве или `ProtocolEngine`.
 - [ ] Портове с имената от схемата (`SessionRepository`, `UnitOfWork`, `Clock`) вместо сегашните store интерфейси.
 
 ### Фаза 2. Акаунт и устройства
