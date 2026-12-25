@@ -70,7 +70,20 @@ handshake, ratchet, commit, архив и доставка. Той се разп
 
 - Разделяне на модули и пакети по схемата по-горе; `ProtocolEngine` на use cases.
 - Сегашните тестове (около 530) и случайните разговори пазят поведението.
-- Готово, когато: никой тест не е променен по смисъл, `mette-domain` няма зависимост към storage и корутини.
+- Готово, когато: никой тест не е променен по смисъл, `mette-domain` няма зависимост към storage и корутини.
+
+Напредък:
+
+- [x] `ProtocolEngine` е фасада (737 -> около 150 реда). Логиката е в use case-ове в `org.mette.protocol.application`:
+  `EstablishSession`, `SendMessage`, `ReceiveMessage`, `AcceptPreKeyMessage`, `ResetSessions`, `DeliveryLedger`.
+  Общите портове са в `EngineContext`, записът след дешифриране е в `SessionUnitOfWork`, а правилото за сменена
+  идентичност е в `domain/trust/IdentityChangeRules`. Публичното API и тестовете не са променени; 538 теста минават
+  (JVM, Node, браузър, `-Pmette.werror=true`).
+- [x] Поправени conformance вектори, счупени при преименуването (Ed25519 golden, граничните подписи, HKDF).
+  Граничните подписи се генерират от `crypto-conformance/vectors/ed25519_edge_cases.py`.
+- [ ] Пакети в `protocol-core`: `domain/` (account, keys, session, handshake, trust), `wire/` (кодеци), `storage/`.
+- [ ] Отделни Gradle модули `mette-domain`, `mette-wire`, `mette-application`; домейнът без storage и корутини.
+- [ ] Портове с имената от схемата (`SessionRepository`, `UnitOfWork`, `Clock`) вместо сегашните store интерфейси.
 
 ### Фаза 2. Акаунт и устройства
 

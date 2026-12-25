@@ -70,7 +70,7 @@ The protocol uses a transactional key-value abstraction. JVM consumers can use a
 ### Key Architectural Decisions
 
 - The protocol depends on the platform-neutral `CryptoSuite` and storage interfaces; platform code is supplied by provider and adapter modules.
-- Public protocol and crypto types remain in their established packages to preserve Kotlin and Java-facing fully qualified names. Internal handshake and ratchet services are in `protocol.domain.handshake` and `protocol.domain.session`.
+- Public protocol and crypto types remain in their established packages to preserve Kotlin and Java-facing fully qualified names. `ProtocolEngine` is a facade over internal use cases in `protocol.application`; internal handshake, ratchet and trust rules are in `protocol.domain.handshake`, `protocol.domain.session` and `protocol.domain.trust`.
 - The server helper module validates and inspects public protocol data. It does not own private identity keys or decrypt messages.
 
 ## Module Dependency Map
@@ -145,15 +145,17 @@ flowchart LR
     end
     CryptoNode["CryptoSuite"]
 
-    EngineNode -->|"orchestrates"| Handshake
-    EngineNode -->|"delegates message steps"| Ratchet
-    EngineNode -->|"validates bundles"| Validator
+    EngineNode -->|"delegates each operation"| UseCaseNode
+    UseCaseNode -->|"runs handshakes"| Handshake
+    UseCaseNode -->|"delegates message steps"| Ratchet
+    UseCaseNode -->|"validates bundles"| Validator
+    UseCaseNode -->|"commits decrypt results"| UnitOfWorkNode
     Ratchet -->|"seals and opens"| Cipher
     Handshake -->|"uses key agreement and KDF"| CryptoNode
     Cipher -->|"uses AEAD and KDF"| CryptoNode
-    EngineNode -->|"loads identity and prekeys"| IdentityPort
-    EngineNode -->|"loads and consumes keys"| PrekeyPort
-    EngineNode -->|"persists sessions"| SessionPort
+    UseCaseNode -->|"loads identity and prekeys"| IdentityPort
+    UseCaseNode -->|"loads and consumes keys"| PrekeyPort
+    UnitOfWorkNode -->|"persists sessions"| SessionPort
     Ratchet -->|"uses skipped keys"| SkippedPort
     DeviceApi -->|"uses device index"| DevicePort
     PersistentIdentity -->|"implements"| IdentityPort

@@ -1,10 +1,10 @@
 # Mette Protocol Core
 
-`:protocol-core` implements the Mette pairwise E2EE API and protocol state machine. Its public types remain in `org.mette.protocol`; internal X3DH and ratchet services are in dedicated domain packages.
+`:protocol-core` implements the Mette pairwise E2EE API and protocol state machine. Its public types remain in `org.mette.protocol`. The use cases behind the engine are in `org.mette.protocol.application`; internal X3DH, ratchet and trust rules are in `org.mette.protocol.domain`.
 
 ## Public surface and class model
 
-`ProtocolEngine` is the main application-facing facade. Its core operations are `establishSession`, `encrypt`, `decrypt`, `receive`, `encryptForOutbox`, `decryptToInbox`, `resetSession`, `acceptIdentityChange`, and `hasSession`. The engine delegates crypto operations to the injected `CryptoSuite` and state operations to store interfaces.
+`ProtocolEngine` is the main application-facing facade. Its core operations are `establishSession`, `encrypt`, `decrypt`, `receive`, `encryptForOutbox`, `decryptToInbox`, `resetSession`, `acceptIdentityChange`, and `hasSession`. The engine holds no protocol logic of its own: each operation delegates to an internal use case (`EstablishSession`, `SendMessage`, `ReceiveMessage`, `AcceptPreKeyMessage`, `ResetSessions`, `DeliveryLedger`). The use cases share one `EngineContext` with the injected `CryptoSuite`, the store ports, the lock manager, limits and bundle policy. `SessionUnitOfWork` writes a decrypt result (session record and skipped-key changes) in one transaction and refuses adapters that cannot do that.
 
 <!-- mermaid-checked: all class identifiers are unique and relationships use valid Mermaid classDiagram syntax -->
 ```mermaid
@@ -31,12 +31,20 @@ classDiagram
     class WirePacket
     class PairwiseContext
 
-    ProtocolEngine --> X3dh : creates initial secret
-    ProtocolEngine --> SessionRatchetService : delegates ratchet work
-    ProtocolEngine --> PreKeyBundleValidator : validates remote bundle
-    ProtocolEngine --> IdentityKeyStore : loads and records identity
-    ProtocolEngine --> PreKeyStore : reads and consumes prekeys
-    ProtocolEngine --> SessionStore : saves session records
+    ProtocolEngine --> EstablishSession : establishSession
+    ProtocolEngine --> SendMessage : encrypt
+    ProtocolEngine --> ReceiveMessage : decrypt and receive
+    EstablishSession --> PreKeyBundleValidator : validates remote bundle
+    EstablishSession --> X3dh : creates initial secret
+    EstablishSession --> SessionStore : saves session records
+    SendMessage --> SessionRatchetService : encrypts
+    ReceiveMessage --> SessionRatchetService : decrypts
+    ReceiveMessage --> AcceptPreKeyMessage : first message of a new session
+    ReceiveMessage --> SessionUnitOfWork : commits decrypt result
+    AcceptPreKeyMessage --> X3dh : responds to handshake
+    AcceptPreKeyMessage --> PreKeyStore : reads and consumes prekeys
+    AcceptPreKeyMessage --> IdentityKeyStore : evaluates and records identity
+    SessionUnitOfWork --> SessionStore : saves session records
     SessionRatchetService --> SkippedKeyCache : reads skipped keys
     SessionRatchetService --> MessageCipher : encrypts and authenticates
     SessionRatchetService --> CryptoSuite : performs DH
@@ -52,7 +60,7 @@ classDiagram
     TransactionalSessionStore <|.. TransactionalDeliverySessionStore
 ```
 
-`SessionRatchetService`, `X3dh`, and the `SkippedEntry`/`ConsumedKey`/`SessionOutcome` transfer models are internal. Public store interfaces and models retain their existing FQCNs for compatibility.
+The use cases, `SessionRatchetService`, `X3dh`, `IdentityChangeRules`, and the `SkippedEntry`/`ConsumedKey`/`SessionOutcome` transfer models are internal. Public store interfaces and models retain their existing FQCNs for compatibility.
 
 ## Session establishment and first message
 
