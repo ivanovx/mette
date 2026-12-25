@@ -1,6 +1,7 @@
 package org.mette.protocol.storage
 
 import org.mette.crypto.SecretBytes
+import org.mette.protocol.application.port.Clock
 import org.mette.protocol.codec.BinaryReader
 import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.domain.session.SkippedKeyPut
@@ -12,7 +13,7 @@ internal class SkippedKeyTable(
     private val protector: AtRestProtector,
     private val maxEntries: Int,
     private val ttlMillis: Long,
-    private val nowMillis: () -> Long,
+    private val clock: Clock,
 ) {
     private class Meta(val expiresAt: Long, val seq: Long)
 
@@ -20,7 +21,7 @@ internal class SkippedKeyTable(
         val key = StoreKeys.skipped(scope, keyId, counter)
         val raw = tx.get(Tables.SKIPPED, key) ?: return null
         val meta = meta(raw)
-        if (meta.expiresAt <= nowMillis()) {
+        if (meta.expiresAt <= clock.nowMillis()) {
             tx.delete(Tables.SKIPPED, key)
             return null
         }
@@ -43,7 +44,7 @@ internal class SkippedKeyTable(
         for (r in removes) tx.delete(Tables.SKIPPED, StoreKeys.skipped(r.scopeId, r.keyId, r.counter))
         if (puts.isEmpty()) return
 
-        val now = nowMillis()
+        val now = clock.nowMillis()
         val live = LinkedHashMap<String, Long>()
         for (entry in tx.scan(Tables.SKIPPED, "")) {
             val meta = meta(entry.value)

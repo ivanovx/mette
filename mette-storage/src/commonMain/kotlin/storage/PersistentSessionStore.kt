@@ -4,8 +4,8 @@ import org.mette.crypto.Bytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.ProtocolDeliveryIds
-import org.mette.protocol.application.port.IdentityKeyStore
-import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.application.port.IdentityRepository
+import org.mette.protocol.application.port.PreKeyRepository
 import org.mette.protocol.application.port.ProtocolDeliveryStatus
 import org.mette.protocol.application.port.StoredProtocolDelivery
 import org.mette.protocol.application.port.TransactionalDeliverySessionStore
@@ -48,9 +48,9 @@ public class PersistentSessionStore internal constructor(
         peer: PeerAddress,
         record: SessionRecord,
         skippedKeys: List<SkippedKeyPut>,
-        preKeys: org.mette.protocol.application.port.PreKeyStore,
+        preKeys: org.mette.protocol.application.port.PreKeyRepository,
         handshake: HandshakeKeys,
-        identities: IdentityKeyStore,
+        identities: IdentityRepository,
         remoteUserId: String,
         remoteIdentity: IdentityPublicKeys,
         allowChangedIdentity: Boolean,

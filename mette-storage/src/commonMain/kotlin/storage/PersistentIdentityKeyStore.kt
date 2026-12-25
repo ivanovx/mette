@@ -2,7 +2,7 @@ package org.mette.protocol.storage
 
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.port.IdentityKeyStore
+import org.mette.protocol.application.port.IdentityRepository
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.trust.TrustDecision
@@ -17,7 +17,7 @@ public class PersistentIdentityKeyStore private constructor(
     private val localAddress: PeerAddress,
     private val identity: IdentityKeyPair,
     private val registrationId: Int,
-) : IdentityKeyStore, AutoCloseable {
+) : IdentityRepository, AutoCloseable {
     private val remote = SealedTable(protector, Tables.REMOTE_IDENTITIES)
 
     override suspend fun getLocalAddress(): PeerAddress = localAddress

@@ -102,7 +102,13 @@ handshake, ratchet, commit, архив и доставка. Той се разп
 - [x] Тестовете на домейна са в `:mette-domain` (AAD, ratchet верига, safety number), а тестовете на кодеците и
   fuzz тестовете на парсерите са в `:mette-wire`. В `:protocol-core` остават тестовете, които минават през
   стореве или `ProtocolEngine`.
-- [ ] Портове с имената от схемата (`SessionRepository`, `UnitOfWork`, `Clock`) вместо сегашните store интерфейси.
+- [x] Портовете са преименувани: `SessionRepository`, `PreKeyRepository`, `IdentityRepository` (не
+  `AccountRepository`: акаунт има едва от Фаза 2), `LockManager` (`MutexLockManager`), `VolatilePreKeyRepository`.
+  Адаптерите пазят имената си (`InMemorySessionStore`, `PersistentSessionStore`). Новият порт `Clock` замества
+  `nowMillis: () -> Long` в `ProtocolEngine`, `PreKeyManager` и `PersistentState`.
+- [ ] `UnitOfWork`/`Outbox`/`Inbox` като отделни портове вместо йерархията `Transactional*SessionStore`. Чака
+  решение: засяга атомарността при срив.
+- `Transport` от схемата не важи: библиотеката не прави мрежа; транспортът е на приложението.
 
 ### Фаза 2. Акаунт и устройства
 

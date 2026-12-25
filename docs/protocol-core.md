@@ -13,7 +13,7 @@ The Mette pairwise E2EE protocol is split into four modules by layer: `:mette-do
 | `org.mette.protocol.codec` | shared byte primitives: `BinaryReader`, `BinaryWriter`, peer address encoding |
 | `org.mette.protocol.wire` | `PreKeyMessage`, `InboundPacket`, and `encode`/`decode` extensions that translate domain models to and from bytes |
 | `org.mette.protocol.application` | internal use cases behind the engine, `PreKeyBundleValidator`; `prekeys` (`PreKeyManager`), `devices` (`DeviceListReconciler`), `fanout` |
-| `org.mette.protocol.application.port` | store and lock interfaces the application needs (`SessionStore`, `PreKeyStore`, `IdentityKeyStore`, transactional variants, and `VolatileProtocolState` for in-memory stores) |
+| `org.mette.protocol.application.port` | store and lock interfaces the application needs (`SessionRepository`, `PreKeyRepository`, `IdentityRepository`, transactional variants, and `VolatileProtocolState` for in-memory stores) |
 | `org.mette.protocol.storage` | persistent adapters over `BlobStore`; `storage.memory` holds the in-memory adapters |
 
 Dependencies point inward: `domain.*` uses only `codec`, the root kernel and `org.mette.crypto`; `wire` depends on the domain, never the reverse; `application` uses both. The boundary between `domain` and `wire` follows one rule: **an encoding that is signed, hashed or bound into the AAD belongs to the domain**, because changing it changes the cryptographic contract. That covers the packet header, signed prekey payloads, and the linking request and envelope (they feed the linking verification code). Parsing untrusted bytes and every other serialization belongs to `wire`. Call sites keep the same syntax (`packet.encode()`, `PreKeyBundle.decode(bytes)`) with an import from `org.mette.protocol.wire`.
@@ -32,9 +32,9 @@ classDiagram
     class PreKeyBundleVerifier
     class MessageCipher
     class CryptoSuite
-    class IdentityKeyStore
-    class PreKeyStore
-    class SessionStore
+    class IdentityRepository
+    class PreKeyRepository
+    class SessionRepository
     class TransactionalSessionStore
     class TransactionalDeliverySessionStore
     class SkippedKeyCache
@@ -52,15 +52,15 @@ classDiagram
     ProtocolEngine --> ReceiveMessage : decrypt and receive
     EstablishSession --> PreKeyBundleValidator : validates remote bundle
     EstablishSession --> X3dh : creates initial secret
-    EstablishSession --> SessionStore : saves session records
+    EstablishSession --> SessionRepository : saves session records
     SendMessage --> SessionRatchetService : encrypts
     ReceiveMessage --> SessionRatchetService : decrypts
     ReceiveMessage --> AcceptPreKeyMessage : first message of a new session
     ReceiveMessage --> SessionUnitOfWork : commits decrypt result
     AcceptPreKeyMessage --> X3dh : responds to handshake
-    AcceptPreKeyMessage --> PreKeyStore : reads and consumes prekeys
-    AcceptPreKeyMessage --> IdentityKeyStore : evaluates and records identity
-    SessionUnitOfWork --> SessionStore : saves session records
+    AcceptPreKeyMessage --> PreKeyRepository : reads and consumes prekeys
+    AcceptPreKeyMessage --> IdentityRepository : evaluates and records identity
+    SessionUnitOfWork --> SessionRepository : saves session records
     SessionRatchetService --> SkippedKeyCache : reads skipped keys
     SessionRatchetService --> MessageCipher : encrypts and authenticates
     SessionRatchetService --> CryptoSuite : performs DH
@@ -72,7 +72,7 @@ classDiagram
     PreKeyBundle --> PreKeyMessage : contributes handshake inputs
     PreKeyMessage *-- WirePacket : contains first encrypted packet
     MessageCipher --> PairwiseContext : constructs authenticated context
-    SessionStore <|.. TransactionalSessionStore
+    SessionRepository <|.. TransactionalSessionStore
     TransactionalSessionStore <|.. TransactionalDeliverySessionStore
 ```
 
@@ -136,7 +136,7 @@ The initial prekey delivery path stores the inbox plaintext in the same transact
 
 ## Message ratchet and authentication behavior
 
-`encrypt` serializes operations per peer with `SessionLockManager`, derives a one-time message seed from the sending chain, constructs the packet header and pairwise AAD, encrypts, and persists the advanced state before returning bytes.
+`encrypt` serializes operations per peer with `LockManager`, derives a one-time message seed from the sending chain, constructs the packet header and pairwise AAD, encrypts, and persists the advanced state before returning bytes.
 
 `decrypt` first applies bounded packet decoding, then locks the peer session. It tries the current session and archived sessions. The ratchet works on a copy; a skipped-key hit is authenticated before the cache entry is removed. With a normal chain advance, the engine derives the candidate key and skipped keys, authenticates the packet, then commits the candidate state. Authentication or validation failure does not release plaintext or commit the candidate state.
 
@@ -273,7 +273,7 @@ sequenceDiagram
 
 ### Device directory and fan-out
 
-`DeviceListReconciler` takes the `ProtocolEngine` as its `SessionIndex`, so deletions hold the session lock; passing a raw `SessionStore` is rejected. It validates a fresh device list (32 devices by default), deletes sessions for removed or re-registered devices, and persists the sorted list. `FanOutPlanner` constructs recipient and optional self-sync targets, marks each `READY`, `NEEDS_SESSION`, or `STALE_SESSION`, and treats an unavailable device list as an error. `FanOutExecutor` encrypts with bounded concurrency (8 by default), collects per-target `ProtocolError` failures, and propagates unrelated exceptions.
+`DeviceListReconciler` takes the `ProtocolEngine` as its `SessionIndex`, so deletions hold the session lock; passing a raw `SessionRepository` is rejected. It validates a fresh device list (32 devices by default), deletes sessions for removed or re-registered devices, and persists the sorted list. `FanOutPlanner` constructs recipient and optional self-sync targets, marks each `READY`, `NEEDS_SESSION`, or `STALE_SESSION`, and treats an unavailable device list as an error. `FanOutExecutor` encrypts with bounded concurrency (8 by default), collects per-target `ProtocolError` failures, and propagates unrelated exceptions.
 
 Identity trust is stored per user, while sessions and prekeys are device-scoped via `PeerAddress(userId, deviceId)`. A key change can be rejected by policy and later accepted explicitly with `acceptIdentityChange`, which resets sessions for the supplied devices before recording the new identity.
 

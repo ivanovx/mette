@@ -6,9 +6,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.port.SessionLockManager
+import org.mette.protocol.application.port.LockManager
 
-public class MutexSessionLockManager : SessionLockManager {
+public class MutexLockManager : LockManager {
     private class Entry {
         val mutex = Mutex()
         var users = 0

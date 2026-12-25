@@ -4,7 +4,7 @@ import org.mette.crypto.Bytes
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.application.port.PreKeyRepository
 import org.mette.protocol.codec.BinaryReader
 import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.domain.handshake.HandshakeKeys
@@ -22,7 +22,7 @@ import org.mette.protocol.wire.decode
 public class PersistentPreKeyStore internal constructor(
     private val blobs: BlobStore,
     protector: AtRestProtector,
-) : PreKeyStore {
+) : PreKeyRepository {
     private val signed = SealedTable(protector, Tables.SIGNED_PREKEYS)
     private val oneTime = SealedTable(protector, Tables.ONE_TIME_PREKEYS)
     private val oneTimeMlKem = SealedTable(protector, Tables.ONE_TIME_ML_KEM_PREKEYS)

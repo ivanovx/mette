@@ -4,7 +4,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.port.IdentityKeyStore
+import org.mette.protocol.application.port.IdentityRepository
 import org.mette.protocol.application.port.VolatileProtocolState
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
@@ -14,7 +14,7 @@ public class InMemoryIdentityKeyStore(
     private val localAddress: PeerAddress,
     private val identity: IdentityKeyPair,
     private val registrationId: Int,
-) : IdentityKeyStore, VolatileProtocolState {
+) : IdentityRepository, VolatileProtocolState {
     private val mutex = Mutex()
     private val remote = HashMap<String, IdentityPublicKeys>()
 

@@ -142,9 +142,9 @@ flowchart LR
         Cipher["MessageCipher"]
     end
     subgraph Ports["Protocol ports"]
-        IdentityPort["IdentityKeyStore"]
-        PrekeyPort["PreKeyStore"]
-        SessionPort["SessionStore"]
+        IdentityPort["IdentityRepository"]
+        PrekeyPort["PreKeyRepository"]
+        SessionPort["SessionRepository"]
         SkippedPort["SkippedKeyCache"]
         DevicePort["DeviceDirectory"]
     end

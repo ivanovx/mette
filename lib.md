@@ -56,7 +56,7 @@
 - **Проверка:** JVM/common тестове покриват повторен опит, рестарт и
   acknowledgement.
 - **Източници:** [PreKeyManager](mette-application/src/commonMain/kotlin/application/prekeys/PreKeyManager.kt),
-  [PreKeyStore](mette-application/src/commonMain/kotlin/application/port/PreKeyStore.kt),
+  [PreKeyRepository](mette-application/src/commonMain/kotlin/application/port/PreKeyRepository.kt),
   [Client integration](docs/client-integration.md).
 
 ### Атомарно доверие и приемане на първоначално съобщение

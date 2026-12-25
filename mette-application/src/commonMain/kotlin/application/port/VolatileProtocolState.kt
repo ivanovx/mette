@@ -13,8 +13,8 @@ import org.mette.protocol.domain.handshake.HandshakeKeys
 @InternalMetteApi
 public interface VolatileProtocolState
 
-/** [PreKeyStore] само в паметта: консумира prekey-ите на приет handshake без обща транзакция. */
+/** [PreKeyRepository] само в паметта: консумира prekey-ите на приет handshake без обща транзакция. */
 @InternalMetteApi
-public interface VolatilePreKeyStore : PreKeyStore, VolatileProtocolState {
+public interface VolatilePreKeyRepository : PreKeyRepository, VolatileProtocolState {
     public suspend fun acceptHandshake(keys: HandshakeKeys)
 }

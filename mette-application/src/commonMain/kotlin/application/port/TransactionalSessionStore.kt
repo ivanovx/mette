@@ -8,7 +8,7 @@ import org.mette.protocol.domain.session.SkippedKeyRef
 /**
  * Сесиен стор, който записва сесията и пропуснатите ключове в една транзакция.
  */
-public interface TransactionalSessionStore : SessionStore {
+public interface TransactionalSessionStore : SessionRepository {
     /** Атомарно: [remove], после [put], после — ако не е null — [record]. */
     public suspend fun commit(
         peer: PeerAddress,

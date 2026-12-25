@@ -7,7 +7,7 @@ import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ReceivedMessage
 import org.mette.protocol.application.port.TransactionalInboundSessionStore
-import org.mette.protocol.application.port.VolatilePreKeyStore
+import org.mette.protocol.application.port.VolatilePreKeyRepository
 import org.mette.protocol.application.port.VolatileProtocolState
 import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.handshake.HandshakeKeys
@@ -52,7 +52,7 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
         val transactional = context.sessions as? TransactionalInboundSessionStore
         val volatileInMemory = context.sessions is VolatileProtocolState &&
             context.skippedKeys is VolatileProtocolState &&
-            preKeys is VolatilePreKeyStore &&
+            preKeys is VolatilePreKeyRepository &&
             identities is VolatileProtocolState
         if (transactional == null && !volatileInMemory) throw ProtocolError.AtomicStorageRequired()
 
@@ -113,7 +113,7 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
                         deliveryPlaintext = delivery?.let { outcome.plaintext },
                     )
                 } else {
-                    (preKeys as VolatilePreKeyStore).acceptHandshake(handshake)
+                    (preKeys as VolatilePreKeyRepository).acceptHandshake(handshake)
                     if (trust != TrustDecision.TRUSTED && from.userId != local.userId) {
                         committedTrust = identities.recordIdentityIfAccepted(from.userId, remoteKeys, allowChangedIdentity)
                     }

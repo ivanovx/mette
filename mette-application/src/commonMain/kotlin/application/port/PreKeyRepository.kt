@@ -13,7 +13,7 @@ import org.mette.protocol.domain.keys.SignedPreKeyRecord
  * Хранилище за prekeys. Едноктратните ключове се консумират САМО след успешен handshake
  * (spec §6.2: при грешка не се консумира нищо).
  */
-public interface PreKeyStore {
+public interface PreKeyRepository {
     /** Сторът пази СОБСТВЕНО копие; извикващият запазва собствеността върху [record]. */
     public suspend fun storeSignedPreKey(record: SignedPreKeyRecord)
 

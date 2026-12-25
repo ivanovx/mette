@@ -1,8 +1,9 @@
 package org.mette.protocol.application.prekeys
 
 import org.mette.crypto.CryptoSuite
-import org.mette.protocol.application.port.IdentityKeyStore
-import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.application.port.Clock
+import org.mette.protocol.application.port.IdentityRepository
+import org.mette.protocol.application.port.PreKeyRepository
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.keys.PreKeyKind
 import org.mette.protocol.domain.keys.PreKeyPolicy
@@ -11,16 +12,16 @@ import org.mette.protocol.wire.encode
 
 /**
  * Поддържа prekeys на устройството: ротира signed prekey, изтрива остарелите след срока на задържане и попълва
- * one-time prekeys според броя, който реално има сървърът. ID-тата идват от монотонен брояч в [PreKeyStore]
- * ([PreKeyStore.allocateIds]) и никога не се повтарят. Вика се при старт и периодично (напр. на няколко часа);
+ * one-time prekeys според броя, който реално има сървърът. ID-тата идват от монотонен брояч в [PreKeyRepository]
+ * ([PreKeyRepository.allocateIds]) и никога не се повтарят. Вика се при старт и периодично (напр. на няколко часа);
  * не бива да се изпълнява паралелно със себе си.
  */
 public class PreKeyManager(
     private val suite: CryptoSuite,
-    private val identities: IdentityKeyStore,
-    private val preKeys: PreKeyStore,
+    private val identities: IdentityRepository,
+    private val preKeys: PreKeyRepository,
     private val policy: PreKeyPolicy = PreKeyPolicy(),
-    private val nowMillis: () -> Long,
+    private val clock: Clock,
 ) {
     /** Bundle (без one-time prekey) с ТЕКУЩИЯ signed prekey — за първа регистрация или повторно качване; `null` ако още няма. */
     public suspend fun currentSignedPreKeyBundle(): ByteArray? {
@@ -57,7 +58,7 @@ public class PreKeyManager(
         require(serverOneTimeMlKemPreKeyCount == null || serverOneTimeMlKemPreKeyCount >= 0) {
             "ML-KEM server count must be non-negative"
         }
-        val now = nowMillis()
+        val now = clock.nowMillis()
         val factory = PreKeyFactory(suite)
         val address = identities.getLocalAddress()
         val identity = identities.getLocalIdentity()

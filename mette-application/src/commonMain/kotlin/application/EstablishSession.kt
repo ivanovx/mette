@@ -27,7 +27,7 @@ internal class EstablishSession(private val context: EngineContext) {
 
     suspend operator fun invoke(peer: PeerAddress, bundle: PreKeyBundle): EstablishedSession {
         val identities = context.identities
-        val validated = validator.validate(peer, bundle, context.nowMillis())
+        val validated = validator.validate(peer, bundle, context.clock.nowMillis())
         val local = identities.getLocalAddress()
         context.identityChanges.requireAcceptable(validated.trust, peer, local)
         val identity = identities.getLocalIdentity()

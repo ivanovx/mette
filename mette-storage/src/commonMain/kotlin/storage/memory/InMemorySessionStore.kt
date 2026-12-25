@@ -3,11 +3,11 @@ package org.mette.protocol.storage.memory
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.application.port.SessionStore
+import org.mette.protocol.application.port.SessionRepository
 import org.mette.protocol.application.port.VolatileProtocolState
 import org.mette.protocol.domain.session.SessionRecord
 
-public class InMemorySessionStore : SessionStore, VolatileProtocolState {
+public class InMemorySessionStore : SessionRepository, VolatileProtocolState {
     private val mutex = Mutex()
     private val records = HashMap<PeerAddress, SessionRecord>()
 

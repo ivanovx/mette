@@ -10,8 +10,8 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.jvm.AeadKind
 import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.application.devices.DeviceListReconciler
-import org.mette.protocol.application.port.IdentityKeyStore
-import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.application.port.IdentityRepository
+import org.mette.protocol.application.port.PreKeyRepository
 import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.domain.account.DeviceInfo
 import org.mette.protocol.domain.account.IdentityKeyPair
@@ -213,7 +213,7 @@ class HardeningTest {
         val bundle = b.classicalBundle(2)
         val hostile = ProtocolEngine(
             suite,
-            object : IdentityKeyStore by InMemoryIdentityKeyStore(ownOtherDevice, impostor.identity, 7) {
+            object : IdentityRepository by InMemoryIdentityKeyStore(ownOtherDevice, impostor.identity, 7) {
                 override suspend fun evaluateTrust(userId: String, identity: IdentityPublicKeys) = TrustDecision.TRUSTED
             },
             InMemoryPreKeyStore(), InMemorySessionStore(), InMemorySkippedKeyCache(ProtocolLimits.DEFAULT), { now },
@@ -238,8 +238,8 @@ class HardeningTest {
             InMemorySkippedKeyCache(limits), { now }, limits = limits,
         )
         for ((engine, identity, keys) in listOf(
-            Triple(persistent, ids.getLocalIdentity(), state.preKeys as PreKeyStore),
-            Triple(inMemory, memoryIdentity, memoryKeys as PreKeyStore),
+            Triple(persistent, ids.getLocalIdentity(), state.preKeys as PreKeyRepository),
+            Triple(inMemory, memoryIdentity, memoryKeys as PreKeyRepository),
         )) {
             val signed = factory.generateSignedPreKey(identity, bob, 7, 1, now)
             keys.storeSignedPreKey(signed)

@@ -18,7 +18,7 @@ val identities = PersistentIdentityKeyStore.open(
     newRegistrationId = registrationId,
     newIdentity = { IdentityKeyPair.generate(suite) },
 )
-val state = PersistentState(blobs, protector, nowMillis = ::currentTimeMillis)
+val state = PersistentState(blobs, protector, clock = Clock { currentTimeMillis() })
 
 val engine = ProtocolEngine(
     suite,
@@ -28,7 +28,7 @@ val engine = ProtocolEngine(
     state.skippedKeys,
     ::currentTimeMillis,
 )
-val preKeyManager = PreKeyManager(suite, identities, state.preKeys, nowMillis = ::currentTimeMillis)
+val preKeyManager = PreKeyManager(suite, identities, state.preKeys, clock = Clock { currentTimeMillis() })
 val fanOutPlanner = FanOutPlanner(identities, state.devices, state.sessions)
 ```
 

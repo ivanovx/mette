@@ -15,7 +15,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.application.MutexSessionLockManager
+import org.mette.protocol.application.MutexLockManager
 import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
 
 class SkippedKeyCacheTest {
@@ -24,7 +24,7 @@ class SkippedKeyCacheTest {
 
     @Test
     fun evictsOldestWhenFull() = runTest {
-        val cache = InMemorySkippedKeyCache(maxEntries = 2, ttlMillis = 1_000, nowMillis = { 0L })
+        val cache = InMemorySkippedKeyCache(maxEntries = 2, ttlMillis = 1_000, clock = { 0L })
         cache.putBounded("s", id, 1, mk(1))
         cache.putBounded("s", id, 2, mk(2))
         cache.putBounded("s", id, 3, mk(3))
@@ -36,7 +36,7 @@ class SkippedKeyCacheTest {
     @Test
     fun entriesExpire() = runTest {
         var now = 0L
-        val cache = InMemorySkippedKeyCache(maxEntries = 10, ttlMillis = 1_000, nowMillis = { now })
+        val cache = InMemorySkippedKeyCache(maxEntries = 10, ttlMillis = 1_000, clock = { now })
         cache.putBounded("s", id, 1, mk(1))
         now = 999
         assertNotNull(cache.get("s", id, 1))
@@ -46,7 +46,7 @@ class SkippedKeyCacheTest {
 
     @Test
     fun getDoesNotConsumeButRemoveDoes() = runTest {
-        val cache = InMemorySkippedKeyCache(maxEntries = 10, ttlMillis = 1_000, nowMillis = { 0L })
+        val cache = InMemorySkippedKeyCache(maxEntries = 10, ttlMillis = 1_000, clock = { 0L })
         cache.putBounded("s", id, 7, mk(7))
         assertNotNull(cache.get("s", id, 7))
         assertNotNull(cache.get("s", id, 7))
@@ -57,7 +57,7 @@ class SkippedKeyCacheTest {
 
     @Test
     fun scopesAreIsolated() = runTest {
-        val cache = InMemorySkippedKeyCache(maxEntries = 10, ttlMillis = 1_000, nowMillis = { 0L })
+        val cache = InMemorySkippedKeyCache(maxEntries = 10, ttlMillis = 1_000, clock = { 0L })
         cache.putBounded("a", id, 1, mk(1))
         cache.putBounded("b", id, 1, mk(2))
         cache.clearScope("a")
@@ -70,7 +70,7 @@ class SkippedKeyCacheTest {
 class SessionLockManagerTest {
     @Test
     fun serializesAccessPerKey() = runTest {
-        val mgr = MutexSessionLockManager()
+        val mgr = MutexLockManager()
         var inside = 0
         var maxInside = 0
         coroutineScope {
@@ -90,7 +90,7 @@ class SessionLockManagerTest {
 
     @Test
     fun timesOutWhileLockIsHeld() = runTest {
-        val mgr = MutexSessionLockManager()
+        val mgr = MutexLockManager()
         val holder = launch { mgr.withSessionLock("k", 5_000) { delay(1_000) } }
         runCurrent()
         assertFailsWith<ProtocolError.OperationTimeout> { mgr.withSessionLock("k", 100) { } }
@@ -101,7 +101,7 @@ class SessionLockManagerTest {
 
     @Test
     fun differentKeysDoNotBlockEachOther() = runTest {
-        val mgr = MutexSessionLockManager()
+        val mgr = MutexLockManager()
         val holder = launch { mgr.withSessionLock("a", 5_000) { delay(1_000) } }
         runCurrent()
         assertEquals(1, mgr.withSessionLock("b", 100) { 1 })

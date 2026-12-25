@@ -1,7 +1,7 @@
 package org.mette.protocol.application.port
 
 /** Сериализира encrypt/decrypt по ключ (sessionId или groupId+sender). Не дръж ключ през мрежов I/O. */
-public interface SessionLockManager {
+public interface LockManager {
     /** @throws ProtocolError.OperationTimeout ако ключалката не е получена в [timeoutMillis]. */
     public suspend fun <T> withSessionLock(lockKey: String, timeoutMillis: Long, block: suspend () -> T): T
 }

@@ -4,7 +4,7 @@ import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.port.DeviceDirectory
 import org.mette.protocol.application.port.SessionIndex
-import org.mette.protocol.application.port.SessionStore
+import org.mette.protocol.application.port.SessionRepository
 import org.mette.protocol.domain.account.DeviceDiff
 import org.mette.protocol.domain.account.DeviceInfo
 import org.mette.protocol.domain.account.diffDevices
@@ -13,7 +13,7 @@ import org.mette.protocol.domain.account.diffDevices
  * Прилага нов списък с устройства: валидира го, изчислява разликата, изтрива сесиите към премахнатите и
  * пререгистрираните устройства и накрая запазва списъка.
  *
- * Като [sessions] подай [ProtocolEngine]: той трие под заключването на сесията. Директно изтриване от [SessionStore]
+ * Като [sessions] подай [ProtocolEngine]: той трие под заключването на сесията. Директно изтриване от [SessionRepository]
  * може да се застъпи с текущо шифроване/дешифриране, което после да запише премахнатата сесия обратно.
  */
 public class DeviceListReconciler(
@@ -23,7 +23,7 @@ public class DeviceListReconciler(
 ) {
     init {
         require(maxDevices >= 1)
-        require(sessions !is SessionStore) { "pass the ProtocolEngine, not the raw SessionStore" }
+        require(sessions !is SessionRepository) { "pass the ProtocolEngine, not the raw SessionRepository" }
     }
 
     public suspend fun reconcile(userId: String, fresh: List<DeviceInfo>): DeviceDiff {

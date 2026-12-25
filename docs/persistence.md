@@ -116,9 +116,9 @@ classDiagram
     PersistentState *-- PersistentSkippedKeyCache
     PersistentState *-- PersistentPreKeyStore
     PersistentState *-- PersistentDeviceDirectory
-    IdentityKeyStore <|.. PersistentIdentityKeyStore
+    IdentityRepository <|.. PersistentIdentityKeyStore
     TransactionalSessionStore <|.. PersistentSessionStore
-    SessionStore <|.. TransactionalSessionStore
+    SessionRepository <|.. TransactionalSessionStore
     PersistentSessionStore --> StateCodec : serializes
     PersistentSessionStore --> AtRestProtector : seals records
     PersistentPreKeyStore --> AtRestProtector : seals records

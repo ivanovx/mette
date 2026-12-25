@@ -3,7 +3,7 @@ package org.mette.protocol.application.fanout
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.port.DeviceDirectory
-import org.mette.protocol.application.port.IdentityKeyStore
+import org.mette.protocol.application.port.IdentityRepository
 import org.mette.protocol.application.port.SessionIndex
 
 /**
@@ -11,7 +11,7 @@ import org.mette.protocol.application.port.SessionIndex
  * Липсващ списък е грешка, не празен резултат ([ProtocolError.DeviceListUnavailable]).
  */
 public class FanOutPlanner(
-    private val identities: IdentityKeyStore,
+    private val identities: IdentityRepository,
     private val directory: DeviceDirectory,
     private val sessions: SessionIndex,
 ) {

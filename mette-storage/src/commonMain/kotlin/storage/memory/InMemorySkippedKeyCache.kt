@@ -4,6 +4,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.application.port.Clock
 import org.mette.protocol.application.port.SkippedKeyCache
 import org.mette.protocol.application.port.VolatileProtocolState
 
@@ -14,10 +15,10 @@ import org.mette.protocol.application.port.VolatileProtocolState
 public class InMemorySkippedKeyCache(
     private val maxEntries: Int,
     private val ttlMillis: Long,
-    private val nowMillis: () -> Long = MonotonicClock::nowMillis,
+    private val clock: Clock = MonotonicClock,
 ) : SkippedKeyCache, VolatileProtocolState {
-    public constructor(limits: ProtocolLimits, nowMillis: () -> Long = MonotonicClock::nowMillis) :
-        this(limits.maxCachedSkippedKeys, limits.skippedKeyTtlMillis, nowMillis)
+    public constructor(limits: ProtocolLimits, clock: Clock = MonotonicClock) :
+        this(limits.maxCachedSkippedKeys, limits.skippedKeyTtlMillis, clock)
 
     private class Entry(val key: SecretBytes, val expiresAt: Long, val seq: Long)
 
@@ -44,7 +45,7 @@ public class InMemorySkippedKeyCache(
             purgeExpired()
             val id = idOf(keyId, counter)
             removeEntry(scopeId, id)
-            scopes.getOrPut(scopeId) { LinkedHashMap() }[id] = Entry(messageKey.copy(), nowMillis() + ttlMillis, nextSeq++)
+            scopes.getOrPut(scopeId) { LinkedHashMap() }[id] = Entry(messageKey.copy(), clock.nowMillis() + ttlMillis, nextSeq++)
             size++
             while (size > maxEntries) {
                 val largest = scopes.entries.maxWith(
@@ -74,7 +75,7 @@ public class InMemorySkippedKeyCache(
     }
 
     private fun purgeExpired() {
-        val now = nowMillis()
+        val now = clock.nowMillis()
         val scopeIterator = scopes.values.iterator()
         while (scopeIterator.hasNext()) {
             val entries = scopeIterator.next()

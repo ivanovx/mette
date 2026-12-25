@@ -5,16 +5,17 @@ import org.mette.protocol.application.AcceptPreKeyMessage
 import org.mette.protocol.application.DeliveryLedger
 import org.mette.protocol.application.EngineContext
 import org.mette.protocol.application.EstablishSession
-import org.mette.protocol.application.MutexSessionLockManager
+import org.mette.protocol.application.MutexLockManager
 import org.mette.protocol.application.ReceiveMessage
 import org.mette.protocol.application.ResetSessions
 import org.mette.protocol.application.SendMessage
 import org.mette.protocol.application.SessionUnitOfWork
-import org.mette.protocol.application.port.IdentityKeyStore
-import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.application.port.Clock
+import org.mette.protocol.application.port.IdentityRepository
+import org.mette.protocol.application.port.LockManager
+import org.mette.protocol.application.port.PreKeyRepository
 import org.mette.protocol.application.port.SessionIndex
-import org.mette.protocol.application.port.SessionLockManager
-import org.mette.protocol.application.port.SessionStore
+import org.mette.protocol.application.port.SessionRepository
 import org.mette.protocol.application.port.SkippedKeyCache
 import org.mette.protocol.application.port.StoredProtocolDelivery
 import org.mette.protocol.domain.account.IdentityPublicKeys
@@ -31,23 +32,23 @@ import org.mette.protocol.domain.trust.BundlePolicy
  *    бъде върнато (срив може да изгуби номер, но никога не повтаря ключ).
  *  - **Persist before release:** първоначално съобщение се приема само през обща транзакция, която записва
  *    сесията, пропуснатите ключове, консумирането на prekey и доверието заедно.
- *  - Операциите по един peer се сериализират от [SessionLockManager].
+ *  - Операциите по един peer се сериализират от [LockManager].
  *
  * Трайните адаптери без обща транзакция отказват тези операции преди да променят състояние.
  */
 public class ProtocolEngine(
     suite: CryptoSuite,
-    identities: IdentityKeyStore,
-    preKeys: PreKeyStore,
-    private val sessions: SessionStore,
+    identities: IdentityRepository,
+    preKeys: PreKeyRepository,
+    private val sessions: SessionRepository,
     skippedKeys: SkippedKeyCache,
-    nowMillis: () -> Long,
-    locks: SessionLockManager = MutexSessionLockManager(),
+    clock: Clock,
+    locks: LockManager = MutexLockManager(),
     limits: ProtocolLimits = ProtocolLimits.DEFAULT,
     bundlePolicy: BundlePolicy = BundlePolicy(),
 ) : SessionIndex {
     private val context = EngineContext(
-        suite, identities, preKeys, sessions, skippedKeys, nowMillis, locks, limits, bundlePolicy,
+        suite, identities, preKeys, sessions, skippedKeys, clock, locks, limits, bundlePolicy,
     )
     private val ledger = DeliveryLedger(context)
     private val unitOfWork = SessionUnitOfWork(context)

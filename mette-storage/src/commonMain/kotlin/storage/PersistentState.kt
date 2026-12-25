@@ -1,20 +1,21 @@
 package org.mette.protocol.storage
 
 import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.application.port.Clock
 
 /**
  * Всичко постоянно на едно място. Използвай същия [BlobStore] и за
  * [PersistentIdentityKeyStore.open]; първоначалното приемане транзакционно записва сесия, skipped keys, prekey
  * консумиране и remote identity само когато всички persistent адаптери споделят този store.
- * [nowMillis] е СТЕНЕН часовник (TTL трябва да оцелява при рестарт).
+ * [clock] е СТЕНЕН часовник (TTL трябва да оцелява при рестарт).
  */
 public class PersistentState(
     blobs: BlobStore,
     protector: AtRestProtector,
     limits: ProtocolLimits = ProtocolLimits.DEFAULT,
-    nowMillis: () -> Long,
+    clock: Clock,
 ) {
-    private val table = SkippedKeyTable(protector, limits.maxCachedSkippedKeys, limits.skippedKeyTtlMillis, nowMillis)
+    private val table = SkippedKeyTable(protector, limits.maxCachedSkippedKeys, limits.skippedKeyTtlMillis, clock)
 
     public val sessions: PersistentSessionStore =
         PersistentSessionStore(blobs, protector, table, deliveryPayloadLimit(limits.maxPacketBytes))

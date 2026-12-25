@@ -9,7 +9,7 @@ import org.mette.protocol.domain.trust.TrustDecision
  * Хранилище за идентичности. Доверието е по потребител ([userId]), не по устройство. [evaluateTrust] не променя
  * състояние; запис става само чрез [recordIdentity], след успешен handshake или изрично приемане.
  */
-public interface IdentityKeyStore {
+public interface IdentityRepository {
     /** Адресът на ТОВА устройство (userId е общ за устройствата на потребителя). */
     public suspend fun getLocalAddress(): PeerAddress
 

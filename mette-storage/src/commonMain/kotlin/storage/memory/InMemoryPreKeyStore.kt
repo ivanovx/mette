@@ -6,7 +6,7 @@ import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.MlKem768KeyPair
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.port.VolatilePreKeyStore
+import org.mette.protocol.application.port.VolatilePreKeyRepository
 import org.mette.protocol.domain.handshake.HandshakeKeys
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyRecord
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
@@ -17,7 +17,7 @@ import org.mette.protocol.domain.keys.PreKeyKind
 import org.mette.protocol.domain.keys.SignedPreKeyInfo
 import org.mette.protocol.domain.keys.SignedPreKeyRecord
 
-public class InMemoryPreKeyStore : VolatilePreKeyStore {
+public class InMemoryPreKeyStore : VolatilePreKeyRepository {
     private val mutex = Mutex()
     private val signed = HashMap<Int, SignedPreKeyRecord>()
     private val oneTime = HashMap<Int, OneTimePreKeyRecord>()

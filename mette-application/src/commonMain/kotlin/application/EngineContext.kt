@@ -4,10 +4,11 @@ import org.mette.crypto.CryptoSuite
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
-import org.mette.protocol.application.port.IdentityKeyStore
-import org.mette.protocol.application.port.PreKeyStore
-import org.mette.protocol.application.port.SessionLockManager
-import org.mette.protocol.application.port.SessionStore
+import org.mette.protocol.application.port.Clock
+import org.mette.protocol.application.port.IdentityRepository
+import org.mette.protocol.application.port.LockManager
+import org.mette.protocol.application.port.PreKeyRepository
+import org.mette.protocol.application.port.SessionRepository
 import org.mette.protocol.application.port.SkippedKeyCache
 import org.mette.protocol.application.port.TransactionalDeliverySessionStore
 import org.mette.protocol.domain.handshake.PqXdh
@@ -22,12 +23,12 @@ import org.mette.protocol.domain.trust.IdentityChangeRules
  */
 internal class EngineContext(
     val suite: CryptoSuite,
-    val identities: IdentityKeyStore,
-    val preKeys: PreKeyStore,
-    val sessions: SessionStore,
+    val identities: IdentityRepository,
+    val preKeys: PreKeyRepository,
+    val sessions: SessionRepository,
     val skippedKeys: SkippedKeyCache,
-    val nowMillis: () -> Long,
-    val locks: SessionLockManager,
+    val clock: Clock,
+    val locks: LockManager,
     val limits: ProtocolLimits,
     val bundlePolicy: BundlePolicy,
 ) {
