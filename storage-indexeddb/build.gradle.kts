@@ -6,7 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         wasmJsMain.dependencies {
-            api(project(":protocol-core"))
+            api(project(":mette-storage"))
             implementation(libs.kotlinx.coroutines.core)
         }
         wasmJsTest.dependencies {

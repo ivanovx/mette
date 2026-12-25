@@ -55,8 +55,8 @@
   private prekey.
 - **Проверка:** JVM/common тестове покриват повторен опит, рестарт и
   acknowledgement.
-- **Източници:** [PreKeyManager](protocol-core/src/commonMain/kotlin/PreKeyManager.kt),
-  [PreKeyStore](protocol-core/src/commonMain/kotlin/PreKeyStore.kt),
+- **Източници:** [PreKeyManager](mette-application/src/commonMain/kotlin/application/prekeys/PreKeyManager.kt),
+  [PreKeyStore](mette-application/src/commonMain/kotlin/application/port/PreKeyStore.kt),
   [Client integration](docs/client-integration.md).
 
 ### Атомарно доверие и приемане на първоначално съобщение
@@ -71,8 +71,8 @@
   development/test път.
 - **Проверки:** Тестове покриват конкурентно първо доверие, rollback при storage
   failure, повторна доставка и различни BlobStore екземпляри.
-- **Източници:** [ProtocolEngine](protocol-core/src/commonMain/kotlin/ProtocolEngine.kt),
-  [PersistentSessionStore](protocol-core/src/commonMain/kotlin/storage/PersistentSessionStore.kt),
+- **Източници:** [ProtocolEngine](mette-application/src/commonMain/kotlin/ProtocolEngine.kt),
+  [PersistentSessionStore](mette-application/src/commonMain/kotlin/storage/PersistentSessionStore.kt),
   [Persistence](docs/persistence.md).
 
 ### Трайно изпращане и получаване
@@ -88,8 +88,8 @@
   retry се управляват независимо за всеки peer.
 - **Проверки:** Тестове покриват еднакъв retry, различен payload/context,
   acknowledgement/tombstone, рестарт, initial-prekey доставка и rollback.
-- **Източници:** [ProtocolEngine](protocol-core/src/commonMain/kotlin/ProtocolEngine.kt),
-  [TransactionalDeliverySessionStore](protocol-core/src/commonMain/kotlin/TransactionalDeliverySessionStore.kt),
+- **Източници:** [ProtocolEngine](mette-application/src/commonMain/kotlin/ProtocolEngine.kt),
+  [TransactionalDeliverySessionStore](mette-application/src/commonMain/kotlin/application/port/TransactionalDeliverySessionStore.kt),
   [Client integration](docs/client-integration.md).
 
 ### Parser fuzzing и runtime validation
@@ -102,7 +102,7 @@
   са изпълнявани. CI workflow-ът е конфигуриран, но това само по себе си не
   твърди, че remote workflow вече е изпълнен.
 - **Граница:** Нито fuzz тестовете, нито runtime suite заменят независим одит.
-- **Източници:** [CoverageGuidedDecoderFuzzTest](protocol-core/src/jvmTest/kotlin/org/mette/protocol/CoverageGuidedDecoderFuzzTest.kt),
+- **Източници:** [CoverageGuidedDecoderFuzzTest](mette-wire/src/jvmTest/kotlin/org/mette/protocol/CoverageGuidedDecoderFuzzTest.kt),
   [Validation workflow](.github/workflows/validation.yml),
   [Build and testing](docs/build-and-testing.md).
 

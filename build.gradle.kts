@@ -15,7 +15,8 @@ tasks.register("publishJvmLibrariesToMavenLocal") {
         ":crypto-provider-jvm:publishToMavenLocal",
         ":mette-domain:publishToMavenLocal",
         ":mette-wire:publishToMavenLocal",
-        ":protocol-core:publishToMavenLocal",
+        ":mette-application:publishToMavenLocal",
+        ":mette-storage:publishToMavenLocal",
         ":backend-java:publishToMavenLocal",
     )
 }

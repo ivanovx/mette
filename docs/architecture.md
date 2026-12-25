@@ -70,7 +70,7 @@ The protocol uses a transactional key-value abstraction. JVM consumers can use a
 ### Key Architectural Decisions
 
 - The protocol depends on the platform-neutral `CryptoSuite` and storage interfaces; platform code is supplied by provider and adapter modules.
-- The protocol is split by layer: `:mette-domain` (root kernel, `codec`, `domain.*`), `:mette-wire` (`wire`), and `:protocol-core` (`application`, `storage`, the `ProtocolEngine` facade). Declarations the modules share but outside code must not use are public with `@InternalMetteApi`, an opt-in annotation at error level; only mette modules opt in.
+- The protocol is split by layer: `:mette-domain` (root kernel, `codec`, `domain.*`), `:mette-wire` (`wire`), `:mette-application` (`application` with its `port` interfaces, the `ProtocolEngine` facade), and `:mette-storage` (`storage`: persistent stores over `BlobStore` and the in-memory stores). The application layer reaches storage only through ports; in-memory stores mark themselves with `VolatileProtocolState`, which requires `@InternalMetteApi`, so an outside durable store cannot claim to be volatile and skip the atomic-commit requirement. Declarations the modules share but outside code must not use are public with `@InternalMetteApi`, an opt-in annotation at error level; only mette modules opt in.
 - Package layout: `domain.*` (session, handshake, keys, account, trust), `wire`, `application` with its `port` interfaces, and `storage` adapters. `ProtocolEngine` is a facade over the internal use cases in `application`. See [Mette Protocol Core](protocol-core.md) for the package table.
 - The server helper module validates and inspects public protocol data. It does not own private identity keys or decrypt messages.
 
@@ -84,7 +84,8 @@ flowchart LR
     mCryptoCore[":crypto-core"]
     mDomain[":mette-domain"]
     mWire[":mette-wire"]
-    mProtocol[":protocol-core"]
+    mProtocol[":mette-application"]
+    mStorage[":mette-storage"]
     mJvm[":crypto-provider-jvm"]
     mWasm[":crypto-provider-wasm"]
     mSql[":storage-sqldelight"]
@@ -98,8 +99,9 @@ flowchart LR
     mProtocol -->|"codecs and domain"| mWire
     mJvm -->|"provider API"| mCryptoCore
     mWasm -->|"provider API"| mCryptoCore
-    mSql -->|"protocol storage API"| mProtocol
-    mIdb -->|"protocol storage API"| mProtocol
+    mStorage -->|"implements ports"| mProtocol
+    mSql -->|"BlobStore backend"| mStorage
+    mIdb -->|"BlobStore backend"| mStorage
     mBackend -->|"public protocol API"| mProtocol
     mBackend -->|"JVM crypto implementation"| mJvm
     mJvm -.->|"conformance tests"| mConformance
@@ -110,6 +112,8 @@ flowchart LR
     mDomain -.->|"KMP conventions"| mBuild
     mWire -.->|"KMP conventions"| mBuild
     mProtocol -.->|"KMP conventions"| mBuild
+    mStorage -.->|"KMP conventions"| mBuild
+    mProtocol -.->|"integration tests"| mStorage
     mJvm -.->|"KMP conventions"| mBuild
     mWasm -.->|"KMP conventions"| mBuild
     mSql -.->|"KMP conventions"| mBuild
@@ -183,10 +187,11 @@ flowchart LR
 | `:crypto-provider-wasm` | Wasm JS | libsodium-backed `SodiumCryptoSuite` and primitive implementations | `:crypto-core`, coroutines, npm libsodium package |
 | `:mette-domain` | Common, JVM, Wasm JS | Ratchet, handshakes, keys, account and linking, trust, and their canonical encodings | `:crypto-core` only; no coroutines or storage |
 | `:mette-wire` | Common, JVM, Wasm JS | `encode`/`decode` of domain models, `PreKeyMessage`, `InboundPacket` | `:mette-domain` |
-| `:protocol-core` | Common, JVM, Wasm JS | Use cases, store ports, device utilities, persistence core, `ProtocolEngine` facade | `:mette-wire`, coroutines |
-| `:storage-sqldelight` | Common API, JVM driver | SQLDelight-backed SQLite implementation of `BlobStore` | `:protocol-core`, SQLDelight runtime and SQLite JDBC driver |
-| `:storage-indexeddb` | Wasm JS | IndexedDB `BlobBackend`, optional Web Lock, browser store factory | `:protocol-core`, coroutines |
-| `:backend-java` | Common API, JVM | Java-callable upload validation, bundle assembly, packet inspection, and linking validation | `:protocol-core`, JVM provider |
+| `:mette-application` | Common, JVM, Wasm JS | Use cases, store ports, device utilities, `ProtocolEngine` facade | `:mette-wire`, coroutines |
+| `:mette-storage` | Common, JVM, Wasm JS | Persistent stores over `BlobStore` with at-rest encryption, in-memory stores | `:mette-application`, coroutines |
+| `:storage-sqldelight` | Common API, JVM driver | SQLDelight-backed SQLite implementation of `BlobStore` | `:mette-storage`, SQLDelight runtime and SQLite JDBC driver |
+| `:storage-indexeddb` | Wasm JS | IndexedDB `BlobBackend`, optional Web Lock, browser store factory | `:mette-storage`, coroutines |
+| `:backend-java` | Common API, JVM | Java-callable upload validation, bundle assembly, packet inspection, and linking validation | `:mette-application`, JVM provider |
 | `:crypto-conformance` | Common test support | Known-answer and cross-provider contract checks | `:crypto-core`, Kotlin test |
 | `build-logic` | Gradle included build | KMP/JVM 17, Wasm target, explicit API, warnings-as-errors conventions | Kotlin Gradle plugins |
 

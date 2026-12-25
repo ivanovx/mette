@@ -47,7 +47,8 @@ To omit Wasm targets in an environment without the Wasm/Node toolchain, add `-Pm
 | `:crypto-provider-wasm` | Kotlin/Wasm provider backed by libsodium |
 | `:mette-domain` | Protocol domain: ratchet, X3DH/PQXDH, keys, account and linking, trust, and their canonical encodings |
 | `:mette-wire` | Wire format: encoding and strict parsing of domain models |
-| `:protocol-core` | Use cases, store ports, persistence core, device utilities, and the `ProtocolEngine` facade |
+| `:mette-application` | Use cases, store ports, device utilities, and the `ProtocolEngine` facade |
+| `:mette-storage` | Persistent stores over `BlobStore` with at-rest encryption, and in-memory stores |
 | `:storage-sqldelight` | JVM SQLite `BlobStore` adapter |
 | `:storage-indexeddb` | Wasm browser IndexedDB backend with an exclusive Web Lock by default |
 | `:backend-java` | Java-facing bundle, packet, and linking validation helpers |

@@ -1,6 +1,6 @@
 # Mette Protocol Core
 
-The Mette pairwise E2EE protocol is split into three modules by layer: `:mette-domain` holds the root kernel, `codec` and `domain.*`; `:mette-wire` holds `wire`; `:protocol-core` holds `application`, `storage` and the `ProtocolEngine` facade. Declarations shared between these modules but not meant for outside code are public with `@InternalMetteApi`, an opt-in annotation at error level; only mette modules opt in. Packages:
+The Mette pairwise E2EE protocol is split into four modules by layer: `:mette-domain` holds the root kernel, `codec` and `domain.*`; `:mette-wire` holds `wire`; `:mette-application` holds `application` and the `ProtocolEngine` facade; `:mette-storage` holds `storage`. Declarations shared between these modules but not meant for outside code are public with `@InternalMetteApi`, an opt-in annotation at error level; only mette modules opt in. Packages:
 
 | Package | Contents |
 |---|---|
@@ -13,7 +13,7 @@ The Mette pairwise E2EE protocol is split into three modules by layer: `:mette-d
 | `org.mette.protocol.codec` | shared byte primitives: `BinaryReader`, `BinaryWriter`, peer address encoding |
 | `org.mette.protocol.wire` | `PreKeyMessage`, `InboundPacket`, and `encode`/`decode` extensions that translate domain models to and from bytes |
 | `org.mette.protocol.application` | internal use cases behind the engine, `PreKeyBundleValidator`; `prekeys` (`PreKeyManager`), `devices` (`DeviceListReconciler`), `fanout` |
-| `org.mette.protocol.application.port` | store and lock interfaces the application needs (`SessionStore`, `PreKeyStore`, `IdentityKeyStore`, transactional variants) |
+| `org.mette.protocol.application.port` | store and lock interfaces the application needs (`SessionStore`, `PreKeyStore`, `IdentityKeyStore`, transactional variants, and `VolatileProtocolState` for in-memory stores) |
 | `org.mette.protocol.storage` | persistent adapters over `BlobStore`; `storage.memory` holds the in-memory adapters |
 
 Dependencies point inward: `domain.*` uses only `codec`, the root kernel and `org.mette.crypto`; `wire` depends on the domain, never the reverse; `application` uses both. The boundary between `domain` and `wire` follows one rule: **an encoding that is signed, hashed or bound into the AAD belongs to the domain**, because changing it changes the cryptographic contract. That covers the packet header, signed prekey payloads, and the linking request and envelope (they feed the linking verification code). Parsing untrusted bytes and every other serialization belongs to `wire`. Call sites keep the same syntax (`packet.encode()`, `PreKeyBundle.decode(bytes)`) with an import from `org.mette.protocol.wire`.

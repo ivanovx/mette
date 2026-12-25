@@ -27,7 +27,8 @@ flowchart LR
     CryptoCore[":crypto-core"]
     Domain[":mette-domain"]
     Wire[":mette-wire"]
-    Protocol[":protocol-core"]
+    Protocol[":mette-application"]
+    Storage[":mette-storage"]
     Jvm[":crypto-provider-jvm"]
     Wasm[":crypto-provider-wasm"]
     Sql[":storage-sqldelight"]
@@ -41,8 +42,9 @@ flowchart LR
     Protocol -->|"codecs and domain"| Wire
     Jvm -->|"implements"| CryptoCore
     Wasm -->|"implements"| CryptoCore
-    Sql -->|"persistence API"| Protocol
-    Idb -->|"persistence API"| Protocol
+    Storage -->|"implements ports"| Protocol
+    Sql -->|"BlobStore backend"| Storage
+    Idb -->|"BlobStore backend"| Storage
     Backend -->|"uses protocol API"| Protocol
     Backend -->|"uses JVM provider"| Jvm
     Jvm -.->|"tests"| Conformance
@@ -91,7 +93,8 @@ The Maven publication command publishes `:backend-java` and the JVM artifacts it
 | `:crypto-provider-wasm` | libsodium-backed primitives and shared crypto-conformance checks under Wasm/Node |
 | `:mette-domain` | AAD layout, ratchet chain and skip-ahead, safety numbers |
 | `:mette-wire` | Packet, prekey bundle, prekey message and linking codecs; deterministic and coverage-guided (Jazzer) parser fuzzing; device-linking flow |
-| `:protocol-core` | Common protocol behavior plus JVM/Wasm engine tests, seeded random conversations (reordering, loss, replay, tampering, crashes during commit), bundle validation, message cipher, persistence, devices, and fan-out |
+| `:mette-application` | Common protocol behavior plus JVM/Wasm engine tests, seeded random conversations (reordering, loss, replay, tampering, crashes during commit), bundle validation, message cipher, persistence through the engine, the caching blob store against a fault-injecting backend, devices, and fan-out |
+| `:mette-storage` | In-memory blob store, state codec, at-rest protection, persistent stores |
 | `:storage-sqldelight` | SQLite adapter and transaction behavior |
 | `:storage-indexeddb` | Browser-only adapter; Wasm/Node compile checks plus IndexedDB/Web Locks browser runtime tests |
 | `:backend-java` | JVM backend helper validation and packet inspection |

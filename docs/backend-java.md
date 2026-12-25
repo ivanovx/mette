@@ -57,7 +57,7 @@ The JVM target is published as `org.mette:backend-java-jvm`, using the project v
 .\gradlew.bat publishJvmLibrariesToMavenLocal
 ```
 
-This publishes the JVM targets of `crypto-core`, `crypto-provider-jvm`, `protocol-core`, and `backend-java`. Maven services can then declare the backend JVM artifact and receive its published transitive dependencies:
+This publishes the JVM targets of `crypto-core`, `crypto-provider-jvm`, `mette-application`, and `backend-java`. Maven services can then declare the backend JVM artifact and receive its published transitive dependencies:
 
 ```xml
 <dependency>

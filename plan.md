@@ -95,7 +95,10 @@ handshake, ratchet, commit, архив и доставка. Той се разп
   `:protocol-core` държи `application`, `storage` и фасадата. Общото между модулите, което не е публично API
   (сурови ключове, `SessionRatchetService`, `X3dh`/`PqXdh`, `WirePacket.adopt`), е public с
   `@InternalMetteApi` (opt-in на ниво грешка); само модулите на mette правят opt-in.
-- [ ] `:protocol-core` -> `:mette-application`, а `storage` в отделен модул (засяга backend, CI и публикуването).
+- [x] `:protocol-core` е преименуван на `:mette-application`, а `storage` е отделен модул `:mette-storage`.
+  Приложението вече не познава in-memory класовете: те се маркират с порта `VolatileProtocolState` (с
+  `@InternalMetteApi`, за да не може трайно хранилище отвън да се обяви за „volatile“ и да заобиколи атомарността).
+  `MutexSessionLockManager` е в `application`. CI пуска fuzz теста от `:mette-wire`.
 - [x] Тестовете на домейна са в `:mette-domain` (AAD, ratchet верига, safety number), а тестовете на кодеците и
   fuzz тестовете на парсерите са в `:mette-wire`. В `:protocol-core` остават тестовете, които минават през
   стореве или `ProtocolEngine`.

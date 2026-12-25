@@ -7,7 +7,7 @@ kotlin {
     sourceSets {
         // Java приложенията виждат ProtocolError и форматите през този модул.
         commonMain.dependencies {
-            api(project(":protocol-core"))
+            api(project(":mette-application"))
         }
         jvmMain.dependencies {
             implementation(project(":crypto-provider-jvm"))
