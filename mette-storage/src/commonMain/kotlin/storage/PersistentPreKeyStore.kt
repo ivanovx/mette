@@ -29,8 +29,6 @@ public class PersistentPreKeyStore internal constructor(
     private val pendingOneTime = SealedTable(protector, Tables.PENDING_ONE_TIME_PREKEY_UPLOADS)
     private val pendingMlKem = SealedTable(protector, Tables.PENDING_ONE_TIME_ML_KEM_UPLOADS)
 
-    internal fun belongsTo(store: BlobStore): Boolean = blobs === store
-
     /** Консумира еднократните ключове на handshake-а или, ако няма такива, го запомня — в транзакцията на сесията. */
     internal fun acceptHandshake(tx: BlobTransaction, keys: HandshakeKeys) {
         if (!keys.needsReplayRecord) {

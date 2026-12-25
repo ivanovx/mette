@@ -149,7 +149,7 @@ class CrossPlatformEngineTest {
                     IdentityKeyPair.generate(suite)
                 }
                 val state = PersistentState(blobs, protector) { clock }
-                val engine = ProtocolEngine(suite, identityStore, state.preKeys, state.sessions, state.skippedKeys, { clock })
+                val engine = ProtocolEngine(suite, identityStore, state.preKeys, state.sessions, state.skippedKeys, { clock }, state.unitOfWork)
                 return PersistentPeer(address, state, identityStore, engine, suite, clock)
             }
         }

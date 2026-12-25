@@ -26,13 +26,14 @@ val engine = ProtocolEngine(
     state.preKeys,
     state.sessions,
     state.skippedKeys,
-    ::currentTimeMillis,
+    Clock { currentTimeMillis() },
+    state.unitOfWork,
 )
 val preKeyManager = PreKeyManager(suite, identities, state.preKeys, clock = Clock { currentTimeMillis() })
 val fanOutPlanner = FanOutPlanner(identities, state.devices, state.sessions)
 ```
 
-Use the same `BlobStore` instance for `PersistentIdentityKeyStore.open` and `PersistentState`. The persistent engine's initial-message commit verifies this shared transaction boundary and fails closed if the stores do not share it.
+Use the same `BlobStore` and `AtRestProtector` instances for `PersistentIdentityKeyStore.open` and `PersistentState`, and pass `state.unitOfWork` to the engine. Every write that must survive a crash together (session, skipped keys, prekey consumption, trust, outbox and inbox) goes through that one transaction. The engine checks that the unit of work covers all of its repositories and fails closed with `AtomicStorageRequired` if it does not.
 
 Choose the same suite explicitly on every communicating device. Use suite 2 (`AeadKind.CHACHA20_POLY1305`) with the default Wasm provider. `JvmCryptoSuite.create` requires an explicit `AeadKind`; there is no cross-platform default. See [Cryptography](cryptography.md#suite-selection-and-interoperability).
 
@@ -100,7 +101,7 @@ persistInApplicationInbox(sender, inboundId, received)
 engine.acknowledgeIncoming(sender, inboundId)
 ```
 
-The persistent store commits ratchet state and ciphertext/plaintext in one `BlobStore` transaction. A repeated ID with the same request returns the stored payload without advancing the ratchet; reusing it for different payload or application context fails with `ProtocolError.DeliveryIdConflict`. Acknowledgement removes the payload but keeps a tombstone, so later retries fail with `ProtocolError.DeliveryAlreadyAcknowledged`. Use `loadOutgoing`/`loadIncoming` after a restart to recover pending payloads by their known IDs. Forget a tombstone only when the application no longer needs duplicate protection for that ID. These APIs require a `TransactionalDeliverySessionStore`; unsupported adapters fail closed. For fan-out, track each peer's ID and acknowledgement independently; a partial send must retry only unresolved targets with their original IDs.
+The unit of work commits ratchet state and ciphertext/plaintext in one `BlobStore` transaction. A repeated ID with the same request returns the stored payload without advancing the ratchet; reusing it for different payload or application context fails with `ProtocolError.DeliveryIdConflict`. Acknowledgement removes the payload but keeps a tombstone, so later retries fail with `ProtocolError.DeliveryAlreadyAcknowledged`. Use `loadOutgoing`/`loadIncoming` after a restart to recover pending payloads by their known IDs. Forget a tombstone only when the application no longer needs duplicate protection for that ID. These APIs require a `UnitOfWork` passed to the engine; without one they fail closed. For fan-out, track each peer's ID and acknowledgement independently; a partial send must retry only unresolved targets with their original IDs.
 
 ## Receive messages
 

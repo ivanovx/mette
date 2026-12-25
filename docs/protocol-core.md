@@ -20,7 +20,7 @@ Dependencies point inward: `domain.*` uses only `codec`, the root kernel and `or
 
 ## Public surface and class model
 
-`ProtocolEngine` is the main application-facing facade. Its core operations are `establishSession`, `encrypt`, `decrypt`, `receive`, `encryptForOutbox`, `decryptToInbox`, `resetSession`, `acceptIdentityChange`, and `hasSession`. The engine holds no protocol logic of its own: each operation delegates to an internal use case (`EstablishSession`, `SendMessage`, `ReceiveMessage`, `AcceptPreKeyMessage`, `ResetSessions`, `DeliveryLedger`). The use cases share one `EngineContext` with the injected `CryptoSuite`, the store ports, the lock manager, limits and bundle policy. `SessionUnitOfWork` writes a decrypt result (session record and skipped-key changes) in one transaction and refuses adapters that cannot do that.
+`ProtocolEngine` is the main application-facing facade. Its core operations are `establishSession`, `encrypt`, `decrypt`, `receive`, `encryptForOutbox`, `decryptToInbox`, `resetSession`, `acceptIdentityChange`, and `hasSession`. The engine holds no protocol logic of its own: each operation delegates to an internal use case (`EstablishSession`, `SendMessage`, `ReceiveMessage`, `AcceptPreKeyMessage`, `ResetSessions`, `DeliveryLedger`). The use cases share one `EngineContext` with the injected `CryptoSuite`, the store ports, the lock manager, limits and bundle policy. Every write that must survive a crash together goes through the `UnitOfWork` port in one transaction: `SessionCommitter` writes a decrypt result (session record and skipped-key changes), `AcceptPreKeyMessage` adds prekey consumption and trust, and `SendMessage`/`DeliveryLedger` add outbox and inbox records. Without a unit of work that covers all repositories, these operations fail with `ProtocolError.AtomicStorageRequired`, except when every store is the volatile in-memory adapter.
 
 <!-- mermaid-checked: all class identifiers are unique and relationships use valid Mermaid classDiagram syntax -->
 ```mermaid
@@ -35,8 +35,8 @@ classDiagram
     class IdentityRepository
     class PreKeyRepository
     class SessionRepository
-    class TransactionalSessionStore
-    class TransactionalDeliverySessionStore
+    class UnitOfWork
+    class ProtocolTransaction
     class SkippedKeyCache
     class SessionRecord
     class SessionState
@@ -56,11 +56,11 @@ classDiagram
     SendMessage --> SessionRatchetService : encrypts
     ReceiveMessage --> SessionRatchetService : decrypts
     ReceiveMessage --> AcceptPreKeyMessage : first message of a new session
-    ReceiveMessage --> SessionUnitOfWork : commits decrypt result
+    ReceiveMessage --> SessionCommitter : commits decrypt result
     AcceptPreKeyMessage --> X3dh : responds to handshake
-    AcceptPreKeyMessage --> PreKeyRepository : reads and consumes prekeys
-    AcceptPreKeyMessage --> IdentityRepository : evaluates and records identity
-    SessionUnitOfWork --> SessionRepository : saves session records
+    AcceptPreKeyMessage --> PreKeyRepository : reads prekeys
+    AcceptPreKeyMessage --> UnitOfWork : commits session, prekeys and trust
+    SessionCommitter --> UnitOfWork : commits session and skipped keys
     SessionRatchetService --> SkippedKeyCache : reads skipped keys
     SessionRatchetService --> MessageCipher : encrypts and authenticates
     SessionRatchetService --> CryptoSuite : performs DH
@@ -72,8 +72,7 @@ classDiagram
     PreKeyBundle --> PreKeyMessage : contributes handshake inputs
     PreKeyMessage *-- WirePacket : contains first encrypted packet
     MessageCipher --> PairwiseContext : constructs authenticated context
-    SessionRepository <|.. TransactionalSessionStore
-    TransactionalSessionStore <|.. TransactionalDeliverySessionStore
+    UnitOfWork ..> ProtocolTransaction : runs block
 ```
 
 The use cases, `SessionRatchetService`, `X3dh`, `IdentityChangeRules`, and the `SkippedEntry`/`ConsumedKey`/`SessionOutcome` transfer models are internal.
@@ -126,11 +125,11 @@ sequenceDiagram
     end
 ```
 
-The relay is an application-owned boundary in this diagram; it is not implemented by this repository. Initial prekey-message acceptance requires `TransactionalInboundSessionStore`; the persistent implementation requires its identity, session, skipped-key, and prekey adapters to share one `BlobStore`. Unsupported persistent adapters fail with `ProtocolError.AtomicStorageRequired`. The in-memory adapter combination is volatile and intended for tests/development.
+The relay is an application-owned boundary in this diagram; it is not implemented by this repository. Initial prekey-message acceptance requires a `UnitOfWork` that covers the identity, session, skipped-key, and prekey repositories; the persistent implementation requires them to share one `BlobStore` and `AtRestProtector`. Unsupported persistent adapters fail with `ProtocolError.AtomicStorageRequired`. The in-memory adapter combination is volatile and intended for tests/development.
 
 ## Durable message delivery
 
-`encryptForOutbox(peer, messageId, plaintext, appContext)` and `decryptToInbox(from, messageId, packet, appContext)` commit protocol state and the corresponding ciphertext/plaintext together through `TransactionalDeliverySessionStore`. The ID is scoped to the peer and must be 1-256 UTF-8 bytes. The request digest binds both payload and application context. A retry with the same ID and digest returns the pending stored payload without advancing the ratchet; a changed request raises `DeliveryIdConflict`. After acknowledgement, the payload is removed but the tombstone remains until explicitly forgotten, and a retry raises `DeliveryAlreadyAcknowledged`. `loadOutgoing` and `loadIncoming` recover pending deliveries by ID. The application remains responsible for network transport, server acceptance, durable handling of returned plaintext, and per-device fan-out acknowledgements.
+`encryptForOutbox(peer, messageId, plaintext, appContext)` and `decryptToInbox(from, messageId, packet, appContext)` commit protocol state and the corresponding ciphertext/plaintext together through one `UnitOfWork` transaction. The ID is scoped to the peer and must be 1-256 UTF-8 bytes. The request digest binds both payload and application context. A retry with the same ID and digest returns the pending stored payload without advancing the ratchet; a changed request raises `DeliveryIdConflict`. After acknowledgement, the payload is removed but the tombstone remains until explicitly forgotten, and a retry raises `DeliveryAlreadyAcknowledged`. `loadOutgoing` and `loadIncoming` recover pending deliveries by ID. The application remains responsible for network transport, server acceptance, durable handling of returned plaintext, and per-device fan-out acknowledgements.
 
 The initial prekey delivery path stores the inbox plaintext in the same transaction as the session, skipped keys, one-time prekey consumption, and trusted identity. `PersistentSessionStore` encrypts inbox/outbox payloads and tombstones at rest; delivery payloads are bounded by `ProtocolLimits.maxPacketBytes + 4 KiB` to allow packet framing overhead. The legacy `encrypt` and `decrypt` methods retain their original return behavior and are not coordinated with application-owned delivery state.
 

@@ -18,6 +18,7 @@ import org.mette.protocol.ProtocolEngine
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
 import org.mette.protocol.application.port.ProtocolDeliveryStatus
+import org.mette.protocol.application.port.UnitOfWork
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
@@ -60,7 +61,7 @@ class PersistentNode private constructor(
             }
             val state = PersistentState(blobs, protector, limits) { NOW }
             val engine = ProtocolEngine(
-                suite, identityStore, state.preKeys, state.sessions, state.skippedKeys, { NOW }, limits = limits,
+                suite, identityStore, state.preKeys, state.sessions, state.skippedKeys, { NOW }, state.unitOfWork, limits = limits,
             )
             return PersistentNode(address, identityStore, state, engine, suite)
         }
@@ -164,7 +165,6 @@ class PersistenceEngineTest {
 
     @Test
     fun persistentStoresOnDifferentBlobStoresAreRejectedBeforeFirstCommit() = runTest {
-        val alice = openAlice()
         val protector = AeadAtRestProtector(suite, bobMaster)
         val remoteIdentity = PersistentIdentityKeyStore.open(
             InMemoryBlobStore(),
@@ -173,6 +173,35 @@ class PersistenceEngineTest {
             22,
         ) { IdentityKeyPair.generate(suite) }
         val state = PersistentState(bobBlobs, protector) { PersistentNode.NOW }
+        assertInitialMessageRejectedWithoutPartialCommit(remoteIdentity, state, state.unitOfWork)
+    }
+
+    @Test
+    fun identityStoreWithAnotherProtectorIsRejectedBeforeFirstCommit() = runTest {
+        val remoteIdentity = PersistentIdentityKeyStore.open(
+            bobBlobs,
+            AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite)),
+            bobAddress,
+            22,
+        ) { IdentityKeyPair.generate(suite) }
+        val state = PersistentState(bobBlobs, AeadAtRestProtector(suite, bobMaster)) { PersistentNode.NOW }
+        assertInitialMessageRejectedWithoutPartialCommit(remoteIdentity, state, state.unitOfWork)
+    }
+
+    @Test
+    fun persistentStoresWithoutUnitOfWorkAreRejectedBeforeFirstCommit() = runTest {
+        val protector = AeadAtRestProtector(suite, bobMaster)
+        val identities = PersistentIdentityKeyStore.open(bobBlobs, protector, bobAddress, 22) { IdentityKeyPair.generate(suite) }
+        val state = PersistentState(bobBlobs, protector) { PersistentNode.NOW }
+        assertInitialMessageRejectedWithoutPartialCommit(identities, state, null)
+    }
+
+    private suspend fun assertInitialMessageRejectedWithoutPartialCommit(
+        remoteIdentity: PersistentIdentityKeyStore,
+        state: PersistentState,
+        unitOfWork: UnitOfWork?,
+    ) {
+        val alice = openAlice()
         val factory = PreKeyFactory(suite)
         val identity = remoteIdentity.getLocalIdentity()
         val signed = factory.generateSignedPreKey(identity, bobAddress, 22, 1, PersistentNode.NOW)
@@ -192,6 +221,7 @@ class PersistenceEngineTest {
             state.sessions,
             state.skippedKeys,
             { PersistentNode.NOW },
+            unitOfWork,
         )
 
         alice.engine.establishSession(bobAddress, bundle)
@@ -280,24 +310,24 @@ class PersistenceEngineTest {
         bob = openBob()
         assertContentEquals(body, bob.engine.decryptToInbox(aliceAddress, "in-1", packet, appContext))
         bob.engine.acknowledgeIncoming(aliceAddress, "in-1")
-        val received = assertNotNull(bob.state.sessions.loadIncoming(aliceAddress, "in-1"))
+        val received = assertNotNull(bob.state.unitOfWork.transaction { it.inbox.load(aliceAddress, "in-1") })
         assertEquals(ProtocolDeliveryStatus.ACKNOWLEDGED, received.status)
         assertNull(received.payload)
         assertFailsWith<ProtocolError.DeliveryAlreadyAcknowledged> {
             bob.engine.decryptToInbox(aliceAddress, "in-1", packet, appContext)
         }
         bob.engine.forgetAcknowledgedIncoming(aliceAddress, "in-1")
-        assertNull(bob.state.sessions.loadIncoming(aliceAddress, "in-1"))
+        assertNull(bob.state.unitOfWork.transaction { it.inbox.load(aliceAddress, "in-1") })
 
         alice.engine.acknowledgeOutgoing(bobAddress, "out-1")
-        val sent = assertNotNull(alice.state.sessions.loadOutgoing(bobAddress, "out-1"))
+        val sent = assertNotNull(alice.state.unitOfWork.transaction { it.outbox.load(bobAddress, "out-1") })
         assertEquals(ProtocolDeliveryStatus.ACKNOWLEDGED, sent.status)
         assertNull(sent.payload)
         assertFailsWith<ProtocolError.DeliveryAlreadyAcknowledged> {
             alice.engine.encryptForOutbox(bobAddress, "out-1", body, appContext)
         }
         alice.engine.forgetAcknowledgedOutgoing(bobAddress, "out-1")
-        assertNull(alice.state.sessions.loadOutgoing(bobAddress, "out-1"))
+        assertNull(alice.state.unitOfWork.transaction { it.outbox.load(bobAddress, "out-1") })
     }
 
     @Test
@@ -331,7 +361,7 @@ class PersistenceEngineTest {
             bob.engine.decryptToInbox(alice.address, "initial-in", packet)
         }
         assertFalse(bob.engine.hasSession(alice.address))
-        assertNull(bob.state.sessions.loadIncoming(alice.address, "initial-in"))
+        assertNull(bob.state.unitOfWork.transaction { it.inbox.load(alice.address, "initial-in") })
         val available = assertNotNull(bob.state.preKeys.loadOneTimePreKey(1))
         available.close()
         assertNull(bob.identityStore.getRemoteIdentity(aliceAddress.userId))
@@ -339,7 +369,7 @@ class PersistenceEngineTest {
         bobStorage.crashOnWrite = false
         assertEquals("initial payload", txt(bob.engine.decryptToInbox(alice.address, "initial-in", packet)))
         assertNull(bob.state.preKeys.loadOneTimePreKey(1))
-        val delivery = assertNotNull(bob.state.sessions.loadIncoming(alice.address, "initial-in"))
+        val delivery = assertNotNull(bob.state.unitOfWork.transaction { it.inbox.load(alice.address, "initial-in") })
         assertEquals(ProtocolDeliveryStatus.PENDING, delivery.status)
         assertEquals("initial payload", txt(assertNotNull(delivery.payload)))
     }

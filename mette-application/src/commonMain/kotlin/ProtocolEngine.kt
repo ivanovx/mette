@@ -9,7 +9,7 @@ import org.mette.protocol.application.MutexLockManager
 import org.mette.protocol.application.ReceiveMessage
 import org.mette.protocol.application.ResetSessions
 import org.mette.protocol.application.SendMessage
-import org.mette.protocol.application.SessionUnitOfWork
+import org.mette.protocol.application.SessionCommitter
 import org.mette.protocol.application.port.Clock
 import org.mette.protocol.application.port.IdentityRepository
 import org.mette.protocol.application.port.LockManager
@@ -18,6 +18,7 @@ import org.mette.protocol.application.port.SessionIndex
 import org.mette.protocol.application.port.SessionRepository
 import org.mette.protocol.application.port.SkippedKeyCache
 import org.mette.protocol.application.port.StoredProtocolDelivery
+import org.mette.protocol.application.port.UnitOfWork
 import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.trust.BundlePolicy
@@ -34,7 +35,9 @@ import org.mette.protocol.domain.trust.BundlePolicy
  *    сесията, пропуснатите ключове, консумирането на prekey и доверието заедно.
  *  - Операциите по един peer се сериализират от [LockManager].
  *
- * Трайните адаптери без обща транзакция отказват тези операции преди да променят състояние.
+ * Трайните стореве записват през [unitOfWork], който трябва да обхваща всички подадени репозиторита; без него
+ * engine-ът работи само със стореве в паметта. Иначе операциите, които пишат, се отказват с
+ * [ProtocolError.AtomicStorageRequired], преди да променят състояние. Outbox/inbox изискват [unitOfWork].
  */
 public class ProtocolEngine(
     suite: CryptoSuite,
@@ -43,18 +46,19 @@ public class ProtocolEngine(
     private val sessions: SessionRepository,
     skippedKeys: SkippedKeyCache,
     clock: Clock,
+    unitOfWork: UnitOfWork? = null,
     locks: LockManager = MutexLockManager(),
     limits: ProtocolLimits = ProtocolLimits.DEFAULT,
     bundlePolicy: BundlePolicy = BundlePolicy(),
 ) : SessionIndex {
     private val context = EngineContext(
-        suite, identities, preKeys, sessions, skippedKeys, clock, locks, limits, bundlePolicy,
+        suite, identities, preKeys, sessions, skippedKeys, clock, locks, limits, bundlePolicy, unitOfWork,
     )
     private val ledger = DeliveryLedger(context)
-    private val unitOfWork = SessionUnitOfWork(context)
+    private val committer = SessionCommitter(context)
     private val establish = EstablishSession(context)
     private val send = SendMessage(context, ledger)
-    private val receiveMessage = ReceiveMessage(context, ledger, unitOfWork, AcceptPreKeyMessage(context, unitOfWork))
+    private val receiveMessage = ReceiveMessage(context, ledger, committer, AcceptPreKeyMessage(context, committer))
     private val resets = ResetSessions(context)
 
     override suspend fun sessionRegistrationId(peer: PeerAddress): Int? = sessions.sessionRegistrationId(peer)

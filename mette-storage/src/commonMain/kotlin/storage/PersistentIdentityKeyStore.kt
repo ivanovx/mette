@@ -13,7 +13,7 @@ import org.mette.protocol.domain.trust.TrustDecision
  */
 public class PersistentIdentityKeyStore private constructor(
     private val blobs: BlobStore,
-    protector: AtRestProtector,
+    private val protector: AtRestProtector,
     private val localAddress: PeerAddress,
     private val identity: IdentityKeyPair,
     private val registrationId: Int,
@@ -63,9 +63,10 @@ public class PersistentIdentityKeyStore private constructor(
         return blobs.transaction { tx -> readRemoteIdentity(tx, userId) }
     }
 
-    internal fun belongsTo(store: BlobStore): Boolean = blobs === store
+    internal fun sharesStorage(store: BlobStore, protector: AtRestProtector): Boolean =
+        blobs === store && this.protector === protector
 
-    internal fun evaluateTrust(
+    private fun evaluateTrust(
         tx: BlobTransaction,
         userId: String,
         remoteIdentity: IdentityPublicKeys,
@@ -78,7 +79,7 @@ public class PersistentIdentityKeyStore private constructor(
         }
     }
 
-    internal fun recordIdentity(tx: BlobTransaction, userId: String, remoteIdentity: IdentityPublicKeys) {
+    private fun recordIdentity(tx: BlobTransaction, userId: String, remoteIdentity: IdentityPublicKeys) {
         require(userId != localAddress.userId) { "own account identity cannot be overwritten" }
         remote.put(tx, StoreKeys.user(userId), StateCodec.encodeRemoteIdentity(remoteIdentity))
     }

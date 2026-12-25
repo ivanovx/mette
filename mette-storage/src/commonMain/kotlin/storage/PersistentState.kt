@@ -5,8 +5,8 @@ import org.mette.protocol.application.port.Clock
 
 /**
  * Всичко постоянно на едно място. Използвай същия [BlobStore] и за
- * [PersistentIdentityKeyStore.open]; първоначалното приемане транзакционно записва сесия, skipped keys, prekey
- * консумиране и remote identity само когато всички persistent адаптери споделят този store.
+ * [PersistentIdentityKeyStore.open] (със същия [AtRestProtector]): [unitOfWork] обхваща идентичностите само тогава,
+ * а engine-ът отказва записи, ако някое от репозиторитата му е извън [unitOfWork].
  * [clock] е СТЕНЕН часовник (TTL трябва да оцелява при рестарт).
  */
 public class PersistentState(
@@ -17,11 +17,15 @@ public class PersistentState(
 ) {
     private val table = SkippedKeyTable(protector, limits.maxCachedSkippedKeys, limits.skippedKeyTtlMillis, clock)
 
-    public val sessions: PersistentSessionStore =
-        PersistentSessionStore(blobs, protector, table, deliveryPayloadLimit(limits.maxPacketBytes))
+    public val sessions: PersistentSessionStore = PersistentSessionStore(blobs, protector, table)
     public val skippedKeys: PersistentSkippedKeyCache = PersistentSkippedKeyCache(blobs, table)
     public val preKeys: PersistentPreKeyStore = PersistentPreKeyStore(blobs, protector)
     public val devices: PersistentDeviceDirectory = PersistentDeviceDirectory(blobs, protector)
+
+    /** Подай го на [org.mette.protocol.ProtocolEngine]: записите, които трябва да са атомарни, минават през него. */
+    public val unitOfWork: PersistentUnitOfWork = PersistentUnitOfWork(
+        blobs, protector, sessions, skippedKeys, table, preKeys, devices, deliveryPayloadLimit(limits.maxPacketBytes),
+    )
 
     private companion object {
         fun deliveryPayloadLimit(maxPacketBytes: Int): Int =

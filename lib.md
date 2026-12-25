@@ -89,7 +89,7 @@
 - **Проверки:** Тестове покриват еднакъв retry, различен payload/context,
   acknowledgement/tombstone, рестарт, initial-prekey доставка и rollback.
 - **Източници:** [ProtocolEngine](mette-application/src/commonMain/kotlin/ProtocolEngine.kt),
-  [TransactionalDeliverySessionStore](mette-application/src/commonMain/kotlin/application/port/TransactionalDeliverySessionStore.kt),
+  [UnitOfWork](mette-application/src/commonMain/kotlin/application/port/UnitOfWork.kt),
   [Client integration](docs/client-integration.md).
 
 ### Parser fuzzing и runtime validation

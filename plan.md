@@ -76,7 +76,7 @@ handshake, ratchet, commit, архив и доставка. Той се разп
 
 - [x] `ProtocolEngine` е фасада (737 -> около 150 реда). Логиката е в use case-ове в `org.mette.protocol.application`:
   `EstablishSession`, `SendMessage`, `ReceiveMessage`, `AcceptPreKeyMessage`, `ResetSessions`, `DeliveryLedger`.
-  Общите портове са в `EngineContext`, записът след дешифриране е в `SessionUnitOfWork`, а правилото за сменена
+  Общите портове са в `EngineContext`, записът след дешифриране е в `SessionCommitter`, а правилото за сменена
   идентичност е в `domain/trust/IdentityChangeRules`. Публичното API и тестовете не са променени; 538 теста минават
   (JVM, Node, браузър, `-Pmette.werror=true`).
 - [x] Поправени conformance вектори, счупени при преименуването (Ed25519 golden, граничните подписи, HKDF).
@@ -106,8 +106,12 @@ handshake, ratchet, commit, архив и доставка. Той се разп
   `AccountRepository`: акаунт има едва от Фаза 2), `LockManager` (`MutexLockManager`), `VolatilePreKeyRepository`.
   Адаптерите пазят имената си (`InMemorySessionStore`, `PersistentSessionStore`). Новият порт `Clock` замества
   `nowMillis: () -> Long` в `ProtocolEngine`, `PreKeyManager` и `PersistentState`.
-- [ ] `UnitOfWork`/`Outbox`/`Inbox` като отделни портове вместо йерархията `Transactional*SessionStore`. Чака
-  решение: засяга атомарността при срив.
+- [x] Портът `UnitOfWork` замества йерархията `Transactional*SessionStore`. Една транзакция (синхронен блок върху
+  `ProtocolTransaction`) записва сесия, пропуснати ключове, приет handshake, доверие и outbox/inbox (`DeliveryRecords`).
+  Правилата (кое се записва заедно, повторение със същото ID, потвърждаване) са в приложението; адаптерът
+  `PersistentUnitOfWork` само чете и пише. Engine-ът пита `manages` за всяко свое репозитори и отказва с
+  `AtomicStorageRequired`, ако някое е извън транзакцията (вкл. идентичност с друг `AtRestProtector`).
+  `TrustDecision.of` е домейн правилото за доверие.
 - `Transport` от схемата не важи: библиотеката не прави мрежа; транспортът е на приложението.
 
 ### Фаза 2. Акаунт и устройства

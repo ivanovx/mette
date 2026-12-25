@@ -100,7 +100,8 @@ classDiagram
     class PersistentPreKeyStore
     class PersistentDeviceDirectory
     class PersistentIdentityKeyStore
-    class TransactionalSessionStore
+    class PersistentUnitOfWork
+    class UnitOfWork
     class AtRestProtector
     class AeadAtRestProtector
     class StateCodec
@@ -116,9 +117,11 @@ classDiagram
     PersistentState *-- PersistentSkippedKeyCache
     PersistentState *-- PersistentPreKeyStore
     PersistentState *-- PersistentDeviceDirectory
+    PersistentState *-- PersistentUnitOfWork
+    UnitOfWork <|.. PersistentUnitOfWork
+    PersistentUnitOfWork --> BlobStore : one transaction per unit
     IdentityRepository <|.. PersistentIdentityKeyStore
-    TransactionalSessionStore <|.. PersistentSessionStore
-    SessionRepository <|.. TransactionalSessionStore
+    SessionRepository <|.. PersistentSessionStore
     PersistentSessionStore --> StateCodec : serializes
     PersistentSessionStore --> AtRestProtector : seals records
     PersistentPreKeyStore --> AtRestProtector : seals records
@@ -149,7 +152,7 @@ The context is authenticated as AAD, preventing a valid encrypted value from bei
 
 `CachingBlobStore` loads the backend into an in-memory cache. Each transaction executes synchronously against an overlay while holding a mutex. It commits the overlay's changes to the backend once, then applies them to memory only after the backend commit succeeds; failures leave the cache unchanged.
 
-`PersistentSessionStore` commits ordinary session and skipped-key changes in one `BlobStore` transaction. Its initial-handshake path also commits the session, skipped keys, one-time prekey consumption (or the replay record), and remote identity together, but only when `PersistentPreKeyStore` and `PersistentIdentityKeyStore` use the exact same `BlobStore` instance. Custom persistent adapters must implement `TransactionalInboundSessionStore`; `ProtocolEngine` rejects unsupported combinations with `ProtocolError.AtomicStorageRequired` and never uses an ordered partial-write fallback. The built-in in-memory combination is permitted only as volatile test/development storage; it is not crash-durable.
+`PersistentUnitOfWork` implements the `UnitOfWork` port: each `transaction` is one `BlobStore` transaction, and its synchronous block can save sessions, apply skipped-key changes, accept a handshake (consume one-time prekeys or record the replay key), read and record remote identities, and read or write outbox and inbox records. The rules about what is written together live in the application use cases; the adapter only reads and writes. It covers the stores of the same `PersistentState` and a `PersistentIdentityKeyStore` opened with the same `BlobStore` and `AtRestProtector` instances. `ProtocolEngine` asks `manages` for each of its repositories and rejects writes with `ProtocolError.AtomicStorageRequired` if any is outside the unit of work; it never uses an ordered partial-write fallback. Custom persistent adapters implement `UnitOfWork`. The built-in in-memory combination without a unit of work is permitted only as volatile test/development storage; it is not crash-durable.
 
 `encryptForOutbox` atomically commits the advanced session and encrypted payload; `decryptToInbox` atomically commits the receive state and plaintext, including on the initial prekey message. Both use a peer-scoped application message ID and a SHA-512 digest binding the payload and application context. Repeating an ID with the same request returns the pending stored payload without another ratchet advance; a different request conflicts. Acknowledgement clears the payload while retaining the digest tombstone until the application explicitly forgets it. Inbox/outbox payloads and digests are encrypted at rest and bounded by `ProtocolLimits.maxPacketBytes + 4 KiB` to allow for packet framing. The ordinary `encrypt`/`decrypt` methods do not provide this app-delivery transaction.
 

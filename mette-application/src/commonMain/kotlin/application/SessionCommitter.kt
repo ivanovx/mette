@@ -1,9 +1,6 @@
 package org.mette.protocol.application
 
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.port.TransactionalSessionStore
-import org.mette.protocol.application.port.VolatileProtocolState
 import org.mette.protocol.domain.session.SessionOutcome
 import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SessionState
@@ -14,7 +11,7 @@ import org.mette.protocol.domain.session.SkippedKeyRef
  * Записва резултата от успешно дешифриране: новото ratchet състояние и промените в пропуснатите ключове заедно.
  * Трайни адаптери без обща транзакция се отказват, преди да променят нещо.
  */
-internal class SessionUnitOfWork(private val context: EngineContext) {
+internal class SessionCommitter(private val context: EngineContext) {
     /**
      * [index] е позицията на успешната сесия в `[current] + previous`. Архивирана сесия, която е дешифрирала,
      * става текуща.
@@ -34,41 +31,36 @@ internal class SessionUnitOfWork(private val context: EngineContext) {
             if (delivery == null) {
                 apply(peer, next, puts, removes)
             } else {
-                context.deliveryStore().commitIncoming(
-                    peer = peer,
-                    record = next,
-                    skippedKeys = puts,
-                    removedSkippedKeys = removes,
-                    messageId = delivery.messageId,
-                    requestDigest = delivery.requestDigest,
-                    plaintext = outcome.plaintext,
-                )
+                context.transactions().transaction { tx ->
+                    if (tx.inbox.isRepeated(peer, delivery)) return@transaction
+                    tx.applySkippedKeys(puts, removes)
+                    if (next != null) tx.saveSession(peer, next)
+                    tx.inbox.storePending(peer, delivery, outcome.plaintext)
+                }
             }
         } finally {
             next?.close()
         }
     }
 
-    /** Записва сесията и skipped-key промените атомарно за persistent/custom адаптери. */
+    /** Записва сесията и промените в пропуснатите ключове в една транзакция (или поотделно, ако всичко е в паметта). */
     suspend fun apply(
         peer: PeerAddress,
         record: SessionRecord?,
         puts: List<SkippedKeyPut>,
         removes: List<SkippedKeyRef>,
     ) {
-        val sessions = context.sessions
-        val skippedKeys = context.skippedKeys
-        val transactional = sessions as? TransactionalSessionStore
-        if (transactional != null) {
-            transactional.commit(peer, record, puts, removes)
+        if (!context.volatileSessions) {
+            context.transactions().transaction { tx ->
+                tx.applySkippedKeys(puts, removes)
+                if (record != null) tx.saveSession(peer, record)
+            }
             return
         }
-        if (sessions !is VolatileProtocolState || skippedKeys !is VolatileProtocolState) {
-            throw ProtocolError.AtomicStorageRequired()
-        }
+        val skippedKeys = context.skippedKeys
         for (p in puts) skippedKeys.putBounded(p.scopeId, p.keyId, p.counter, p.messageKey)
         for (r in removes) skippedKeys.remove(r.scopeId, r.keyId, r.counter)
-        if (record != null) sessions.saveAtomic(peer, record)
+        if (record != null) context.sessions.saveAtomic(peer, record)
     }
 
     private fun nextRecord(record: SessionRecord, index: Int, newState: SessionState?): SessionRecord? {

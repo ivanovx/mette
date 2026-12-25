@@ -6,9 +6,7 @@ import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ReceivedMessage
-import org.mette.protocol.application.port.TransactionalInboundSessionStore
 import org.mette.protocol.application.port.VolatilePreKeyRepository
-import org.mette.protocol.application.port.VolatileProtocolState
 import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.handshake.HandshakeKeys
 import org.mette.protocol.domain.session.SessionRecord
@@ -24,7 +22,7 @@ import org.mette.protocol.wire.PreKeyMessage
  * консумирането на prekey-ите и доверието се записват в една транзакция и само след успешен AEAD. Извиква се под
  * ключалката на peer-а.
  */
-internal class AcceptPreKeyMessage(private val context: EngineContext, private val unitOfWork: SessionUnitOfWork) {
+internal class AcceptPreKeyMessage(private val context: EngineContext, private val committer: SessionCommitter) {
     suspend operator fun invoke(
         local: PeerAddress,
         from: PeerAddress,
@@ -49,12 +47,7 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
         val suite = context.suite
         val identities = context.identities
         val preKeys = context.preKeys
-        val transactional = context.sessions as? TransactionalInboundSessionStore
-        val volatileInMemory = context.sessions is VolatileProtocolState &&
-            context.skippedKeys is VolatileProtocolState &&
-            preKeys is VolatilePreKeyRepository &&
-            identities is VolatileProtocolState
-        if (transactional == null && !volatileInMemory) throw ProtocolError.AtomicStorageRequired()
+        val transactions = if (context.volatile) null else context.transactions()
 
         // 1) подпис на инициатора, вързан към НАШЕТО устройство
         val payload = PreKeyMessage.signedPayload(
@@ -97,27 +90,30 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
             )
             var committedTrust = trust
             try {
-                if (transactional != null) {
-                    committedTrust = transactional.commitInbound(
-                        peer = from,
-                        record = record,
-                        skippedKeys = puts,
-                        preKeys = preKeys,
-                        handshake = handshake,
-                        identities = identities,
-                        remoteUserId = from.userId,
-                        remoteIdentity = remoteKeys,
-                        allowChangedIdentity = allowChangedIdentity,
-                        deliveryMessageId = delivery?.messageId,
-                        deliveryRequestDigest = delivery?.requestDigest,
-                        deliveryPlaintext = delivery?.let { outcome.plaintext },
-                    )
+                if (transactions != null) {
+                    val ownAccount = from.userId == local.userId
+                    // собствената идентичност не е в таблицата на отдалечените; тя не се сменя
+                    val ownKeys = if (ownAccount) identities.getLocalIdentity().publicKeys else null
+                    committedTrust = transactions.transaction { tx ->
+                        // доверието се проверява наново в транзакцията: друг handshake може да го е променил
+                        val current = TrustDecision.of(ownKeys ?: tx.remoteIdentity(from.userId), remoteKeys)
+                        if (delivery != null && tx.inbox.isRepeated(from, delivery)) return@transaction current
+                        if (current == TrustDecision.UNTRUSTED_CHANGED_KEY && !allowChangedIdentity) {
+                            throw ProtocolError.UntrustedIdentity()
+                        }
+                        tx.acceptHandshake(handshake)
+                        tx.applySkippedKeys(puts, emptyList())
+                        tx.saveSession(from, record)
+                        if (!ownAccount && current != TrustDecision.TRUSTED) tx.recordRemoteIdentity(from.userId, remoteKeys)
+                        if (delivery != null) tx.inbox.storePending(from, delivery, outcome.plaintext)
+                        current
+                    }
                 } else {
                     (preKeys as VolatilePreKeyRepository).acceptHandshake(handshake)
                     if (trust != TrustDecision.TRUSTED && from.userId != local.userId) {
                         committedTrust = identities.recordIdentityIfAccepted(from.userId, remoteKeys, allowChangedIdentity)
                     }
-                    unitOfWork.apply(from, record, puts, emptyList())
+                    committer.apply(from, record, puts, emptyList())
                 }
             } finally {
                 record.close()

@@ -43,7 +43,7 @@ class RandomizedConversationTest {
             val blobs = CachingBlobStore.open(backend)
             ids = PersistentIdentityKeyStore.open(blobs, protector, address, 7) { IdentityKeyPair.generate(suite) }
             state = PersistentState(blobs, protector, limits) { now }
-            engine = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, limits = limits)
+            engine = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork, limits = limits)
         }
 
         suspend fun publish(postQuantum: Boolean, oneTime: Boolean): PreKeyBundle {

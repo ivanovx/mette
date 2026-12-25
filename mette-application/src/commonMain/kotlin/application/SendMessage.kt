@@ -2,7 +2,6 @@ package org.mette.protocol.application
 
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.port.TransactionalDeliverySessionStore
 import org.mette.protocol.domain.session.PairwiseContext
 import org.mette.protocol.domain.session.SessionState
 import org.mette.protocol.domain.session.WirePacket
@@ -32,15 +31,14 @@ internal class SendMessage(private val context: EngineContext, private val ledge
         appContext: ByteArray,
     ): ByteArray {
         ProtocolDeliveryIds.validate(messageId)
-        val deliveryStore = context.sessions as? TransactionalDeliverySessionStore
-            ?: throw ProtocolError.AtomicStorageRequired()
+        val transactions = context.transactions()
         val digest = ledger.requestDigest(plaintext, appContext)
         try {
             val local = context.identities.getLocalAddress()
             return context.withPeerLock(peer) {
-                deliveryStore.loadOutgoing(peer, messageId)?.let { existing ->
-                    return@withPeerLock ledger.storedPayload(existing, digest)
-                }
+                transactions.transaction { tx ->
+                    tx.outbox.load(peer, messageId)?.let { storedDeliveryPayload(it, digest) }
+                }?.let { return@withPeerLock it }
                 encryptLocked(local, peer, plaintext, appContext, DeliveryRequest(messageId, digest))
             }
         } finally {
@@ -65,7 +63,13 @@ internal class SendMessage(private val context: EngineContext, private val ledge
                 context.sessions.saveAtomic(peer, record)
                 return bytes
             }
-            return context.deliveryStore().commitOutgoing(peer, record, delivery.messageId, delivery.requestDigest, bytes)
+            return context.transactions().transaction { tx ->
+                // повторение, което е изпреварило тази заявка, вече е записало каноничния шифротекст
+                tx.outbox.load(peer, delivery.messageId)?.let { return@transaction storedDeliveryPayload(it, delivery.requestDigest) }
+                tx.saveSession(peer, record)
+                tx.outbox.storePending(peer, delivery, bytes)
+                bytes
+            }
         } finally {
             record.close()
         }

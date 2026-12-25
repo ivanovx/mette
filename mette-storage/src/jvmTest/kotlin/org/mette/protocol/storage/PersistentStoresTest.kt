@@ -85,7 +85,7 @@ class PersistentStoresTest {
     fun evictionAlsoAppliesInsideABatchCommit() = runTest {
         val s = state(ProtocolLimits(maxCachedSkippedKeys = 2))
         val puts = (1L..3L).map { SkippedKeyPut("s", keyId, it, mk(it.toInt())) }
-        s.sessions.commit(PeerAddress("bob", 2), null, puts, emptyList())
+        s.unitOfWork.transaction { tx -> tx.applySkippedKeys(puts, emptyList()) }
         assertNull(s.skippedKeys.get("s", keyId, 1))
         assertNotNull(s.skippedKeys.get("s", keyId, 2))
         assertNotNull(s.skippedKeys.get("s", keyId, 3))

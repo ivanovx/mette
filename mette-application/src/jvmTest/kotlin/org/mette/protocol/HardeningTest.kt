@@ -147,7 +147,7 @@ class HardeningTest {
         val protector = AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite))
         val ids = PersistentIdentityKeyStore.open(blobs, protector, alice, 7) { IdentityKeyPair.generate(suite) }
         val state = PersistentState(blobs, protector) { now }
-        val engine = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now })
+        val engine = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork)
         val b = Peer(bob, BundlePolicy())
         val signed = factory.generateSignedPreKey(b.identity, bob, 7, 1, now, postQuantum = true)
         b.preKeys.storeSignedPreKey(signed)
@@ -230,7 +230,7 @@ class HardeningTest {
         val protector = AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite))
         val ids = PersistentIdentityKeyStore.open(blobs, protector, bob, 7) { IdentityKeyPair.generate(suite) }
         val state = PersistentState(blobs, protector, limits) { now }
-        val persistent = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, limits = limits)
+        val persistent = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork, limits = limits)
         val memoryKeys = InMemoryPreKeyStore()
         val memoryIdentity = IdentityKeyPair.generate(suite)
         val inMemory = ProtocolEngine(

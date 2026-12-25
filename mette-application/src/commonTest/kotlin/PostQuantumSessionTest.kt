@@ -65,7 +65,7 @@ class PostQuantumSessionTest {
         val limits = ProtocolLimits(postQuantumRatchetInterval = interval)
         val state = PersistentState(blobs, protector, limits) { now }
         val ids = PersistentIdentityKeyStore.open(blobs, protector, address, REGISTRATION) { IdentityKeyPair.generate(suite) }
-        return Node(suite, address, state, ids, ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, limits = limits))
+        return Node(suite, address, state, ids, ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork, limits = limits))
     }
 
     private fun ratchetPacket(bytes: ByteArray): WirePacket =

@@ -4,7 +4,7 @@ import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ReceivedMessage
-import org.mette.protocol.application.port.TransactionalDeliverySessionStore
+import org.mette.protocol.application.port.UnitOfWork
 import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.wire.InboundPacket
@@ -18,7 +18,7 @@ import org.mette.protocol.wire.decode
 internal class ReceiveMessage(
     private val context: EngineContext,
     private val ledger: DeliveryLedger,
-    private val unitOfWork: SessionUnitOfWork,
+    private val committer: SessionCommitter,
     private val acceptPreKey: AcceptPreKeyMessage,
 ) {
     suspend fun decrypt(from: PeerAddress, packet: ByteArray, appContext: ByteArray): ByteArray =
@@ -40,14 +40,13 @@ internal class ReceiveMessage(
         appContext: ByteArray,
     ): ByteArray {
         ProtocolDeliveryIds.validate(messageId)
-        val deliveryStore = context.sessions as? TransactionalDeliverySessionStore
-            ?: throw ProtocolError.AtomicStorageRequired()
+        val transactions = context.transactions()
         val digest = ledger.requestDigest(packet, appContext)
         try {
             val delivery = DeliveryRequest(messageId, digest)
             return when (val inbound = InboundPacket.decode(packet, context.limits)) {
-                is InboundPacket.Message -> decryptMessage(from, inbound.packet, appContext, delivery, deliveryStore)
-                is InboundPacket.PreKey -> decryptPreKey(from, inbound.message, appContext, delivery, deliveryStore).plaintext
+                is InboundPacket.Message -> decryptMessage(from, inbound.packet, appContext, delivery, transactions)
+                is InboundPacket.PreKey -> decryptPreKey(from, inbound.message, appContext, delivery, transactions).plaintext
             }
         } finally {
             digest.fill(0)
@@ -59,14 +58,13 @@ internal class ReceiveMessage(
         packet: WirePacket,
         appContext: ByteArray,
         delivery: DeliveryRequest? = null,
-        deliveryStore: TransactionalDeliverySessionStore? = null,
+        transactions: UnitOfWork? = null,
     ): ByteArray {
         if (packet.suiteId != context.suite.suiteId) throw ProtocolError.MalformedPacket()
         val local = context.identities.getLocalAddress()
         return context.withPeerLock(from) {
             if (delivery != null) {
-                val existing = checkNotNull(deliveryStore).loadIncoming(from, delivery.messageId)
-                if (existing != null) return@withPeerLock ledger.storedPayload(existing, delivery.requestDigest)
+                storedIncoming(checkNotNull(transactions), from, delivery)?.let { return@withPeerLock it }
             }
             val record = context.sessions.load(from) ?: throw ProtocolError.SessionNotFound()
             try {
@@ -82,7 +80,7 @@ internal class ReceiveMessage(
         message: PreKeyMessage,
         appContext: ByteArray,
         delivery: DeliveryRequest? = null,
-        deliveryStore: TransactionalDeliverySessionStore? = null,
+        transactions: UnitOfWork? = null,
         reportsTrust: Boolean = false,
     ): ReceivedMessage {
         if (message.suiteId != context.suite.suiteId) throw ProtocolError.MalformedPacket()
@@ -93,9 +91,8 @@ internal class ReceiveMessage(
         val local = context.identities.getLocalAddress()
         return context.withPeerLock(from) {
             if (delivery != null) {
-                val existingDelivery = checkNotNull(deliveryStore).loadIncoming(from, delivery.messageId)
-                if (existingDelivery != null) {
-                    return@withPeerLock ReceivedMessage(ledger.storedPayload(existingDelivery, delivery.requestDigest), null)
+                storedIncoming(checkNotNull(transactions), from, delivery)?.let {
+                    return@withPeerLock ReceivedMessage(it, null)
                 }
             }
             val existing = context.sessions.load(from)
@@ -111,6 +108,12 @@ internal class ReceiveMessage(
             }
         }
     }
+
+    /** Plaintext на вече приета доставка със същото ID, без да се мести ratchet-ът; `null`, ако няма такава. */
+    private suspend fun storedIncoming(transactions: UnitOfWork, from: PeerAddress, delivery: DeliveryRequest): ByteArray? =
+        transactions.transaction { tx ->
+            tx.inbox.load(from, delivery.messageId)?.let { storedDeliveryPayload(it, delivery.requestDigest) }
+        }
 
     /** Пробва текущата сесия, после архивираните; първата успешна се записва и става текуща. */
     private suspend fun decryptAndCommit(
@@ -131,7 +134,7 @@ internal class ReceiveMessage(
                 continue
             }
             try {
-                unitOfWork.commit(from, record, index, candidate.sessionId, outcome, delivery)
+                committer.commit(from, record, index, candidate.sessionId, outcome, delivery)
                 return outcome.plaintext
             } finally {
                 outcome.close()
