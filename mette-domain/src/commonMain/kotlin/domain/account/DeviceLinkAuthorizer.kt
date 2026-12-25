@@ -17,8 +17,9 @@ public class DeviceLinkAuthorizer(
     }
 
     /**
-     * Шифрова ключа на акаунта [account] за устройството, изпратило [request], и му определя адрес
-     * (`primary.userId`, [assignedDeviceId]). Идентификаторът на устройството обикновено идва от сървъра.
+     * Определя на устройството, изпратило [request], адрес (`primary.userId`, [assignedDeviceId]) и удостоверява
+     * ключовете му от заявката с ключа на акаунта [account]. Пликът съдържа само адреса и сертификата: ключът на акаунта
+     * не напуска това устройство. Идентификаторът на устройството обикновено идва от сървъра.
      */
     public fun authorize(
         request: LinkingRequest,
@@ -35,6 +36,11 @@ public class DeviceLinkAuthorizer(
 
         val senderEphemeral = suite.keyAgreement.generateKeyPair()
         try {
+            try {
+                suite.keyAgreement.agree(senderEphemeral.privateKey, request.deviceKeys.dhKey).wipe() // нискоредов ключ?
+            } catch (e: CryptoException.InvalidPublicKey) {
+                throw ProtocolError.ProvisioningFailed(e)
+            }
             val shared = try {
                 suite.keyAgreement.agree(senderEphemeral.privateKey, request.ephemeralKey)
             } catch (e: CryptoException.InvalidPublicKey) {
@@ -45,7 +51,8 @@ public class DeviceLinkAuthorizer(
             } finally {
                 shared.wipe()
             }
-            val plaintext = encodePayload(PeerAddress(primary.userId, assignedDeviceId), account)
+            val device = PeerAddress(primary.userId, assignedDeviceId)
+            val plaintext = encodePayload(device, DeviceCertificate.issue(suite, account, device, request.deviceKeys))
             try {
                 val aad = provisioningAad(
                     ProtocolVersion.V1, suite.suiteId, request.linkId, request.ephemeralKey, senderEphemeral.publicKey,
@@ -63,7 +70,8 @@ public class DeviceLinkAuthorizer(
 
     /**
      * Кодът, който основното устройство показва след [authorize]; потребителят го сверява с [PendingLink.verificationCode]
-     * на новото. Доказва, че новото устройство е приело точно този плик и този ключ на акаунта. Не пази, ако потребителят е
+     * на новото. Доказва, че новото устройство е приело точно този плик и този ключ на акаунта, а основното е удостоверило
+     * точно ключовете от тази заявка. Не пази, ако потребителят е
      * подмамен да сканира ЧУЖДА заявка — затова приложението трябва ясно да пита „свързваш ли ново устройство?“.
      */
     public fun verificationCode(

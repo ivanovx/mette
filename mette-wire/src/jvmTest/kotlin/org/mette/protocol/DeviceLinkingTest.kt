@@ -4,9 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.mette.crypto.DomainContext
-import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.jvm.AeadKind
 import org.mette.crypto.jvm.JvmCryptoSuite
@@ -15,10 +14,10 @@ import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceLinkAuthorizer
 import org.mette.protocol.domain.account.DeviceLinkInitiator
 import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.LinkingSession
 import org.mette.protocol.domain.account.ProvisioningEnvelope
-import org.mette.protocol.domain.account.verifyConsistency
 import org.mette.protocol.domain.trust.requireValidCertificate
 import org.mette.protocol.wire.decode
 import org.mette.protocol.wire.encode
@@ -37,21 +36,14 @@ class DeviceLinkingTest {
     }
 
     @Test
-    fun newDeviceReceivesTheAccountKeyAndCreatesItsOwnDeviceKey() {
+    fun newDeviceGetsItsOwnKeyCertifiedWithoutReceivingTheAccountKey() {
         initiator.start(now).use { session ->
             val linked = session.accept(envelopeFor(session)).confirm()
             assertEquals(PeerAddress("alice", 2), linked.address)
-            assertEquals(account.publicKey, linked.account.publicKey)
-
-            // прехвърленият частен ключ на акаунта наистина работи с публичния
-            val msg = "hello".encodeToByteArray()
-            val domain = DomainContext(1, "test/check")
-            val sig = suite.signer.sign(linked.account.signing.privateKey, msg, domain)
-            assertTrue(suite.verifier.verify(account.publicKey.key, msg, sig, domain))
-
-            // новото устройство има собствен ключ, удостоверен от акаунта за неговия адрес
-            linked.createDeviceIdentity(suite).use { device ->
+            linked.identity.use { device ->
+                assertNull(device.account) // ключът на акаунта остава на основното устройство
                 assertEquals(account.publicKey, device.accountKey)
+                assertEquals(session.request.deviceKeys, device.keys.publicKeys) // ключовете са създадени на новото устройство
                 suite.requireValidCertificate(device.certificate, linked.address, device.keys.publicKeys)
                 assertFailsWith<ProtocolError.InvalidSignature> {
                     suite.requireValidCertificate(device.certificate, primary, device.keys.publicKeys)
@@ -70,7 +62,7 @@ class DeviceLinkingTest {
             val shown = authorizer.verificationCode(session.request, envelope, account.publicKey)
             assertTrue(Regex("[0-9]{5}( [0-9]{5}){5}").matches(shown))
 
-            // нападател, видял QR кода, праща свой плик със свой акаунт: той е валиден, но кодът издава подмяната
+            // нападател, видял QR кода, удостоверява ключовете със свой акаунт: пликът е валиден, но кодът издава подмяната
             val attacker = AccountKeyPair.generate(suite)
             val forged = authorizer.authorize(session.request, attacker, primary, 2, now + 1_000)
             val pending = session.accept(forged)
@@ -82,8 +74,29 @@ class DeviceLinkingTest {
             val envelope = envelopeFor(session)
             val pending = session.accept(envelope)
             assertEquals(authorizer.verificationCode(session.request, envelope, account.publicKey), pending.verificationCode)
-            assertEquals(account.publicKey, pending.confirm().account.publicKey)
+            assertEquals(account.publicKey, pending.confirm().identity.accountKey)
             assertFailsWith<IllegalStateException> { pending.confirm() }
+        }
+    }
+
+    @Test
+    fun substitutedDeviceKeysAreNotAccepted() {
+        initiator.start(now).use { session ->
+            // някой подменя ключовете на устройството в заявката: основното удостоверява чужди ключове
+            val original = session.request
+            val foreignKeys = IdentityKeyPair.generate(suite).publicKeys
+            val substituted = LinkingRequest(
+                original.version, original.suiteId, original.ephemeralKey, foreignKeys, original.linkId, original.createdAtMillis,
+            )
+            val envelope = authorizer.authorize(substituted, account, primary, 2, now + 1_000)
+            assertFailsWith<ProtocolError.ProvisioningFailed> { session.accept(envelope) }
+            // и кодовете за сверяване се различават
+            assertNotEquals(
+                authorizer.verificationCode(substituted, envelope, account.publicKey),
+                authorizer.verificationCode(original, envelope, account.publicKey),
+            )
+            // верният плик още се приема
+            assertEquals(account.publicKey, session.accept(envelopeFor(session)).confirm().identity.accountKey)
         }
     }
 
@@ -110,7 +123,7 @@ class DeviceLinkingTest {
                 session.accept(ProvisioningEnvelope(1, good.suiteId, otherSender, good.ciphertext))
             }
             // верният плик още се приема
-            assertEquals(account.publicKey, session.accept(good).confirm().account.publicKey)
+            assertEquals(account.publicKey, session.accept(good).confirm().identity.accountKey)
         }
     }
 
@@ -145,15 +158,20 @@ class DeviceLinkingTest {
     @Test
     fun foreignSuiteAndLowOrderKeysAreRefused() {
         val linkId = ByteArray(16) { 1 }
+        val ephemeral = suite.keyAgreement.generateKeyPair().publicKey
+        val deviceKeys = IdentityKeyPair.generate(suite).publicKeys
+        val lowOrder = PublicKeyBytes(ByteArray(32))
+        fun authorize(request: LinkingRequest) = authorizer.authorize(request, account, primary, 2, now)
+
+        authorize(LinkingRequest(1, suite.suiteId, ephemeral, deviceKeys, linkId, now)) // валидната заявка минава
         assertFailsWith<ProtocolError.ProvisioningFailed> {
-            authorizer.authorize(
-                LinkingRequest(1, 2, suite.keyAgreement.generateKeyPair().publicKey, linkId, now), account, primary, 2, now,
-            )
+            authorize(LinkingRequest(1, 2, ephemeral, deviceKeys, linkId, now))
         }
         assertFailsWith<ProtocolError.ProvisioningFailed> {
-            authorizer.authorize(
-                LinkingRequest(1, suite.suiteId, PublicKeyBytes(ByteArray(32)), linkId, now), account, primary, 2, now,
-            )
+            authorize(LinkingRequest(1, suite.suiteId, lowOrder, deviceKeys, linkId, now))
+        }
+        assertFailsWith<ProtocolError.ProvisioningFailed> {
+            authorize(LinkingRequest(1, suite.suiteId, ephemeral, IdentityPublicKeys(deviceKeys.signingKey, lowOrder), linkId, now))
         }
     }
 
@@ -163,24 +181,5 @@ class DeviceLinkingTest {
             assertFailsWith<IllegalArgumentException> { authorizer.authorize(session.request, account, primary, 1, now) }
             assertFailsWith<IllegalArgumentException> { authorizer.authorize(session.request, account, primary, -1, now) }
         }
-    }
-
-    @Test
-    fun inconsistentAccountKeyIsDetected() {
-        account.verifyConsistency(suite) // валидната двойка минава
-        val other = AccountKeyPair.generate(suite)
-        val mismatched = AccountKeyPair(KeyPairBytes(account.signing.privateKey, other.signing.publicKey))
-        assertFailsWith<ProtocolError.ProvisioningFailed> { mismatched.verifyConsistency(suite) }
-    }
-
-    @Test
-    fun inconsistentIdentityIsDetected() {
-        val identity = IdentityKeyPair.generate(suite)
-        val other = IdentityKeyPair.generate(suite)
-        identity.verifyConsistency(suite) // валидната двойка минава
-        val badSigning = IdentityKeyPair(KeyPairBytes(identity.signing.privateKey, other.signing.publicKey), identity.dh)
-        val badDh = IdentityKeyPair(identity.signing, KeyPairBytes(identity.dh.privateKey, other.dh.publicKey))
-        assertFailsWith<ProtocolError.ProvisioningFailed> { badSigning.verifyConsistency(suite) }
-        assertFailsWith<ProtocolError.ProvisioningFailed> { badDh.verifyConsistency(suite) }
     }
 }

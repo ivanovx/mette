@@ -19,5 +19,4 @@ public object DomainPurposes {
     public const val PREKEY_MESSAGE: String = "x3dh/prekey-message"
     public const val STORAGE: String = "storage/at-rest"
     public const val PROVISIONING: String = "provision/envelope"
-    public const val IDENTITY_CHECK: String = "identity/consistency-check"
 }

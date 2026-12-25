@@ -10,6 +10,7 @@ import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.domain.account.AccountPublicKey
 import org.mette.protocol.domain.account.DeviceCertificate
+import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.PreKeyBundle
@@ -116,7 +117,7 @@ class CoverageGuidedDecoderFuzzTest {
                 v2Bundle.encode(),
                 v1Message.encode(),
                 v2Message.encode(),
-                LinkingRequest(1, 1, key(18), ByteArray(16) { 19 }, 1_700_000_000_000L).encode(),
+                LinkingRequest(1, 1, key(18), IdentityPublicKeys(key(22), key(23)), ByteArray(16) { 19 }, 1_700_000_000_000L).encode(),
                 ProvisioningEnvelope(1, 1, key(20), ByteArray(32) { 21 }).encode(),
             )).stream().map { Arguments.of(it) }
         }

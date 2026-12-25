@@ -5,6 +5,7 @@ import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.codec.BinaryReader
+import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 
@@ -17,10 +18,11 @@ public fun LinkingRequest.Companion.decode(bytes: ByteArray): LinkingRequest {
     val suiteId = r.u8()
     if (suiteId == 0) throw ProtocolError.MalformedPacket()
     val key = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
+    val deviceKeys = IdentityPublicKeys(PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE)), PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE)))
     val linkId = r.bytes(LinkingRequest.LINK_ID_SIZE)
     val createdAt = r.u64()
     r.requireFullyConsumed()
-    return LinkingRequest(version, suiteId, key, linkId, createdAt)
+    return LinkingRequest(version, suiteId, key, deviceKeys, linkId, createdAt)
 }
 
 public fun ProvisioningEnvelope.Companion.decode(bytes: ByteArray): ProvisioningEnvelope {

@@ -15,7 +15,7 @@ public class PendingLink internal constructor(
         checkNotNull(provisioned) { "link already confirmed or rejected" }.also { provisioned = null }
 
     override fun close() {
-        provisioned?.close()
+        provisioned?.identity?.close()
         provisioned = null
     }
 }

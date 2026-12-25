@@ -127,7 +127,7 @@ The project also provides `SafetyNumberGenerator`; prefer `generateForIdentities
 
 ## Link a new device
 
-The new device creates a `LinkingSession` and transfers its encoded request by an in-person QR scan. The primary device validates and authorizes the request, the new device decrypts the returned envelope, and the user compares a code on both screens.
+The new device creates a `LinkingSession`, which generates the device's own identity keys, and transfers its encoded request (with the device's public keys) by an in-person QR scan. The primary device validates the request and certifies those keys with the account key, the new device decrypts the returned envelope, and the user compares a code on both screens.
 
 ```kotlin
 // New device
@@ -150,22 +150,19 @@ showCode(authorizer.verificationCode(request, envelope, identities.getLocalIdent
 // New device, after receiving the relayed envelope
 val pending = linking.accept(ProvisioningEnvelope.decode(envelopeBytes))
 if (userConfirmsSameCode(pending.verificationCode)) {
-    pending.confirm().use { provisioned ->
-        // first open of the store on the new device: it generates its own device key
-        PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) {
-            provisioned.createDeviceIdentity(suite)
-        }
-    }
+    val provisioned = pending.confirm()
+    // the store takes ownership of the device identity
+    PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) { provisioned.identity }
 } else {
     pending.close() // start over with a new request
 }
 ```
 
-The relay sees the opaque request/envelope bytes but does not learn the account private key. Anyone who saw the request can answer it, so never skip the comparison and never shorten the code. Before calling `authorize`, ask the user whether they are really adding a device. The application must also assign device IDs and persist the provisioned identity using `PersistentIdentityKeyStore.open`. The provisioned identity carries the account key; the new device generates its own device key from it.
+The envelope carries only the assigned address and the `DeviceCertificate`: no private key leaves either device, and the account key stays on the device that created the account. Only that device can link further devices (`DeviceIdentity.account` is `null` on linked ones). Anyone who saw the request can answer it, so never skip the comparison and never shorten the code. Before calling `authorize`, ask the user whether they are really adding a device. The application must also assign device IDs and persist the provisioned identity using `PersistentIdentityKeyStore.open`.
 
 ## Error, lifecycle, and security responsibilities
 
-- Keep the identity store, master key, provider, and persistent store lifecycle aligned; close `DeviceIdentity`/`ProvisionedIdentity`/identity-store objects when no longer needed.
+- Keep the identity store, master key, provider, and persistent store lifecycle aligned; close `DeviceIdentity`/`LinkingSession`/`PendingLink`/identity-store objects when no longer needed.
 - Handle `ProtocolError` explicitly. Do not log plaintext, key material, ciphertext, or raw protocol packets.
 - Supply wall-clock milliseconds for expiry and TTL checks; protect against device clock manipulation where the product requires it.
 - Keep network sender authentication and packet delivery separate from protocol decryption.

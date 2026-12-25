@@ -15,6 +15,7 @@ import org.mette.protocol.domain.account.AccountKeyPair
 import org.mette.protocol.domain.account.AccountPublicKey
 import org.mette.protocol.domain.account.DeviceCertificate
 import org.mette.protocol.domain.account.DeviceIdentity
+import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
@@ -220,7 +221,7 @@ class BackendApiTest {
 
     @Test
     fun linkingMessagesAreCheckedStructurally() {
-        val request = LinkingRequest(1, 1, key(7), ByteArray(16) { 3 }, now).encode()
+        val request = LinkingRequest(1, 1, key(7), IdentityPublicKeys(key(8), key(9)), ByteArray(16) { 3 }, now).encode()
         LinkingValidator.checkLinkingRequest(request)
         assertFailsWith<ProtocolError.MalformedPacket> { LinkingValidator.checkLinkingRequest(request.copyOf(10)) }
 

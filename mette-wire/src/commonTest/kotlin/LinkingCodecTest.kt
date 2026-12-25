@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.wire.decode
@@ -13,12 +14,12 @@ import org.mette.protocol.wire.encode
 
 class LinkingCodecTest {
     private fun key(b: Int) = PublicKeyBytes(ByteArray(32) { b.toByte() })
-    private val request = LinkingRequest(1, 1, key(7), ByteArray(16) { 3 }, 1_700_000_000_000L)
+    private val request = LinkingRequest(1, 1, key(7), IdentityPublicKeys(key(9), key(10)), ByteArray(16) { 3 }, 1_700_000_000_000L)
     private val envelope = ProvisioningEnvelope(1, 1, key(8), ByteArray(40) { 5 })
 
     @Test
     fun requestHasFixedGoldenLayout() {
-        val expected = "0101" + "07".repeat(32) + "03".repeat(16) + "0000018bcfe56800"
+        val expected = "0101" + "07".repeat(32) + "09".repeat(32) + "0a".repeat(32) + "03".repeat(16) + "0000018bcfe56800"
         assertEquals(expected, request.encode().toHexString())
         assertEquals(LinkingRequest.ENCODED_SIZE, request.encode().size)
     }

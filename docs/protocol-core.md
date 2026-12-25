@@ -250,9 +250,9 @@ The application is responsible for uploading the returned bundle and one-time pu
 
 ### Device linking
 
-`DeviceLinkInitiator.start()` creates a one-time ephemeral X25519 key pair and a `LinkingRequest` suitable for transfer by QR. `DeviceLinkAuthorizer.authorize()` on the primary device checks version, suite, request age, and clock skew, derives a shared secret, and encrypts the account key into a `ProvisioningEnvelope`. The new device calls `LinkingSession.accept()` to authenticate/decrypt the envelope and verify account-key consistency. This returns a `PendingLink`, not the identity: anyone who saw the request can produce a valid envelope, so the user must compare `PendingLink.verificationCode` with `DeviceLinkAuthorizer.verificationCode` on the primary device before `confirm()` releases the `ProvisionedIdentity`. Its `createDeviceIdentity` generates the new device's own identity keys and certifies them with the account key; the device keys never leave the device. The server may relay request and envelope bytes but does not learn the account private key. (The new device still receives a copy of the account key; removing that is a later roadmap step.)
+`DeviceLinkInitiator.start()` creates a one-time ephemeral X25519 key pair and the new device's own identity keys, and puts both public parts in a `LinkingRequest` suitable for transfer by QR. `DeviceLinkAuthorizer.authorize()` on the primary device checks version, suite, request age, and clock skew, rejects a low-order device DH key, issues a `DeviceCertificate` for the assigned address and the requested device keys, derives a shared secret, and encrypts the address and certificate into a `ProvisioningEnvelope`. The new device calls `LinkingSession.accept()` to authenticate/decrypt the envelope and check that the certificate covers its own keys and the assigned address. This returns a `PendingLink`, not the identity: anyone who saw the request can produce a valid envelope, so the user must compare `PendingLink.verificationCode` with `DeviceLinkAuthorizer.verificationCode` on the primary device before `confirm()` releases the `ProvisionedIdentity` (address and `DeviceIdentity`). No private key is transferred: the device keys never leave the new device, and the account key stays on the device that created the account, so a linked device cannot certify further devices and a removed device holds nothing that speaks for the account. The verification code covers the request, including the device keys, so substituted keys are detected.
 
-The default request age is five minutes with one minute of clock skew. The request's encoded size is 58 bytes. The application assigns the new device ID. The 30-digit code detects a substituted envelope or identity. It does not help if the user is tricked into scanning an attacker's request on the primary device, which would hand over the account key; ask for explicit confirmation before calling `authorize`.
+The default request age is five minutes with one minute of clock skew. The request's encoded size is 122 bytes. The application assigns the new device ID. The 30-digit code detects a substituted envelope or identity. It does not help if the user is tricked into scanning an attacker's request on the primary device, which would certify the attacker's device keys under the account; ask for explicit confirmation before calling `authorize`.
 
 <!-- mermaid-checked: every participant uses `participant Id as "Label"`, no \n in aliases/messages/notes, every alt/opt/loop closed by end, no `:` inside any alias -->
 ```mermaid
@@ -261,15 +261,15 @@ sequenceDiagram
     participant Primary as "Primary device"
     participant Relay as "Application relay"
 
-    NewDevice->>NewDevice: Create ephemeral key and link request
+    NewDevice->>NewDevice: Create ephemeral key device keys and link request
     NewDevice->>Primary: Transfer request through verified QR pairing
     Primary->>Primary: Check request version suite and age
-    Primary->>Primary: Derive shared key and encrypt account key payload
+    Primary->>Primary: Certify device keys and encrypt address and certificate
     Primary->>Relay: Submit opaque provisioning envelope
     Relay->>NewDevice: Relay envelope bytes
-    NewDevice->>NewDevice: Authenticate envelope and verify account key consistency
+    NewDevice->>NewDevice: Authenticate envelope and verify certificate covers own keys
     NewDevice->>Primary: User compares verification code on both screens
-    NewDevice->>NewDevice: Confirm link and generate certified device key
+    NewDevice->>NewDevice: Confirm link and persist certified device identity
 ```
 
 ### Device directory and fan-out

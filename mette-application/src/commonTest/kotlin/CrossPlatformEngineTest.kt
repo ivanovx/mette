@@ -3,10 +3,10 @@ package org.mette.protocol
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.domain.account.AccountKeyPair
 import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceLinkAuthorizer
 import org.mette.protocol.domain.account.DeviceLinkInitiator
@@ -34,8 +34,13 @@ import org.mette.protocol.wire.encode
 class CrossPlatformEngineTest {
     private val now = 1_800_000_000_000L
 
-    private class Peer(suite: CryptoSuite, val address: PeerAddress, private val registrationId: Int, private val clock: Long) {
-        val identity: DeviceIdentity = DeviceIdentity.newAccount(suite, address)
+    private class Peer(
+        suite: CryptoSuite,
+        val address: PeerAddress,
+        private val registrationId: Int,
+        private val clock: Long,
+        val identity: DeviceIdentity = DeviceIdentity.newAccount(suite, address),
+    ) {
         val identityStore = InMemoryIdentityKeyStore(address, identity, registrationId)
         val preKeyStore = InMemoryPreKeyStore()
         val engine = ProtocolEngine(
@@ -186,16 +191,26 @@ class CrossPlatformEngineTest {
     }
 
     @Test
-    fun aNewDeviceReceivesTheAccountKey() = runTest {
+    fun aLinkedDeviceTalksUnderTheTrustedAccountWithoutItsKey() = runTest {
         val suite = testCryptoSuite()
-        val account = AccountKeyPair.generate(suite)
-        DeviceLinkInitiator(suite).start(now).use { session ->
+        val alice = Peer(suite, PeerAddress("alice", 1), 11, now)
+        val bob = Peer(suite, PeerAddress("bob", 2), 22, now)
+        handshake(alice, bob) // Боб вече вярва на акаунта на Алиса
+
+        val account = checkNotNull(alice.identity.account)
+        val linked = DeviceLinkInitiator(suite).start(now).use { session ->
             val envelope = ProvisioningEnvelope.decode(
-                DeviceLinkAuthorizer(suite).authorize(session.request, account, PeerAddress("alice", 1), 2, now + 1_000).encode(),
+                DeviceLinkAuthorizer(suite).authorize(session.request, account, alice.address, 2, now + 1_000).encode(),
             )
-            val linked = session.accept(envelope).confirm()
-            assertEquals(PeerAddress("alice", 2), linked.address)
-            assertEquals(account.publicKey, linked.account.publicKey)
+            session.accept(envelope).confirm()
         }
+        assertEquals(PeerAddress("alice", 2), linked.address)
+        assertNull(linked.identity.account)
+        val alice2 = Peer(suite, linked.address, 12, now, linked.identity)
+
+        // новото устройство не е смяна на идентичност за Боб
+        assertEquals(TrustDecision.TRUSTED, bob.engine.establishSession(alice2.address, alice2.bundle()).trust)
+        assertEquals("to alice2", txt(alice2.engine.decrypt(bob.address, bob.engine.encrypt(alice2.address, msg("to alice2")))))
+        assertEquals("from alice2", txt(bob.engine.decrypt(alice2.address, alice2.engine.encrypt(bob.address, msg("from alice2")))))
     }
 }

@@ -5,17 +5,22 @@ import org.mette.crypto.CryptoSuite
 import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.trust.requireValidCertificate
 
-/** Еднократна сесия на свързване; ефемерният таен ключ се зануллява след успех или [close]. */
+/**
+ * Еднократна сесия на свързване. Държи ефемерния ключ (зануллява се след успех или [close]) и собствените ключове на
+ * новото устройство (при успех минават в [ProvisionedIdentity], иначе се занулляват при [close]).
+ */
 public class LinkingSession internal constructor(
     private val suite: CryptoSuite,
     private val ephemeral: KeyPairBytes,
+    private val deviceKeys: IdentityKeyPair,
     public val request: LinkingRequest,
 ) : AutoCloseable {
     private var finished = false
 
     /**
-     * Дешифрира и валидира получената идентичност. Това НЕ доказва кой я е изпратил — за това служи сверяването на
+     * Дешифрира плика и проверява, че сертификатът в него удостоверява ключовете на това устройство за получения адрес. Това НЕ доказва кой я е изпратил — за това служи сверяването на
      * [PendingLink.verificationCode], едва след което [PendingLink.confirm] я предава. При грешка сесията остава отворена (може да дойде верен
      * плик); при успех е завършена и повторно извикване дава [IllegalStateException].
      */
@@ -44,24 +49,24 @@ public class LinkingSession internal constructor(
         } finally {
             material.close()
         }
-        val decoded = try {
+        val (address, certificate) = try {
             decodePayload(plaintext)
         } finally {
             plaintext.fill(0)
         }
-        val code = try {
-            decoded.second.verifyConsistency(suite)
-            linkVerificationCode(suite, request, envelope, decoded.second.publicKey)
-        } catch (e: Throwable) {
-            decoded.second.close()
-            throw e
+        try {
+            suite.requireValidCertificate(certificate, address, deviceKeys.publicKeys)
+        } catch (e: ProtocolError.InvalidSignature) {
+            throw ProtocolError.ProvisioningFailed(e)
         }
+        val code = linkVerificationCode(suite, request, envelope, certificate.accountKey)
         finished = true
         ephemeral.close()
-        return PendingLink(code, ProvisionedIdentity(decoded.first, decoded.second))
+        return PendingLink(code, ProvisionedIdentity(address, DeviceIdentity(deviceKeys, certificate)))
     }
 
     override fun close() {
+        if (!finished) deviceKeys.close()
         finished = true
         ephemeral.close()
     }

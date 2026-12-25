@@ -62,18 +62,19 @@ DeviceListReconciler(state.devices, engine).reconcile(userId, freshDevices)   //
 Ново устройство:
 ```kotlin
 val session = DeviceLinkInitiator(suite).start(nowMillis())
-showQr(session.request.encode())                         // 58 байта
+showQr(session.request.encode())                         // 122 байта, вкл. публичните ключове на устройството
 val pending = session.accept(ProvisioningEnvelope.decode(api.waitForEnvelope()))
 showCode(pending.verificationCode)                       // потребителят го сравнява с кода на основното устройство
 val provisioned = pending.confirm()                      // САМО ако кодовете съвпадат; иначе pending.close()
-// после: PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) { provisioned.createDeviceIdentity(suite) }
-// новото устройство генерира СВОЙ ключ; акаунтът го удостоверява с DeviceCertificate
+// после: PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) { provisioned.identity }
+// ключовете на устройството са създадени тук; основното само ги удостоверява с DeviceCertificate.
+// Ключът на акаунта НЕ идва тук (provisioned.identity.account == null)
 ```
 Основно устройство (след сканиране на QR):
 ```kotlin
 val authorizer = DeviceLinkAuthorizer(suite)
 val request = LinkingRequest.decode(qrBytes)             // първо попитай: „свързваш ли ново устройство?“
-val account = identities.getLocalIdentity().account!!     // само устройство с ключа на акаунта може да свързва
+val account = identities.getLocalIdentity().account!!     // само устройството с ключа на акаунта може да свързва
 val envelope = authorizer.authorize(request, account, myAddress, assignedDeviceId, nowMillis())
 api.sendEnvelope(envelope.encode())
 showCode(authorizer.verificationCode(request, envelope, account.publicKey))

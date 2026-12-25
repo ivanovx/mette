@@ -77,7 +77,7 @@ public class PersistentIdentityKeyStore private constructor(
         /**
          * Отваря стора или го създава: при първо извикване записва [newIdentity] и [newRegistrationId]; после
          * връща записаните (аргументите се игнорират). Адресът трябва да съвпада със записания.
-         * За ново свързано устройство подай `newIdentity = { provisioned.createDeviceIdentity(suite) }`.
+         * За ново свързано устройство подай `newIdentity = { provisioned.identity }`.
          */
         public suspend fun open(
             blobs: BlobStore,
