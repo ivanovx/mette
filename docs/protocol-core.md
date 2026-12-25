@@ -1,6 +1,6 @@
 # Mette Protocol Core
 
-`:protocol-core` implements the Mette pairwise E2EE API and protocol state machine. Its packages follow the layers of the target architecture:
+The Mette pairwise E2EE protocol is split into three modules by layer: `:mette-domain` holds the root kernel, `codec` and `domain.*`; `:mette-wire` holds `wire`; `:protocol-core` holds `application`, `storage` and the `ProtocolEngine` facade. Declarations shared between these modules but not meant for outside code are public with `@InternalMetteApi`, an opt-in annotation at error level; only mette modules opt in. Packages:
 
 | Package | Contents |
 |---|---|

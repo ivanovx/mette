@@ -25,6 +25,8 @@ The Wasm build uses the configured Node.js toolchain. A JVM-only environment can
 ```mermaid
 flowchart LR
     CryptoCore[":crypto-core"]
+    Domain[":mette-domain"]
+    Wire[":mette-wire"]
     Protocol[":protocol-core"]
     Jvm[":crypto-provider-jvm"]
     Wasm[":crypto-provider-wasm"]
@@ -34,7 +36,9 @@ flowchart LR
     Conformance[":crypto-conformance"]
     BuildLogic["build-logic"]
 
-    Protocol -->|"crypto contracts"| CryptoCore
+    Domain -->|"crypto contracts"| CryptoCore
+    Wire -->|"domain models"| Domain
+    Protocol -->|"codecs and domain"| Wire
     Jvm -->|"implements"| CryptoCore
     Wasm -->|"implements"| CryptoCore
     Sql -->|"persistence API"| Protocol
@@ -46,6 +50,8 @@ flowchart LR
     Protocol -.->|"test provider"| Jvm
     Protocol -.->|"test provider"| Wasm
     CryptoCore -.->|"build conventions"| BuildLogic
+    Domain -.->|"build conventions"| BuildLogic
+    Wire -.->|"build conventions"| BuildLogic
     Protocol -.->|"build conventions"| BuildLogic
     Jvm -.->|"build conventions"| BuildLogic
     Wasm -.->|"build conventions"| BuildLogic

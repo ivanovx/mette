@@ -18,6 +18,8 @@ dependencyResolutionManagement {
 rootProject.name = "mette"
 
 include(":crypto-core")
+include(":mette-domain")
+include(":mette-wire")
 include(":crypto-provider-jvm")
 include(":protocol-core")
 include(":storage-sqldelight")

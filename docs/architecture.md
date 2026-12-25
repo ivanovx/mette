@@ -70,7 +70,8 @@ The protocol uses a transactional key-value abstraction. JVM consumers can use a
 ### Key Architectural Decisions
 
 - The protocol depends on the platform-neutral `CryptoSuite` and storage interfaces; platform code is supplied by provider and adapter modules.
-- `:protocol-core` packages follow the layers: `domain.*` (session, handshake, keys, account, trust), `wire`, `application` with its `port` interfaces, and `storage` adapters. `ProtocolEngine` is a facade over the internal use cases in `application`. See [Mette Protocol Core](protocol-core.md) for the package table.
+- The protocol is split by layer: `:mette-domain` (root kernel, `codec`, `domain.*`), `:mette-wire` (`wire`), and `:protocol-core` (`application`, `storage`, the `ProtocolEngine` facade). Declarations the modules share but outside code must not use are public with `@InternalMetteApi`, an opt-in annotation at error level; only mette modules opt in.
+- Package layout: `domain.*` (session, handshake, keys, account, trust), `wire`, `application` with its `port` interfaces, and `storage` adapters. `ProtocolEngine` is a facade over the internal use cases in `application`. See [Mette Protocol Core](protocol-core.md) for the package table.
 - The server helper module validates and inspects public protocol data. It does not own private identity keys or decrypt messages.
 
 ## Module Dependency Map
@@ -81,6 +82,8 @@ Solid arrows are production module dependencies. Dotted arrows are test-only or 
 ```mermaid
 flowchart LR
     mCryptoCore[":crypto-core"]
+    mDomain[":mette-domain"]
+    mWire[":mette-wire"]
     mProtocol[":protocol-core"]
     mJvm[":crypto-provider-jvm"]
     mWasm[":crypto-provider-wasm"]
@@ -90,7 +93,9 @@ flowchart LR
     mConformance[":crypto-conformance"]
     mBuild["build-logic"]
 
-    mProtocol -->|"crypto API"| mCryptoCore
+    mDomain -->|"crypto API"| mCryptoCore
+    mWire -->|"domain models"| mDomain
+    mProtocol -->|"codecs and domain"| mWire
     mJvm -->|"provider API"| mCryptoCore
     mWasm -->|"provider API"| mCryptoCore
     mSql -->|"protocol storage API"| mProtocol
@@ -102,6 +107,8 @@ flowchart LR
     mProtocol -.->|"JVM test provider"| mJvm
     mProtocol -.->|"Wasm test provider"| mWasm
     mCryptoCore -.->|"KMP conventions"| mBuild
+    mDomain -.->|"KMP conventions"| mBuild
+    mWire -.->|"KMP conventions"| mBuild
     mProtocol -.->|"KMP conventions"| mBuild
     mJvm -.->|"KMP conventions"| mBuild
     mWasm -.->|"KMP conventions"| mBuild
@@ -174,7 +181,9 @@ flowchart LR
 | `:crypto-core` | `commonMain`, JVM, Wasm | Primitive interfaces, key wrappers, domain-separated KDF context, HKDF-SHA256 implementation | No external runtime crypto library |
 | `:crypto-provider-jvm` | JVM | JCA and Bouncy Castle implementations and `JvmCryptoSuite` factory | `:crypto-core`; `:crypto-conformance` in tests |
 | `:crypto-provider-wasm` | Wasm JS | libsodium-backed `SodiumCryptoSuite` and primitive implementations | `:crypto-core`, coroutines, npm libsodium package |
-| `:protocol-core` | Common, JVM, Wasm JS | Pairwise protocol, wire codecs, stores/ports, device utilities, persistence core | `:crypto-core`, coroutines |
+| `:mette-domain` | Common, JVM, Wasm JS | Ratchet, handshakes, keys, account and linking, trust, and their canonical encodings | `:crypto-core` only; no coroutines or storage |
+| `:mette-wire` | Common, JVM, Wasm JS | `encode`/`decode` of domain models, `PreKeyMessage`, `InboundPacket` | `:mette-domain` |
+| `:protocol-core` | Common, JVM, Wasm JS | Use cases, store ports, device utilities, persistence core, `ProtocolEngine` facade | `:mette-wire`, coroutines |
 | `:storage-sqldelight` | Common API, JVM driver | SQLDelight-backed SQLite implementation of `BlobStore` | `:protocol-core`, SQLDelight runtime and SQLite JDBC driver |
 | `:storage-indexeddb` | Wasm JS | IndexedDB `BlobBackend`, optional Web Lock, browser store factory | `:protocol-core`, coroutines |
 | `:backend-java` | Common API, JVM | Java-callable upload validation, bundle assembly, packet inspection, and linking validation | `:protocol-core`, JVM provider |

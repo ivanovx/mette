@@ -91,7 +91,12 @@ handshake, ratchet, commit, архив и доставка. Той се разп
   (header-ът на пакета, подписаните payload-и, заявката и пликът за свързване); парсването на недоверени байтове
   е в `wire`. Ratchet-ът чете пропуснатите ключове през домейн порта `SkippedKeyLookup`; `PreKeyBundleValidator`
   е в `application`.
-- [ ] Отделни Gradle модули `mette-domain`, `mette-wire`, `mette-application`; домейнът без storage и корутини.
+- [x] Gradle модули `:mette-domain` (ядро, `codec`, `domain.*`; зависи само от `:crypto-core`) и `:mette-wire`.
+  `:protocol-core` държи `application`, `storage` и фасадата. Общото между модулите, което не е публично API
+  (сурови ключове, `SessionRatchetService`, `X3dh`/`PqXdh`, `WirePacket.adopt`), е public с
+  `@InternalMetteApi` (opt-in на ниво грешка); само модулите на mette правят opt-in.
+- [ ] `:protocol-core` -> `:mette-application`, а `storage` в отделен модул (засяга backend, CI и публикуването).
+- [ ] Тестовете на домейна да се преместят в `:mette-domain` (сега всички са в `:protocol-core`).
 - [ ] Портове с имената от схемата (`SessionRepository`, `UnitOfWork`, `Clock`) вместо сегашните store интерфейси.
 
 ### Фаза 2. Акаунт и устройства

@@ -45,7 +45,9 @@ To omit Wasm targets in an environment without the Wasm/Node toolchain, add `-Pm
 | `:crypto-core` | Platform-neutral crypto contracts, key wrappers, domain contexts, and common KDF code |
 | `:crypto-provider-jvm` | JVM implementation (JCA and Bouncy Castle) for X25519, Ed25519, hashing, KDF, AEAD, and secure random |
 | `:crypto-provider-wasm` | Kotlin/Wasm provider backed by libsodium |
-| `:protocol-core` | Pairwise protocol, packet codecs, session state, trust, prekeys, linking, and device utilities |
+| `:mette-domain` | Protocol domain: ratchet, X3DH/PQXDH, keys, account and linking, trust, and their canonical encodings |
+| `:mette-wire` | Wire format: encoding and strict parsing of domain models |
+| `:protocol-core` | Use cases, store ports, persistence core, device utilities, and the `ProtocolEngine` facade |
 | `:storage-sqldelight` | JVM SQLite `BlobStore` adapter |
 | `:storage-indexeddb` | Wasm browser IndexedDB backend with an exclusive Web Lock by default |
 | `:backend-java` | Java-facing bundle, packet, and linking validation helpers |

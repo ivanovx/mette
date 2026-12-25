@@ -6,8 +6,11 @@ plugins {
 
 kotlin {
     sourceSets {
+        all {
+            languageSettings.optIn("org.mette.protocol.InternalMetteApi")
+        }
         commonMain.dependencies {
-            api(project(":crypto-core"))
+            api(project(":mette-wire"))
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

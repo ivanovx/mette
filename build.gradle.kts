@@ -13,6 +13,8 @@ tasks.register("publishJvmLibrariesToMavenLocal") {
     dependsOn(
         ":crypto-core:publishToMavenLocal",
         ":crypto-provider-jvm:publishToMavenLocal",
+        ":mette-domain:publishToMavenLocal",
+        ":mette-wire:publishToMavenLocal",
         ":protocol-core:publishToMavenLocal",
         ":backend-java:publishToMavenLocal",
     )
