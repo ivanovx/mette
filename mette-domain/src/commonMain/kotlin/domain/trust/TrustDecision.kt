@@ -1,6 +1,6 @@
 package org.mette.protocol.domain.trust
 
-import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.account.AccountPublicKey
 
 public enum class TrustDecision {
     /** Не сме виждали идентичност за този потребител (TOFU). */
@@ -14,8 +14,8 @@ public enum class TrustDecision {
     ;
 
     public companion object {
-        /** Решение за [presented] спрямо запазената идентичност [known] (`null`, ако няма такава). */
-        public fun of(known: IdentityPublicKeys?, presented: IdentityPublicKeys): TrustDecision = when {
+        /** Решение за ключа на акаунта [presented] спрямо запазения [known] (`null`, ако няма такава). */
+        public fun of(known: AccountPublicKey?, presented: AccountPublicKey): TrustDecision = when {
             known == null -> FIRST_USE
             known == presented -> TRUSTED
             else -> UNTRUSTED_CHANGED_KEY

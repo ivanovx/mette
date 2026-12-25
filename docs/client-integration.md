@@ -16,7 +16,7 @@ val identities = PersistentIdentityKeyStore.open(
     protector = protector,
     localAddress = PeerAddress(userId, deviceId),
     newRegistrationId = registrationId,
-    newIdentity = { IdentityKeyPair.generate(suite) },
+    newIdentity = { DeviceIdentity.newAccount(suite, PeerAddress(userId, deviceId)) },
 )
 val state = PersistentState(blobs, protector, clock = Clock { currentTimeMillis() })
 
@@ -117,11 +117,13 @@ A first message that used no one-time prekey is accepted once per signed prekey.
 
 ## Identity changes and user confirmation
 
-When a bundle presents a changed remote identity, `establishSession` raises `ProtocolError.UntrustedIdentity`. Present the change through the application's trusted UI flow. After explicit user approval, call `acceptIdentityChange(userId, newIdentity, affectedDevices)`; this resets those device sessions and records the new trusted identity. Never auto-accept changed identity keys.
+When a bundle presents a changed remote identity, `establishSession` raises `ProtocolError.UntrustedIdentity`. Present the change through the application's trusted UI flow. After explicit user approval, call `acceptIdentityChange(userId, bundle.certificate.accountKey, affectedDevices)`; this resets those device sessions and records the new trusted account key. Never auto-accept changed identity keys.
+
+Trust is held per user on the account key (`AccountPublicKey`). Each device has its own identity keys, certified by the account with a `DeviceCertificate` that travels in every bundle and first message, so a new device under the same account is not an identity change.
 
 An inbound first message with a changed identity also fails with `UntrustedIdentity` and changes nothing, so it can be decrypted again after approval. With `IdentityChangePolicy.ALLOW_WITH_FLAG`, use `engine.receive(...)` and show a warning when `newSessionTrust` is `UNTRUSTED_CHANGED_KEY`.
 
-The project also provides `SafetyNumberGenerator`; prefer `generateForIdentities`, which covers both identity keys and stable account identifiers. The application's identifier normalization must match the product's identity model.
+The project also provides `SafetyNumberGenerator`; prefer `generateForIdentities`, which covers both identity keys and stable account identifiers. It currently runs over the device keys; moving it to the account key is planned. The application's identifier normalization must match the product's identity model.
 
 ## Link a new device
 
@@ -137,28 +139,33 @@ val authorizer = DeviceLinkAuthorizer(suite)
 val request = LinkingRequest.decode(scannedBytes)
 val envelope = authorizer.authorize(
     request = request,
-    identity = identities.getLocalIdentity(),
+    account = checkNotNull(identities.getLocalIdentity().account) { "this device cannot link devices" },
     primary = identities.getLocalAddress(),
     assignedDeviceId = assignedDeviceId,
     nowMillis = nowMillis(),
 )
 api.sendProvisioningEnvelope(envelope.encode())
-showCode(authorizer.verificationCode(request, envelope, identities.getLocalIdentity().publicKeys))
+showCode(authorizer.verificationCode(request, envelope, identities.getLocalIdentity().accountKey))
 
 // New device, after receiving the relayed envelope
 val pending = linking.accept(ProvisioningEnvelope.decode(envelopeBytes))
 if (userConfirmsSameCode(pending.verificationCode)) {
-    persist(pending.confirm())
+    pending.confirm().use { provisioned ->
+        // first open of the store on the new device: it generates its own device key
+        PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) {
+            provisioned.createDeviceIdentity(suite)
+        }
+    }
 } else {
     pending.close() // start over with a new request
 }
 ```
 
-The relay sees the opaque request/envelope bytes but does not learn the identity private keys. Anyone who saw the request can answer it, so never skip the comparison and never shorten the code. Before calling `authorize`, ask the user whether they are really adding a device. The application must also assign device IDs and persist the provisioned identity using `PersistentIdentityKeyStore.open`.
+The relay sees the opaque request/envelope bytes but does not learn the account private key. Anyone who saw the request can answer it, so never skip the comparison and never shorten the code. Before calling `authorize`, ask the user whether they are really adding a device. The application must also assign device IDs and persist the provisioned identity using `PersistentIdentityKeyStore.open`. The provisioned identity carries the account key; the new device generates its own device key from it.
 
 ## Error, lifecycle, and security responsibilities
 
-- Keep the identity store, master key, provider, and persistent store lifecycle aligned; close `IdentityKeyPair`/identity-store objects when no longer needed.
+- Keep the identity store, master key, provider, and persistent store lifecycle aligned; close `DeviceIdentity`/`ProvisionedIdentity`/identity-store objects when no longer needed.
 - Handle `ProtocolError` explicitly. Do not log plaintext, key material, ciphertext, or raw protocol packets.
 - Supply wall-clock milliseconds for expiry and TTL checks; protect against device clock manipulation where the product requires it.
 - Keep network sender authentication and packet delivery separate from protocol decryption.

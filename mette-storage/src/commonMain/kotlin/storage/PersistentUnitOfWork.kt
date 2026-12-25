@@ -5,7 +5,7 @@ import org.mette.protocol.application.port.DeliveryRecords
 import org.mette.protocol.application.port.ProtocolTransaction
 import org.mette.protocol.application.port.StoredProtocolDelivery
 import org.mette.protocol.application.port.UnitOfWork
-import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.account.AccountPublicKey
 import org.mette.protocol.domain.handshake.HandshakeKeys
 import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SkippedKeyPut
@@ -54,11 +54,11 @@ public class PersistentUnitOfWork internal constructor(
             preKeys.acceptHandshake(tx, keys)
         }
 
-        override fun remoteIdentity(userId: String): IdentityPublicKeys? =
+        override fun remoteIdentity(userId: String): AccountPublicKey? =
             remoteIdentities.read(tx, StoreKeys.user(userId), StateCodec::decodeRemoteIdentity)
 
-        override fun recordRemoteIdentity(userId: String, identity: IdentityPublicKeys) {
-            remoteIdentities.put(tx, StoreKeys.user(userId), StateCodec.encodeRemoteIdentity(identity))
+        override fun recordRemoteIdentity(userId: String, account: AccountPublicKey) {
+            remoteIdentities.put(tx, StoreKeys.user(userId), StateCodec.encodeRemoteIdentity(account))
         }
     }
 

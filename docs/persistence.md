@@ -17,7 +17,7 @@ The SQLite file factory applies WAL journaling and `synchronous=FULL`; a separat
 | Module / class | Records owned | Codec / protection | Notes |
 |---|---|---|---|
 | `PersistentIdentityKeyStore` | Local identity, registration ID, remote user identities | `StateCodec` and `AtRestProtector` | Opened independently from `PersistentState`; trust records are keyed by user |
-| `PersistentSessionStore` | Current and archived pairwise sessions, session index, durable inbox/outbox payloads and idempotency tombstones | `StateCodec` and versioned delivery codec; sensitive records encrypted at rest | Implements `TransactionalDeliverySessionStore` |
+| `PersistentSessionStore` | Current and archived pairwise sessions, session index, durable inbox/outbox payloads and idempotency tombstones | `StateCodec` and versioned delivery codec; sensitive records encrypted at rest | Written atomically with the other repositories through `PersistentUnitOfWork` |
 | `PersistentSkippedKeyCache` | Out-of-order message keys, expiry and eviction metadata | Message-key payload encrypted; expiry/sequence metadata kept in the row header | Shares `SkippedKeyTable` with session commits |
 | `PersistentPreKeyStore` | Signed and one-time private prekeys; prekey ID counters | Prekey records encrypted; monotonically allocated IDs in `meta` | One-time keys are removed only after authenticated session establishment |
 | `PersistentDeviceDirectory` | Device IDs and registration IDs by user | `StateCodec` and `AtRestProtector` | Contains directory metadata, not a remote network client |
@@ -79,7 +79,7 @@ flowchart LR
     Outbox -->|"delivery payload encrypted by"| Protector
 ```
 
-`PersistentState` exposes sessions, skipped keys, prekeys, and devices. `PersistentIdentityKeyStore.open()` is separate because it creates or loads the local account identity and must be explicitly configured by the application.
+`PersistentState` exposes sessions, skipped keys, prekeys, and devices. `PersistentIdentityKeyStore.open()` is separate because it creates or loads the local device identity (device keys, certificate and optional account key) and must be explicitly configured by the application.
 
 ## Storage Class Diagram
 
@@ -132,7 +132,7 @@ classDiagram
 
 The SQLDelight schema is one row per `(tbl, k)` pair with a binary value. IndexedDB uses one object store and a composite string key formed from `table/key`. The logical namespaces are `sessions`, `session_index`, `skipped`, `signed_prekeys`, `onetime_prekeys`, `identity`, `remote_identities`, `devices`, `accepted_handshakes`, `protocol_inbox`, `protocol_outbox`, and `meta`.
 
-`StateCodec` writes versioned big-endian binary records. Session records are written as version 3 and read as versions 1 to 3; signed prekeys with a last-resort ML-KEM key use version 2; all other records use version 1. There is no separate migration step: an old record is upgraded the next time it is written, and an older library version cannot read it afterwards. It covers session records and archived states, prekey records, local and remote identities, and device lists. Decoders enforce bounds and full consumption; unknown versions, malformed lengths, and trailing data become `ProtocolError.StorageError`. The exact encoding is a persistence compatibility contract.
+`StateCodec` writes versioned big-endian binary records. Session records are written as version 3 and read as versions 1 to 3; signed prekeys with a last-resort ML-KEM key use version 2; local and remote identities use version 2 (the local record holds the device keys, the account's device certificate and, on devices that keep it, the account private key; the remote record holds the trusted account key); all other records use version 1. There is no separate migration step: an old record is upgraded the next time it is written, and an older library version cannot read it afterwards. It covers session records and archived states, prekey records, local and remote identities, and device lists. Decoders enforce bounds and full consumption; unknown versions, malformed lengths, and trailing data become `ProtocolError.StorageError`. The exact encoding is a persistence compatibility contract.
 
 The `session_index` contains the current remote registration ID used by `FanOutPlanner` to detect device re-registration. The `accepted_handshakes` namespace holds one row per accepted handshake that used no one-time prekey, keyed by signed-prekey ID and the initiator's public ephemeral key; the rows are deleted with the signed prekey. The `meta` namespace contains allocation counters and skipped-key sequence metadata. Skipped-key rows include plaintext expiry/sequence metadata and an encrypted message-key payload.
 

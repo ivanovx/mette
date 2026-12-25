@@ -6,9 +6,10 @@ import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.SecretBytes
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceLinkAuthorizer
 import org.mette.protocol.domain.account.DeviceLinkInitiator
-import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
@@ -34,7 +35,7 @@ class CrossPlatformEngineTest {
     private val now = 1_800_000_000_000L
 
     private class Peer(suite: CryptoSuite, val address: PeerAddress, private val registrationId: Int, private val clock: Long) {
-        val identity: IdentityKeyPair = IdentityKeyPair.generate(suite)
+        val identity: DeviceIdentity = DeviceIdentity.newAccount(suite, address)
         val identityStore = InMemoryIdentityKeyStore(address, identity, registrationId)
         val preKeyStore = InMemoryPreKeyStore()
         val engine = ProtocolEngine(
@@ -146,7 +147,7 @@ class CrossPlatformEngineTest {
                 val blobs = CachingBlobStore.open(backend) // "стартиране": кешът се зарежда от backend-а
                 val protector = AeadAtRestProtector(suite, master)
                 val identityStore = PersistentIdentityKeyStore.open(blobs, protector, address, registrationId) {
-                    IdentityKeyPair.generate(suite)
+                    DeviceIdentity.newAccount(suite, address)
                 }
                 val state = PersistentState(blobs, protector) { clock }
                 val engine = ProtocolEngine(suite, identityStore, state.preKeys, state.sessions, state.skippedKeys, { clock }, state.unitOfWork)
@@ -167,7 +168,7 @@ class CrossPlatformEngineTest {
 
         var alice = PersistentPeer.open(suite, aliceAddress, 11, aliceBackend, aliceMaster, now)
         var bob = PersistentPeer.open(suite, bobAddress, 22, bobBackend, bobMaster, now)
-        val aliceKeys = alice.identityStore.getLocalIdentity().publicKeys
+        val aliceKeys = alice.identityStore.getLocalIdentity().keys.publicKeys
         alice.engine.establishSession(bobAddress, bob.bundle())
         assertEquals("first", txt(bob.engine.decrypt(aliceAddress, alice.engine.encrypt(bobAddress, msg("first")))))
         assertEquals("reply", txt(alice.engine.decrypt(bobAddress, bob.engine.encrypt(aliceAddress, msg("reply")))))
@@ -178,23 +179,23 @@ class CrossPlatformEngineTest {
         // рестарт на двете страни
         alice = PersistentPeer.open(suite, aliceAddress, 11, aliceBackend, aliceMaster, now)
         bob = PersistentPeer.open(suite, bobAddress, 22, bobBackend, bobMaster, now)
-        assertEquals(aliceKeys, alice.identityStore.getLocalIdentity().publicKeys)
+        assertEquals(aliceKeys, alice.identityStore.getLocalIdentity().keys.publicKeys)
         assertEquals("m0", txt(bob.engine.decrypt(aliceAddress, m[0])))
         assertEquals("m1", txt(bob.engine.decrypt(aliceAddress, m[1])))
         assertEquals("after", txt(alice.engine.decrypt(bobAddress, bob.engine.encrypt(aliceAddress, msg("after")))))
     }
 
     @Test
-    fun aNewDeviceReceivesTheSharedIdentity() = runTest {
+    fun aNewDeviceReceivesTheAccountKey() = runTest {
         val suite = testCryptoSuite()
-        val identity = IdentityKeyPair.generate(suite)
+        val account = AccountKeyPair.generate(suite)
         DeviceLinkInitiator(suite).start(now).use { session ->
             val envelope = ProvisioningEnvelope.decode(
-                DeviceLinkAuthorizer(suite).authorize(session.request, identity, PeerAddress("alice", 1), 2, now + 1_000).encode(),
+                DeviceLinkAuthorizer(suite).authorize(session.request, account, PeerAddress("alice", 1), 2, now + 1_000).encode(),
             )
             val linked = session.accept(envelope).confirm()
             assertEquals(PeerAddress("alice", 2), linked.address)
-            assertEquals(identity.publicKeys, linked.identity.publicKeys)
+            assertEquals(account.publicKey, linked.account.publicKey)
         }
     }
 }

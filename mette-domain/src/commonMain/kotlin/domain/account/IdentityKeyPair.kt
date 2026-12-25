@@ -4,10 +4,8 @@ import org.mette.crypto.CryptoSuite
 import org.mette.crypto.KeyPairBytes
 
 /**
- * Дългосрочна идентичност на потребителя = два ключа (Ed25519 за подписи + X25519 за DH).
- *
- * Един IdentityKeyPair се споделя от устройствата на потребителя; компрометирано устройство разкрива
- * идентичния ключ на акаунта.
+ * Дългосрочна идентичност на УСТРОЙСТВОТО = два ключа (Ed25519 за подписи + X25519 за DH). Всяко устройство има свой;
+ * с потребителя я връзва [DeviceCertificate] от ключа на акаунта ([AccountKeyPair]).
  */
 public class IdentityKeyPair(
     public val signing: KeyPairBytes,

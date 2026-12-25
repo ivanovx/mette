@@ -6,17 +6,17 @@ import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.port.IdentityRepository
 import org.mette.protocol.application.port.VolatileProtocolState
-import org.mette.protocol.domain.account.IdentityKeyPair
-import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.trust.TrustDecision
 
 public class InMemoryIdentityKeyStore(
     private val localAddress: PeerAddress,
-    private val identity: IdentityKeyPair,
+    private val identity: DeviceIdentity,
     private val registrationId: Int,
 ) : IdentityRepository, VolatileProtocolState {
     private val mutex = Mutex()
-    private val remote = HashMap<String, IdentityPublicKeys>()
+    private val remote = HashMap<String, AccountPublicKey>()
 
     init {
         require(registrationId >= 0) { "registrationId must be non-negative" }
@@ -24,49 +24,37 @@ public class InMemoryIdentityKeyStore(
 
     override suspend fun getLocalAddress(): PeerAddress = localAddress
 
-    override suspend fun getLocalIdentity(): IdentityKeyPair = identity
+    override suspend fun getLocalIdentity(): DeviceIdentity = identity
 
     override suspend fun getRegistrationId(): Int = registrationId
 
-    override suspend fun evaluateTrust(userId: String, identity: IdentityPublicKeys): TrustDecision =
-        mutex.withLock {
-            val known = knownIdentity(userId)
-            when {
-                known == null -> TrustDecision.FIRST_USE
-                known == identity -> TrustDecision.TRUSTED
-                else -> TrustDecision.UNTRUSTED_CHANGED_KEY
-            }
-        }
+    override suspend fun evaluateTrust(userId: String, account: AccountPublicKey): TrustDecision =
+        mutex.withLock { TrustDecision.of(knownAccount(userId), account) }
 
-    override suspend fun recordIdentity(userId: String, identity: IdentityPublicKeys) {
+    override suspend fun recordIdentity(userId: String, account: AccountPublicKey) {
         require(userId != localAddress.userId) { "own account identity cannot be overwritten" }
-        mutex.withLock { remote[userId] = identity }
+        mutex.withLock { remote[userId] = account }
     }
 
     override suspend fun recordIdentityIfAccepted(
         userId: String,
-        identity: IdentityPublicKeys,
+        account: AccountPublicKey,
         allowChangedIdentity: Boolean,
     ): TrustDecision {
         require(userId != localAddress.userId) { "own account identity cannot be overwritten" }
         return mutex.withLock {
-            val known = remote[userId]
-            val decision = when {
-                known == null -> TrustDecision.FIRST_USE
-                known == identity -> TrustDecision.TRUSTED
-                else -> TrustDecision.UNTRUSTED_CHANGED_KEY
-            }
+            val decision = TrustDecision.of(remote[userId], account)
             if (decision == TrustDecision.UNTRUSTED_CHANGED_KEY && !allowChangedIdentity) {
                 throw ProtocolError.UntrustedIdentity()
             }
-            if (decision != TrustDecision.TRUSTED) remote[userId] = identity
+            if (decision != TrustDecision.TRUSTED) remote[userId] = account
             decision
         }
     }
 
-    override suspend fun getRemoteIdentity(userId: String): IdentityPublicKeys? =
-        mutex.withLock { knownIdentity(userId) }
+    override suspend fun getRemoteIdentity(userId: String): AccountPublicKey? =
+        mutex.withLock { knownAccount(userId) }
 
-    private fun knownIdentity(userId: String): IdentityPublicKeys? =
-        if (userId == localAddress.userId) identity.publicKeys else remote[userId]
+    private fun knownAccount(userId: String): AccountPublicKey? =
+        if (userId == localAddress.userId) identity.accountKey else remote[userId]
 }

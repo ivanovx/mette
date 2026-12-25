@@ -51,7 +51,7 @@ public class LinkingSession internal constructor(
         }
         val code = try {
             decoded.second.verifyConsistency(suite)
-            linkVerificationCode(suite, request, envelope, decoded.second.publicKeys)
+            linkVerificationCode(suite, request, envelope, decoded.second.publicKey)
         } catch (e: Throwable) {
             decoded.second.close()
             throw e

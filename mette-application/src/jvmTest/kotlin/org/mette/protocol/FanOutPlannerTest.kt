@@ -10,15 +10,15 @@ import org.mette.protocol.application.devices.DeviceListReconciler
 import org.mette.protocol.application.fanout.FanOutPlanner
 import org.mette.protocol.application.fanout.FanOutRole
 import org.mette.protocol.application.fanout.TargetSessionStatus
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceInfo
-import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.storage.memory.InMemoryDeviceDirectory
 import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
 
 class FanOutPlannerTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)
     private val local = PeerAddress("alice", 1)
-    private val identities = InMemoryIdentityKeyStore(local, IdentityKeyPair.generate(suite), 100)
+    private val identities = InMemoryIdentityKeyStore(local, DeviceIdentity.newAccount(suite, local), 100)
     private val directory = InMemoryDeviceDirectory()
     private val sessions = FakeSessionIndex()
     private val planner = FanOutPlanner(identities, directory, sessions)

@@ -8,17 +8,22 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.codec.peerAddress
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
 
 /**
  * Публичен prekey bundle за асинхронен X3DH.
  *
- * Подписът на signed prekey-а от Ed25519 идентичния ключ покрива адреса, registrationId, DH идентичния ключ
- * и signed prekey-а (с id и timestamp). Във V1 класическият one-time prekey не е подписан; във V2 еднократният
- * ML-KEM ключ има отделен identity подпис, вързан към адреса, registrationId и идентичността.
+ * Идентичните ключове са на УСТРОЙСТВОТО; [certificate] доказва, че акаунтът го е одобрил за [address].
+ * Подписът на signed prekey-а от Ed25519 ключа на устройството покрива адреса, registrationId, DH ключа на
+ * устройството, ключа на акаунта и signed prekey-а (с id и timestamp). Ключът на акаунта е в подписа, за да не може
+ * сървърът да закачи ключовете на устройството към друг акаунт. Във V1 класическият one-time prekey не е подписан;
+ * във V2 еднократният ML-KEM ключ има отделен подпис, вързан към адреса, registrationId, устройството и акаунта.
  *
  * Кодирането и парсването са в `org.mette.protocol.wire` (`encode`/`decode`). Wire layout (v1, big-endian):
  * ```
  * version u8 | suiteId u8 | address | registrationId u32 | identitySigningKey[32] | identityDhKey[32]
+ * accountKey[32] | certificateSignature[64]
  * signedPreKeyId u32 | signedPreKey[32] | timestampMillis u64 | signature[64]
  * hasOneTimePreKey u8 (0|1) [ | oneTimePreKeyId u32 | oneTimePreKey[32] ]
  * [ V2: oneTimeMlKemPreKeyId u32 | oneTimeMlKemPreKey[1184] | oneTimeMlKemSignature[64] ]
@@ -32,6 +37,7 @@ public class PreKeyBundle(
     public val registrationId: Int,
     public val identitySigningKey: PublicKeyBytes,
     public val identityDhKey: PublicKeyBytes,
+    public val certificate: DeviceCertificate,
     public val signedPreKeyId: Int,
     public val signedPreKey: PublicKeyBytes,
     public val signedPreKeyTimestampMillis: Long,
@@ -94,8 +100,8 @@ public class PreKeyBundle(
     public fun withOneTimePreKey(id: Int, key: PublicKeyBytes): PreKeyBundle {
         require(oneTimePreKeyId == null) { "bundle already carries a one-time prekey" }
         return PreKeyBundle(
-            version, suiteId, address, registrationId, identitySigningKey, identityDhKey, signedPreKeyId, signedPreKey,
-            signedPreKeyTimestampMillis, signatureBytes, id, key,
+            version, suiteId, address, registrationId, identitySigningKey, identityDhKey, certificate, signedPreKeyId,
+            signedPreKey, signedPreKeyTimestampMillis, signatureBytes, id, key,
             oneTimeMlKemPreKeyId, oneTimeMlKemPreKey, mlKemSignatureBytes, lastResortMlKemPreKey, lastResortSignatureBytes,
         )
     }
@@ -105,8 +111,8 @@ public class PreKeyBundle(
         require(oneTimeMlKemPreKeyId == null) { "bundle already carries a one-time ML-KEM prekey" }
         return PreKeyBundle(
             if (version == ProtocolVersion.V1) ProtocolVersion.V2 else version,
-            suiteId, address, registrationId, identitySigningKey, identityDhKey, signedPreKeyId, signedPreKey,
-            signedPreKeyTimestampMillis, signatureBytes, oneTimePreKeyId, oneTimePreKey,
+            suiteId, address, registrationId, identitySigningKey, identityDhKey, certificate, signedPreKeyId,
+            signedPreKey, signedPreKeyTimestampMillis, signatureBytes, oneTimePreKeyId, oneTimePreKey,
             upload.id, upload.publicKey, upload.signature,
         )
     }
@@ -114,14 +120,16 @@ public class PreKeyBundle(
     /** Каноничното съобщение, което е подписано. */
     public fun signedPayload(): ByteArray =
         signedPayload(
-            address, registrationId, identitySigningKey, identityDhKey,
+            address, registrationId, identitySigningKey, identityDhKey, certificate.accountKey,
             signedPreKeyId, signedPreKey, signedPreKeyTimestampMillis,
         )
 
     public fun oneTimeMlKemSignedPayload(): ByteArray {
         val id = checkNotNull(oneTimeMlKemPreKeyId)
         val key = checkNotNull(oneTimeMlKemPreKey)
-        return oneTimeMlKemSignedPayload(address, registrationId, identitySigningKey, identityDhKey, id, key)
+        return oneTimeMlKemSignedPayload(
+            address, registrationId, identitySigningKey, identityDhKey, certificate.accountKey, id, key,
+        )
     }
 
     public companion object {
@@ -155,14 +163,16 @@ public class PreKeyBundle(
             registrationId: Int,
             identitySigningKey: PublicKeyBytes,
             identityDhKey: PublicKeyBytes,
+            accountKey: AccountPublicKey,
             keyId: Int,
             key: MlKem768PublicKey,
         ): ByteArray {
-            val w = BinaryWriter(128 + MlKem768PublicKey.PUBLIC_KEY_SIZE)
+            val w = BinaryWriter(160 + MlKem768PublicKey.PUBLIC_KEY_SIZE)
             w.peerAddress(address)
             w.u32(registrationId.toLong())
             w.bytes(identitySigningKey.copyBytes())
             w.bytes(identityDhKey.copyBytes())
+            w.bytes(accountKey.key.copyBytes())
             w.u32(keyId.toLong())
             w.bytes(key.copyBytes())
             return w.toByteArray()
@@ -173,15 +183,17 @@ public class PreKeyBundle(
             registrationId: Int,
             identitySigningKey: PublicKeyBytes,
             identityDhKey: PublicKeyBytes,
+            accountKey: AccountPublicKey,
             signedPreKeyId: Int,
             signedPreKey: PublicKeyBytes,
             timestampMillis: Long,
         ): ByteArray {
-            val w = BinaryWriter(192)
+            val w = BinaryWriter(224)
             w.peerAddress(address)
             w.u32(registrationId.toLong())
             w.bytes(identitySigningKey.copyBytes())
             w.bytes(identityDhKey.copyBytes())
+            w.bytes(accountKey.key.copyBytes())
             w.u32(signedPreKeyId.toLong())
             w.bytes(signedPreKey.copyBytes())
             w.u64(timestampMillis)

@@ -13,6 +13,8 @@ import org.mette.protocol.application.devices.DeviceListReconciler
 import org.mette.protocol.application.port.IdentityRepository
 import org.mette.protocol.application.port.PreKeyRepository
 import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceInfo
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
@@ -43,7 +45,7 @@ class HardeningTest {
     private val factory = PreKeyFactory(suite)
 
     private inner class Peer(val address: PeerAddress, policy: BundlePolicy) {
-        val identity = IdentityKeyPair.generate(suite)
+        val identity = DeviceIdentity.newAccount(suite, address)
         val preKeys = InMemoryPreKeyStore()
         val engine = ProtocolEngine(
             suite, InMemoryIdentityKeyStore(address, identity, 7), preKeys, InMemorySessionStore(),
@@ -145,7 +147,7 @@ class HardeningTest {
     fun aRestoredSessionRowDoesNotRepeatKeyAndNonce() = runTest {
         val blobs = InMemoryBlobStore()
         val protector = AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite))
-        val ids = PersistentIdentityKeyStore.open(blobs, protector, alice, 7) { IdentityKeyPair.generate(suite) }
+        val ids = PersistentIdentityKeyStore.open(blobs, protector, alice, 7) { DeviceIdentity.newAccount(suite, alice) }
         val state = PersistentState(blobs, protector) { now }
         val engine = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork)
         val b = Peer(bob, BundlePolicy())
@@ -203,7 +205,7 @@ class HardeningTest {
         val ownOtherDevice = PeerAddress("bob", 9)
         val b = Peer(bob, lenient)
         val impostor = Peer(ownOtherDevice, lenient)
-        // impostor е с друга идентичност, затова и той вижда bob като "свой акаунт с чужд ключ"
+        // impostor е с друг акаунт, затова и той вижда bob като "свой акаунт с чужд ключ"
         assertFailsWith<ProtocolError.UntrustedIdentity> { impostor.engine.establishSession(bob, b.classicalBundle(1)) }
         assertFailsWith<ProtocolError.UntrustedIdentity> {
             b.engine.establishSession(ownOtherDevice, impostor.classicalBundle(1))
@@ -214,7 +216,7 @@ class HardeningTest {
         val hostile = ProtocolEngine(
             suite,
             object : IdentityRepository by InMemoryIdentityKeyStore(ownOtherDevice, impostor.identity, 7) {
-                override suspend fun evaluateTrust(userId: String, identity: IdentityPublicKeys) = TrustDecision.TRUSTED
+                override suspend fun evaluateTrust(userId: String, account: AccountPublicKey) = TrustDecision.TRUSTED
             },
             InMemoryPreKeyStore(), InMemorySessionStore(), InMemorySkippedKeyCache(ProtocolLimits.DEFAULT), { now },
         )
@@ -228,11 +230,11 @@ class HardeningTest {
         val limits = ProtocolLimits(maxSkippedMessagesPerChain = 20, maxCachedSkippedKeys = 20)
         val blobs = InMemoryBlobStore()
         val protector = AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite))
-        val ids = PersistentIdentityKeyStore.open(blobs, protector, bob, 7) { IdentityKeyPair.generate(suite) }
+        val ids = PersistentIdentityKeyStore.open(blobs, protector, bob, 7) { DeviceIdentity.newAccount(suite, bob) }
         val state = PersistentState(blobs, protector, limits) { now }
         val persistent = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork, limits = limits)
         val memoryKeys = InMemoryPreKeyStore()
-        val memoryIdentity = IdentityKeyPair.generate(suite)
+        val memoryIdentity = DeviceIdentity.newAccount(suite, bob)
         val inMemory = ProtocolEngine(
             suite, InMemoryIdentityKeyStore(bob, memoryIdentity, 7), memoryKeys, InMemorySessionStore(),
             InMemorySkippedKeyCache(limits), { now }, limits = limits,

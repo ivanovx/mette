@@ -8,10 +8,13 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.InternalMetteApi
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.account.DeviceCertificate
+import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.keys.PreKeyBundle
 
 /**
- * Проверка bundle без trust state: структура, версия, suite, адрес, възраст, DH ключове и подпис.
+ * Проверка bundle без trust state: структура, версия, suite, адрес, възраст, DH ключове, сертификатът на
+ * устройството от акаунта и подписите на устройството.
  */
 public class PreKeyBundleVerifier(
     private val suite: CryptoSuite,
@@ -37,6 +40,11 @@ public class PreKeyBundleVerifier(
             throw ProtocolError.PostQuantumUnavailable()
         }
 
+        suite.requireValidCertificate(
+            bundle.certificate,
+            bundle.address,
+            IdentityPublicKeys(bundle.identitySigningKey, bundle.identityDhKey),
+        )
         suite.requireValidSignature(
             bundle.identitySigningKey,
             bundle.signedPayload(),
@@ -57,7 +65,7 @@ public class PreKeyBundleVerifier(
                 bundle.identitySigningKey,
                 PreKeyBundle.oneTimeMlKemSignedPayload(
                     bundle.address, bundle.registrationId, bundle.identitySigningKey, bundle.identityDhKey,
-                    bundle.signedPreKeyId, lastResort,
+                    bundle.certificate.accountKey, bundle.signedPreKeyId, lastResort,
                 ),
                 checkNotNull(bundle.lastResortMlKemPreKeySignature),
                 PreKeyBundle.lastResortMlKemSigningDomain(bundle.suiteId),
@@ -96,3 +104,16 @@ public fun CryptoSuite.requireValidSignature(
     }
     if (!valid) throw ProtocolError.InvalidSignature()
 }
+
+/** Проверява, че [certificate] удостоверява [keys] за устройството [device]; иначе [ProtocolError.InvalidSignature]. */
+@InternalMetteApi
+public fun CryptoSuite.requireValidCertificate(
+    certificate: DeviceCertificate,
+    device: PeerAddress,
+    keys: IdentityPublicKeys,
+): Unit = requireValidSignature(
+    certificate.accountKey.key,
+    DeviceCertificate.statement(device, keys),
+    certificate.signature,
+    DeviceCertificate.SIGNING_DOMAIN,
+)

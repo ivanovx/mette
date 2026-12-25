@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,9 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.jvm.AeadKind
 import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.application.PreKeyBundleValidator
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.DeviceCertificate
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.keys.PreKeyBundle
@@ -30,19 +34,22 @@ class PreKeyBundleValidatorTest {
     private val factory = PreKeyFactory(suite)
     private val now = 1_800_000_000_000L
 
-    // Боб е един потребител с ЕДНА идентичност и две устройства.
-    private val bobIdentity = IdentityKeyPair.generate(suite)
+    // Боб е един потребител с ЕДИН акаунт и две устройства, всяко със собствен ключ.
+    private val bobAccount = AccountKeyPair.generate(suite)
     private val bobAddr = PeerAddress("bob", 2)
     private val bobPhone = PeerAddress("bob", 3)
+    private val bobIdentity = DeviceIdentity.create(suite, bobAddr, bobAccount)
+    private val bobPhoneIdentity = DeviceIdentity.create(suite, bobPhone, bobAccount)
     private val bobReg = 4242
 
-    // Алиса също има идентичност, споделена между устройствата ѝ; това е устройство 1.
-    private val aliceIdentity = IdentityKeyPair.generate(suite)
+    // Алиса също има акаунт, общ за устройствата ѝ; това е устройство 1.
+    private val aliceAccount = AccountKeyPair.generate(suite)
+    private val aliceIdentity = DeviceIdentity.create(suite, PeerAddress("alice", 1), aliceAccount)
     private val aliceStore = InMemoryIdentityKeyStore(PeerAddress("alice", 1), aliceIdentity, 1)
     private val validator = PreKeyBundleValidator(suite, aliceStore)
 
     private fun bundleFor(
-        identity: IdentityKeyPair,
+        identity: DeviceIdentity,
         address: PeerAddress,
         reg: Int = bobReg,
         ts: Long = now,
@@ -55,7 +62,9 @@ class PreKeyBundleValidatorTest {
 
     private fun bobBundle(ts: Long = now, withOtp: Boolean = true) = bundleFor(bobIdentity, bobAddr, ts = ts, withOtp = withOtp)
 
-    private fun keysOf(b: PreKeyBundle) = IdentityPublicKeys(b.identitySigningKey, b.identityDhKey)
+    private fun accountOf(b: PreKeyBundle) = b.certificate.accountKey
+
+    private fun deviceKeysOf(b: PreKeyBundle) = IdentityPublicKeys(b.identitySigningKey, b.identityDhKey)
 
     /** Нов bundle със заменени полета и СЪЩИЯ подпис — за тест на tamper-detection. */
     private fun PreKeyBundle.with(
@@ -64,13 +73,14 @@ class PreKeyBundleValidatorTest {
         registrationId: Int = this.registrationId,
         identitySigningKey: PublicKeyBytes = this.identitySigningKey,
         identityDhKey: PublicKeyBytes = this.identityDhKey,
+        certificate: DeviceCertificate = this.certificate,
         signedPreKeyId: Int = this.signedPreKeyId,
         signedPreKey: PublicKeyBytes = this.signedPreKey,
         timestamp: Long = this.signedPreKeyTimestampMillis,
         signature: ByteArray = this.signedPreKeySignature,
         oneTimePreKey: PublicKeyBytes? = this.oneTimePreKey,
     ) = PreKeyBundle(
-        version, suiteId, address, registrationId, identitySigningKey, identityDhKey,
+        version, suiteId, address, registrationId, identitySigningKey, identityDhKey, certificate,
         signedPreKeyId, signedPreKey, timestamp, signature,
         if (oneTimePreKey == null) null else (oneTimePreKeyId ?: 0), oneTimePreKey,
     )
@@ -83,7 +93,7 @@ class PreKeyBundleValidatorTest {
         val decoded = PreKeyBundle.decode(bundle.encode()) // и през wire кодирането
         assertEquals(TrustDecision.FIRST_USE, validator.validate(bobAddr, decoded, now).trust)
 
-        aliceStore.recordIdentity(bobAddr.userId, keysOf(bundle))
+        aliceStore.recordIdentity(bobAddr.userId, accountOf(bundle))
         assertEquals(TrustDecision.TRUSTED, validator.validate(bobAddr, decoded, now).trust)
     }
 
@@ -93,50 +103,71 @@ class PreKeyBundleValidatorTest {
     fun secondDeviceOfTrustedUserIsTrustedWithoutNewTofu() = runTest {
         val first = bobBundle()
         assertEquals(TrustDecision.FIRST_USE, validator.validate(bobAddr, first, now).trust)
-        aliceStore.recordIdentity(bobAddr.userId, keysOf(first))
+        aliceStore.recordIdentity(bobAddr.userId, accountOf(first))
 
-        // друго устройство на Боб: собствени prekeys и registrationId, СЪЩАТА идентичност
-        val phone = bundleFor(bobIdentity, bobPhone, reg = 9001)
+        // друго устройство на Боб: собствени ключове, prekeys и registrationId, СЪЩИЯТ акаунт
+        val phone = bundleFor(bobPhoneIdentity, bobPhone, reg = 9001)
+        assertNotEquals(deviceKeysOf(first), deviceKeysOf(phone))
         assertEquals(TrustDecision.TRUSTED, validator.validate(bobPhone, phone, now).trust)
-        assertEquals(keysOf(first), aliceStore.getRemoteIdentity("bob"))
+        assertEquals(accountOf(first), aliceStore.getRemoteIdentity("bob"))
     }
 
     @Test
     fun deviceWithDifferentIdentityIsFlaggedEvenIfUserIsKnown() = runTest {
-        aliceStore.recordIdentity("bob", keysOf(bobBundle()))
-        val rogue = bundleFor(IdentityKeyPair.generate(suite), bobPhone, reg = 9001)
+        aliceStore.recordIdentity("bob", accountOf(bobBundle()))
+        val rogue = bundleFor(DeviceIdentity.newAccount(suite, bobPhone), bobPhone, reg = 9001)
         assertFailsWith<ProtocolError.UntrustedIdentity> { validator.validate(bobPhone, rogue, now) }
     }
 
     @Test
-    fun sameSigningKeyButDifferentDhKeyIsAChangedIdentity() = runTest {
+    fun certificateIsBoundToTheDeviceAddress() = runTest {
+        // ключът на bob.2 е удостоверен само за bob.2; представен като bob.3 не минава
+        val moved = bundleFor(bobIdentity, bobPhone, reg = 9001)
+        assertFailsWith<ProtocolError.InvalidSignature> { validator.validate(bobPhone, moved, now) }
+    }
+
+    @Test
+    fun deviceKeysCannotBeMovedToAnotherAccount() = runTest {
+        // сървърът закача ключовете на устройството на Боб към свой акаунт със собствен, валиден сертификат:
+        // подписът на устройството покрива ключа на акаунта, затова подмяната се хваща
+        val evil = AccountKeyPair.generate(suite)
         val b = bobBundle()
-        aliceStore.recordIdentity("bob", keysOf(b))
-        // валиден подпис от истинския подписващ ключ, но с друг DH идентичен ключ
+        val foreignCertificate = DeviceCertificate.issue(suite, evil, bobAddr, deviceKeysOf(b))
+        assertFailsWith<ProtocolError.InvalidSignature> {
+            validator.validate(bobAddr, b.with(certificate = foreignCertificate), now)
+        }
+        assertNull(aliceStore.getRemoteIdentity("bob"))
+    }
+
+    @Test
+    fun sameSigningKeyButDifferentDhKeyIsRejectedByTheCertificate() = runTest {
+        val b = bobBundle()
+        aliceStore.recordIdentity("bob", accountOf(b))
+        // валиден подпис от истинския подписващ ключ на устройството, но с друг DH ключ: акаунтът не го е удостоверил
         val evilDh = freshDh()
         val payload = PreKeyBundle.signedPayload(
-            b.address, b.registrationId, b.identitySigningKey, evilDh,
+            b.address, b.registrationId, b.identitySigningKey, evilDh, accountOf(b),
             b.signedPreKeyId, b.signedPreKey, b.signedPreKeyTimestampMillis,
         )
-        val sig = suite.signer.sign(bobIdentity.signing.privateKey, payload, PreKeyBundle.signingDomain(1, suite.suiteId))
+        val sig = suite.signer.sign(bobIdentity.keys.signing.privateKey, payload, PreKeyBundle.signingDomain(1, suite.suiteId))
         val forged = b.with(identityDhKey = evilDh, signature = sig)
-        assertFailsWith<ProtocolError.UntrustedIdentity> { validator.validate(bobAddr, forged, now) }
+        assertFailsWith<ProtocolError.InvalidSignature> { validator.validate(bobAddr, forged, now) }
     }
 
     @Test
     fun ownOtherDevicesAreTrustedAutomaticallyAndForeignKeysAreNot() = runTest {
         val mine = PeerAddress("alice", 2)
-        val ownDevice = bundleFor(aliceIdentity, mine, reg = 55)
+        val ownDevice = bundleFor(DeviceIdentity.create(suite, mine, aliceAccount), mine, reg = 55)
         assertEquals(TrustDecision.TRUSTED, validator.validate(mine, ownDevice, now).trust)
 
-        val impostor = bundleFor(IdentityKeyPair.generate(suite), mine, reg = 55)
+        val impostor = bundleFor(DeviceIdentity.newAccount(suite, mine), mine, reg = 55)
         assertFailsWith<ProtocolError.UntrustedIdentity> { validator.validate(mine, impostor, now) }
     }
 
     @Test
     fun ownAccountIdentityCannotBeOverwritten() = runTest {
         assertFailsWith<IllegalArgumentException> {
-            aliceStore.recordIdentity("alice", IdentityKeyPair.generate(suite).publicKeys)
+            aliceStore.recordIdentity("alice", AccountKeyPair.generate(suite).publicKey)
         }
     }
 
@@ -183,7 +214,7 @@ class PreKeyBundleValidatorTest {
     fun signatureFromAnotherDomainIsRejected() = runTest {
         val b = bobBundle()
         val foreign = suite.signer.sign(
-            bobIdentity.signing.privateKey,
+            bobIdentity.keys.signing.privateKey,
             b.signedPayload(),
             DomainContext(1, DomainPurposes.PREKEY_BUNDLE, byteArrayOf(suite.suiteId.toByte())),
         )
@@ -219,14 +250,14 @@ class PreKeyBundleValidatorTest {
     @Test
     fun changedIdentityIsRejectedOrFlaggedByPolicyAndNothingIsStored() = runTest {
         val bundle = bobBundle()
-        val impostor = IdentityKeyPair.generate(suite)
-        aliceStore.recordIdentity("bob", impostor.publicKeys) // запазена е друга идентичност
+        val impostor = AccountKeyPair.generate(suite).publicKey
+        aliceStore.recordIdentity("bob", impostor) // запазен е друг акаунт
 
         assertFailsWith<ProtocolError.UntrustedIdentity> { validator.validate(bobAddr, bundle, now) }
 
         val lenient = PreKeyBundleValidator(suite, aliceStore, BundlePolicy(identityChangePolicy = IdentityChangePolicy.ALLOW_WITH_FLAG))
         assertEquals(TrustDecision.UNTRUSTED_CHANGED_KEY, lenient.validate(bobAddr, bundle, now).trust)
-        assertEquals(impostor.publicKeys, aliceStore.getRemoteIdentity("bob")) // не е презаписана
+        assertEquals(impostor, aliceStore.getRemoteIdentity("bob")) // не е презаписан
     }
 
     @Test
@@ -258,7 +289,7 @@ class PreKeyStoreTest {
 
     @Test
     fun signedPreKeyRoundTripThroughStore() = runTest {
-        val identity = IdentityKeyPair.generate(suite)
+        val identity = DeviceIdentity.newAccount(suite, PeerAddress("a", 1))
         val spk = factory.generateSignedPreKey(identity, PeerAddress("a", 1), 1, 3, 1_000)
         val store = InMemoryPreKeyStore()
         store.storeSignedPreKey(spk)

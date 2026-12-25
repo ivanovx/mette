@@ -13,9 +13,12 @@ import org.mette.protocol.ProtocolError
 import org.mette.protocol.codec.BinaryReader
 import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.codec.peerAddress
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceInfo
 import org.mette.protocol.domain.account.IdentityKeyPair
-import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.keys.LastResortMlKemPreKey
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyRecord
 import org.mette.protocol.domain.keys.OneTimePreKeyRecord
@@ -63,8 +66,9 @@ internal inline fun <T> decoding(block: () -> T): T =
  *                  [ | mlKemPrivate[2400] | mlKemPublic[1184] | mlKemSignature[64] ] (v2)
  * OneTimePreKey  = ver | id u32 | private[32] | public[32]
  * IdentityPair   = ver | signingPriv[32] | signingPub[32] | dhPriv[32] | dhPub[32]
- * LocalIdentity  = ver | address | registrationId u32 | IdentityPair-body
- * RemoteIdentity = ver | signingPub[32] | dhPub[32]
+ * LocalIdentity  = ver (2) | address | registrationId u32 | IdentityPair-body (ключовете на устройството)
+ *                  | accountKey[32] | certificateSignature[64] | opt(accountSigningPriv[32])
+ * RemoteIdentity = ver (2) | accountKey[32]
  * Devices        = ver | count u16 | (deviceId u32 | registrationId u32) * count
  * opt(x)         = 0 | 1 x
  * ```
@@ -73,6 +77,7 @@ internal object StateCodec {
     private const val VERSION = 1
     private const val SESSION_VERSION = 3
     private const val SIGNED_PREKEY_VERSION_ML_KEM = 2
+    private const val IDENTITY_VERSION = 2
     private const val KEY = PublicKeyBytes.SIZE
     private const val SIGNATURE = 64
     private const val ML_KEM_PRIVATE = MlKem768KeyPair.PRIVATE_KEY_SIZE
@@ -81,7 +86,7 @@ internal object StateCodec {
     private const val MAX_SESSION_ID_BYTES = 64
     private const val MAX_DEVICES = 1024
 
-    class LocalIdentity(val address: PeerAddress, val registrationId: Int, val identity: IdentityKeyPair)
+    class LocalIdentity(val address: PeerAddress, val registrationId: Int, val identity: DeviceIdentity)
 
     // ------------------------------------------------------------ SessionRecord
 
@@ -273,13 +278,22 @@ internal object StateCodec {
 
     // ------------------------------------------------------------ identities
 
-    fun encodeLocalIdentity(address: PeerAddress, registrationId: Int, identity: IdentityKeyPair): ByteArray {
-        val w = BinaryWriter(256)
+    fun encodeLocalIdentity(address: PeerAddress, registrationId: Int, identity: DeviceIdentity): ByteArray {
+        val w = BinaryWriter(384)
         try {
-            w.u8(VERSION)
+            w.u8(IDENTITY_VERSION)
             w.peerAddress(address)
             w.u32(registrationId.toLong())
-            writeIdentityPair(w, identity)
+            writeIdentityPair(w, identity.keys)
+            w.bytes(identity.certificate.accountKey.key.copyBytes())
+            w.bytes(identity.certificate.signature)
+            val account = identity.account
+            if (account == null) {
+                w.u8(0)
+            } else {
+                w.u8(1)
+                account.signing.privateKey.withBytes { w.bytes(it) }
+            }
             return w.toByteArray()
         } finally {
             w.wipe()
@@ -289,17 +303,26 @@ internal object StateCodec {
     fun decodeLocalIdentity(bytes: ByteArray): LocalIdentity =
         decoding {
             val r = BinaryReader(bytes)
-            r.version()
+            if (r.versionValue() != IDENTITY_VERSION) throw ProtocolError.MalformedPacket()
             val address = r.peerAddress()
             val registrationId = r.nonNegativeInt()
-            val identity = readIdentityPair(r)
+            val keys = readIdentityPair(r)
+            var account: AccountKeyPair? = null
             try {
+                val accountKey = AccountPublicKey(PublicKeyBytes(r.bytes(KEY)))
+                val certificate = DeviceCertificate(accountKey, r.bytes(SIGNATURE))
+                account = when (r.u8()) {
+                    0 -> null
+                    1 -> AccountKeyPair(KeyPairBytes(SecretBytes.adopt(r.bytes(KEY)), accountKey.key))
+                    else -> throw ProtocolError.MalformedPacket()
+                }
                 r.requireFullyConsumed()
+                LocalIdentity(address, registrationId, DeviceIdentity(keys, certificate, account))
             } catch (t: Throwable) {
-                identity.close()
+                keys.close()
+                account?.close()
                 throw t
             }
-            LocalIdentity(address, registrationId, identity)
         }
 
     fun encodeIdentityPair(identity: IdentityKeyPair): ByteArray {
@@ -354,21 +377,20 @@ internal object StateCodec {
         }
     }
 
-    fun encodeRemoteIdentity(keys: IdentityPublicKeys): ByteArray {
-        val w = BinaryWriter(80)
-        w.u8(VERSION)
-        w.bytes(keys.signingKey.copyBytes())
-        w.bytes(keys.dhKey.copyBytes())
+    fun encodeRemoteIdentity(account: AccountPublicKey): ByteArray {
+        val w = BinaryWriter(48)
+        w.u8(IDENTITY_VERSION)
+        w.bytes(account.key.copyBytes())
         return w.toByteArray()
     }
 
-    fun decodeRemoteIdentity(bytes: ByteArray): IdentityPublicKeys =
+    fun decodeRemoteIdentity(bytes: ByteArray): AccountPublicKey =
         decoding {
             val r = BinaryReader(bytes)
-            r.version()
-            val keys = IdentityPublicKeys(PublicKeyBytes(r.bytes(KEY)), PublicKeyBytes(r.bytes(KEY)))
+            if (r.versionValue() != IDENTITY_VERSION) throw ProtocolError.MalformedPacket()
+            val account = AccountPublicKey(PublicKeyBytes(r.bytes(KEY)))
             r.requireFullyConsumed()
-            keys
+            account
         }
 
     // ------------------------------------------------------------ devices

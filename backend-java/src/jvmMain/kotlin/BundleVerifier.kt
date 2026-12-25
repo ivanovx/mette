@@ -5,6 +5,7 @@ import org.mette.crypto.CryptoException
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.account.AccountPublicKey
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.trust.BundlePolicy
@@ -13,7 +14,8 @@ import org.mette.protocol.wire.decode
 
 /**
  * Проверка на качени bundles: структура, версия, разрешен suite, адрес = автентикираният потребител/устройство,
- * възраст, валидност на ключовете и подпис. По желание сверява със закачената идентичност на акаунта.
+ * възраст, валидност на ключовете, сертификатът на устройството и подписите. По желание сверява ключа на акаунта
+ * със закачения за потребителя.
  */
 public class BundleVerifier
     @JvmOverloads
@@ -38,22 +40,15 @@ public class BundleVerifier
             authenticatedUserId: String,
             authenticatedDeviceId: Int,
             nowMillis: Long,
-            pinnedIdentitySigningKey: ByteArray? = null,
-            pinnedIdentityDhKey: ByteArray? = null): VerifiedBundle {
+            pinnedAccountKey: ByteArray? = null): VerifiedBundle {
                 
             val bundle = PreKeyBundle.decode(bundleBytes)
             val verifier = verifiers[bundle.suiteId] ?: throw ProtocolError.HandshakeFailed()
             
             verifier.verify(PeerAddress(authenticatedUserId, authenticatedDeviceId), bundle, nowMillis)
 
-            if (pinnedIdentitySigningKey != null &&
-                !ConstantTime.contentEquals(pinnedIdentitySigningKey, bundle.identitySigningKey.copyBytes())
-            ) {
-                throw ProtocolError.UntrustedIdentity()
-            }
-            
-            if (pinnedIdentityDhKey != null &&
-                !ConstantTime.contentEquals(pinnedIdentityDhKey, bundle.identityDhKey.copyBytes())
+            if (pinnedAccountKey != null &&
+                !ConstantTime.contentEquals(pinnedAccountKey, bundle.certificate.accountKey.key.copyBytes())
             ) {
                 throw ProtocolError.UntrustedIdentity()
             }
@@ -64,6 +59,7 @@ public class BundleVerifier
                 registrationId = bundle.registrationId,
                 signingKey = bundle.identitySigningKey.copyBytes(),
                 dhKey = bundle.identityDhKey.copyBytes(),
+                account = bundle.certificate.accountKey.key.copyBytes(),
                 signedPreKeyId = bundle.signedPreKeyId,
                 signedPreKeyTimestampMillis = bundle.signedPreKeyTimestampMillis,
                 oneTimePreKeyId = bundle.oneTimePreKeyId,
@@ -79,6 +75,7 @@ public class BundleVerifier
             registrationId: Int,
             identitySigningKey: ByteArray,
             identityDhKey: ByteArray,
+            accountKey: ByteArray,
             preKey: OneTimeMlKemPreKeyUpload,
         ) {
             require(registrationId >= 0) { "registrationId must be non-negative" }
@@ -94,12 +91,18 @@ public class BundleVerifier
             } catch (e: IllegalArgumentException) {
                 throw ProtocolError.InvalidPublicKey(e)
             }
+            val account = try {
+                AccountPublicKey(PublicKeyBytes(accountKey))
+            } catch (e: IllegalArgumentException) {
+                throw ProtocolError.InvalidPublicKey(e)
+            }
             verifiers.getValue(suiteId).verifyDhPublicKey(dhKey)
             val payload = PreKeyBundle.oneTimeMlKemSignedPayload(
                 PeerAddress(authenticatedUserId, authenticatedDeviceId),
                 registrationId,
                 signingKey,
                 dhKey,
+                account,
                 preKey.id,
                 preKey.publicKey,
             )

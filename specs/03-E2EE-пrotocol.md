@@ -176,10 +176,10 @@ classDiagram
 
     class IdentityKeyStore {
         <<interface>>
-        +getLocalIdentity(): IdentityKeyPair
+        +getLocalIdentity(): DeviceIdentity
         +getRegistrationId(): Int
-        +evaluateTrust(peer: PeerAddress, identityKey: ByteArray): TrustDecision
-        +recordIdentity(peer: PeerAddress, identityKey: ByteArray)
+        +evaluateTrust(userId: String, account: AccountPublicKey): TrustDecision
+        +recordIdentity(userId: String, account: AccountPublicKey)
     }
 
     class PreKeyStore {

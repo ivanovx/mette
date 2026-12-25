@@ -19,7 +19,7 @@ import org.mette.protocol.application.port.SessionRepository
 import org.mette.protocol.application.port.SkippedKeyCache
 import org.mette.protocol.application.port.StoredProtocolDelivery
 import org.mette.protocol.application.port.UnitOfWork
-import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.account.AccountPublicKey
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.trust.BundlePolicy
 
@@ -107,12 +107,12 @@ public class ProtocolEngine(
     public suspend fun resetSession(peer: PeerAddress): Unit = resets.reset(peer)
 
     /**
-     * Потребителят потвърди НОВАТА идентичност на [userId] (след [ProtocolError.UntrustedIdentity] или предупреждение
+     * Потребителят потвърди НОВИЯ ключ на акаунта на [userId] (след [ProtocolError.UntrustedIdentity] или предупреждение
      * [TrustDecision.UNTRUSTED_CHANGED_KEY]): нулира сесиите към [devices] (старите са вързани към стария ключ) и чак
-     * тогава записва новата идентичност. При срив по средата следващият опит отново пита потребителя — безопасно.
+     * тогава записва новия ключ. При срив по средата следващият опит отново пита потребителя — безопасно.
      */
-    public suspend fun acceptIdentityChange(userId: String, identity: IdentityPublicKeys, devices: List<PeerAddress>): Unit =
-        resets.acceptIdentityChange(userId, identity, devices)
+    public suspend fun acceptIdentityChange(userId: String, account: AccountPublicKey, devices: List<PeerAddress>): Unit =
+        resets.acceptIdentityChange(userId, account, devices)
 
     public suspend fun encrypt(peer: PeerAddress, plaintext: ByteArray, appContext: ByteArray = ByteArray(0)): ByteArray =
         send.encrypt(peer, plaintext, appContext)

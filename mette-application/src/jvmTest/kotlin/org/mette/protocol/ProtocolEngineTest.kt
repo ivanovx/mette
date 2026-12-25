@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -13,8 +14,10 @@ import org.mette.crypto.jvm.AeadKind
 import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.application.fanout.FanOutExecutor
 import org.mette.protocol.application.fanout.FanOutPlanner
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.DeviceCertificate
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceInfo
-import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.trust.TrustDecision
@@ -35,8 +38,9 @@ class Party(
     private val registrationId: Int,
     now: Long,
     limits: ProtocolLimits = ProtocolLimits.DEFAULT,
-    val identity: IdentityKeyPair = IdentityKeyPair.generate(suite),
+    val account: AccountKeyPair = AccountKeyPair.generate(suite),
 ) {
+    val identity: DeviceIdentity = DeviceIdentity.create(suite, address, account)
     val identityStore = InMemoryIdentityKeyStore(address, identity, registrationId)
     val preKeyStore = InMemoryPreKeyStore()
     val sessionStore = InMemorySessionStore()
@@ -65,8 +69,8 @@ class ProtocolEngineTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)
     private val now = 1_800_000_000_000L
 
-    private fun party(user: String, device: Int, reg: Int, limits: ProtocolLimits = ProtocolLimits.DEFAULT, identity: IdentityKeyPair? = null) =
-        Party(suite, PeerAddress(user, device), reg, now, limits, identity ?: IdentityKeyPair.generate(suite))
+    private fun party(user: String, device: Int, reg: Int, limits: ProtocolLimits = ProtocolLimits.DEFAULT, account: AccountKeyPair? = null) =
+        Party(suite, PeerAddress(user, device), reg, now, limits, account ?: AccountKeyPair.generate(suite))
 
     private fun msg(s: String) = s.encodeToByteArray()
     private fun txt(b: ByteArray) = b.decodeToString()
@@ -93,8 +97,8 @@ class ProtocolEngineTest {
         assertEquals(2, typeOf(first)) // PREKEY_MESSAGE
         assertEquals("hi bob", txt(bob.engine.decrypt(alice.address, first)))
         assertEquals(0, bob.preKeyStore.oneTimePreKeyCount()) // консумиран след успех
-        assertEquals(alice.identity.publicKeys, bob.identityStore.getRemoteIdentity("alice"))
-        assertEquals(bob.identity.publicKeys, alice.identityStore.getRemoteIdentity("bob"))
+        assertEquals(alice.identity.accountKey, bob.identityStore.getRemoteIdentity("alice"))
+        assertEquals(bob.identity.accountKey, alice.identityStore.getRemoteIdentity("bob"))
 
         val reply = bob.engine.encrypt(alice.address, msg("hi alice"))
         assertEquals(1, typeOf(reply))
@@ -217,19 +221,34 @@ class ProtocolEngineTest {
         val badSignature = original.signature.also { it[0] = (it[0].toInt() xor 1).toByte() }
         val forged = PreKeyMessage(
             original.version, original.suiteId, original.sender, original.registrationId, original.identitySigningKey,
-            original.identityDhKey, original.ephemeralKey, original.signedPreKeyId, original.oneTimePreKeyId, badSignature, original.inner,
+            original.identityDhKey, original.certificate, original.ephemeralKey, original.signedPreKeyId, original.oneTimePreKeyId, badSignature, original.inner,
         ).encode()
         assertFailsWith<ProtocolError.InvalidSignature> { bob.engine.decrypt(alice.address, forged) }
+
+        fun withCertificate(certificate: DeviceCertificate) = PreKeyMessage(
+            original.version, original.suiteId, original.sender, original.registrationId, original.identitySigningKey,
+            original.identityDhKey, certificate, original.ephemeralKey, original.signedPreKeyId, original.oneTimePreKeyId,
+            original.signature, original.inner,
+        ).encode()
+
+        // ключовете на устройството на Алиса, удостоверени от чужд акаунт: подписът на устройството покрива акаунта
+        val mallory = AccountKeyPair.generate(suite)
+        val reCertified = DeviceCertificate.issue(suite, mallory, original.sender, alice.identity.keys.publicKeys)
+        assertFailsWith<ProtocolError.InvalidSignature> { bob.engine.decrypt(alice.address, withCertificate(reCertified)) }
+
+        // невалиден подпис на сертификата
+        val badCertificate = DeviceCertificate(original.certificate.accountKey, ByteArray(DeviceCertificate.SIGNATURE_SIZE))
+        assertFailsWith<ProtocolError.InvalidSignature> { bob.engine.decrypt(alice.address, withCertificate(badCertificate)) }
 
         // подателят от транспорта не съвпада с вградения
         assertFailsWith<ProtocolError.HandshakeFailed> { bob.engine.decrypt(PeerAddress("alice", 9), first) }
 
         // съобщение, адресирано до друго устройство на Боб (подписът е вързан към получателя)
-        val bob3 = party("bob", 3, 33, identity = bob.identity)
+        val bob3 = party("bob", 3, 33, account = bob.account)
         assertFailsWith<ProtocolError.InvalidSignature> { bob3.engine.decrypt(alice.address, first) }
 
         // сменена идентичност на Алиса спрямо запазената
-        bob.identityStore.recordIdentity("alice", IdentityKeyPair.generate(suite).publicKeys)
+        bob.identityStore.recordIdentity("alice", AccountKeyPair.generate(suite).publicKey)
         assertFailsWith<ProtocolError.UntrustedIdentity> { bob.engine.decrypt(alice.address, first) }
 
         assertEquals(1, bob.preKeyStore.oneTimePreKeyCount()) // нищо от горното не е консумирало prekey
@@ -289,9 +308,9 @@ class ProtocolEngineTest {
     @Test
     fun fanOutToAllDevicesOfBobAndToMyOtherDevice() = runTest {
         val alice1 = party("alice", 1, 11)
-        val alice4 = party("alice", 4, 14, identity = alice1.identity)
+        val alice4 = party("alice", 4, 14, account = alice1.account)
         val bob2 = party("bob", 2, 22)
-        val bob3 = party("bob", 3, 33, identity = bob2.identity)
+        val bob3 = party("bob", 3, 33, account = bob2.account)
 
         val directory = InMemoryDeviceDirectory()
         directory.setDevices("bob", listOf(DeviceInfo(2, 22), DeviceInfo(3, 33)))
@@ -308,8 +327,9 @@ class ProtocolEngineTest {
             alice4.address to alice4.publishBundle(),
         )
         plan.needingSession.forEach { alice1.engine.establishSession(it.address, bundles.getValue(it.address)) }
-        // второто устройство на Боб споделя идентичността => доверено без нов TOFU
-        assertEquals(TrustDecision.TRUSTED, alice1.identityStore.evaluateTrust("bob", bob3.identity.publicKeys))
+        // второто устройство на Боб е от същия акаунт => доверено без нов TOFU, макар ключът му да е свой
+        assertEquals(TrustDecision.TRUSTED, alice1.identityStore.evaluateTrust("bob", bob3.identity.accountKey))
+        assertNotEquals(bob2.identity.keys.publicKeys, bob3.identity.keys.publicKeys)
 
         val ready = planner.plan("bob")
         assertEquals(3, ready.ready.size)

@@ -13,10 +13,10 @@ val protector = AeadAtRestProtector(suite, masterKey)
 
 val identities = PersistentIdentityKeyStore.open(
     blobs, protector, PeerAddress(userId, deviceId), registrationId,
-) { IdentityKeyPair.generate(suite) }                    // първия път създава, после чете записаното
+) { DeviceIdentity.newAccount(suite, PeerAddress(userId, deviceId)) } // първия път: нов акаунт + ключ на устройството
 val state = PersistentState(blobs, protector) { nowMillis() }
 
-val engine = ProtocolEngine(suite, identities, state.preKeys, state.sessions, state.skippedKeys, { nowMillis() })
+val engine = ProtocolEngine(suite, identities, state.preKeys, state.sessions, state.skippedKeys, { nowMillis() }, state.unitOfWork)
 val prekeys = PreKeyManager(suite, identities, state.preKeys) { nowMillis() }
 val planner = FanOutPlanner(identities, state.devices, state.sessions)
 ```
@@ -66,15 +66,17 @@ showQr(session.request.encode())                         // 58 байта
 val pending = session.accept(ProvisioningEnvelope.decode(api.waitForEnvelope()))
 showCode(pending.verificationCode)                       // потребителят го сравнява с кода на основното устройство
 val provisioned = pending.confirm()                      // САМО ако кодовете съвпадат; иначе pending.close()
-// после: PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) { provisioned.identity }
+// после: PersistentIdentityKeyStore.open(blobs, protector, provisioned.address, newRegistrationId) { provisioned.createDeviceIdentity(suite) }
+// новото устройство генерира СВОЙ ключ; акаунтът го удостоверява с DeviceCertificate
 ```
 Основно устройство (след сканиране на QR):
 ```kotlin
 val authorizer = DeviceLinkAuthorizer(suite)
 val request = LinkingRequest.decode(qrBytes)             // първо попитай: „свързваш ли ново устройство?“
-val envelope = authorizer.authorize(request, identity, myAddress, assignedDeviceId, nowMillis())
+val account = identities.getLocalIdentity().account!!     // само устройство с ключа на акаунта може да свързва
+val envelope = authorizer.authorize(request, account, myAddress, assignedDeviceId, nowMillis())
 api.sendEnvelope(envelope.encode())
-showCode(authorizer.verificationCode(request, envelope, identity.publicKeys))
+showCode(authorizer.verificationCode(request, envelope, account.publicKey))
 ```
 QR кодът трябва да стигне до основното устройство по канал, който нападателят не може да подмени (сканиране отблизо).
 Който е видял QR кода, може да изпрати свой плик — подмяната личи само по различния код, затова сверяването не се пропуска.
@@ -83,12 +85,14 @@ QR кодът трябва да стигне до основното устро�
 
 ```kotlin
 try { engine.establishSession(address, bundle) } catch (e: ProtocolError.UntrustedIdentity) {
-    val number = SafetyNumberGenerator(suite.sha512).generateForIdentities(myStableId, myIdentity.publicKeys, theirStableId, newIdentityKeys)
+    val theirKeys = IdentityPublicKeys(bundle.identitySigningKey, bundle.identityDhKey)
+    val number = SafetyNumberGenerator(suite.sha512).generateForIdentities(myStableId, myIdentity.keys.publicKeys, theirStableId, theirKeys)
     // покажи number.formatted(); при потвърждение от потребителя:
-    engine.acceptIdentityChange(userId, newIdentityKeys, devicesOfThatUser)
+    engine.acceptIdentityChange(userId, bundle.certificate.accountKey, devicesOfThatUser)
 }
 ```
-Safety number се смята върху двата идентични ключа и стабилен идентификатор (E.164/ACI); `generate` покрива само X25519
+Доверието (TOFU) е към ключа на акаунта (`AccountPublicKey`) — нов ключ на устройство под същия акаунт не е смяна на
+идентичност. Засега safety number се смята върху двата ключа на устройството и стабилен идентификатор (E.164/ACI); `generate` покрива само X25519
 ключа и съществува за съвместимост със Signal.
 
 Първо съобщение със сменена идентичност също дава `UntrustedIdentity` от `decrypt` и не променя нищо — след потвърждение

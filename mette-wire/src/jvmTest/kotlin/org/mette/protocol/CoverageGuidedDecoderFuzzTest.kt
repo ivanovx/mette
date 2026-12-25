@@ -8,6 +8,8 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.PreKeyBundle
@@ -56,6 +58,7 @@ class CoverageGuidedDecoderFuzzTest {
                 registrationId = 3,
                 identitySigningKey = key(3),
                 identityDhKey = key(4),
+                certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
                 signedPreKeyId = 5,
                 signedPreKey = key(6),
                 signedPreKeyTimestampMillis = 1_700_000_000_000L,
@@ -68,6 +71,7 @@ class CoverageGuidedDecoderFuzzTest {
                 registrationId = 3,
                 identitySigningKey = key(3),
                 identityDhKey = key(4),
+                certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
                 signedPreKeyId = 5,
                 signedPreKey = key(6),
                 signedPreKeyTimestampMillis = 1_700_000_000_000L,
@@ -83,6 +87,7 @@ class CoverageGuidedDecoderFuzzTest {
                 registrationId = 4,
                 identitySigningKey = key(11),
                 identityDhKey = key(12),
+                certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
                 ephemeralKey = key(13),
                 signedPreKeyId = 14,
                 oneTimePreKeyId = null,
@@ -96,6 +101,7 @@ class CoverageGuidedDecoderFuzzTest {
                 registrationId = 4,
                 identitySigningKey = key(11),
                 identityDhKey = key(12),
+                certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
                 ephemeralKey = key(13),
                 signedPreKeyId = 14,
                 oneTimePreKeyId = null,

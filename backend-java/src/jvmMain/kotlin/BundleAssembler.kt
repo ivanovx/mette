@@ -59,7 +59,7 @@ public object BundleAssembler {
                 bundle.identitySigningKey,
                 PreKeyBundle.oneTimeMlKemSignedPayload(
                     bundle.address, bundle.registrationId, bundle.identitySigningKey, bundle.identityDhKey,
-                    preKey.id, preKey.publicKey,
+                    bundle.certificate.accountKey, preKey.id, preKey.publicKey,
                 ),
                 preKey.signature,
                 PreKeyBundle.oneTimeMlKemSigningDomain(bundle.suiteId),

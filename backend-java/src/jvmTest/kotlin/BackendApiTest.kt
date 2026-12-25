@@ -11,7 +11,10 @@ import org.mette.crypto.jvm.AeadKind
 import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
@@ -26,13 +29,13 @@ import org.mette.protocol.wire.encode
 class BackendApiTest {
     private val now = 1_800_000_000_000L
     private val address = PeerAddress("bob", 2)
-    private val identity = IdentityKeyPair.generate(JvmCryptoSuite.create(AeadKind.AES_256_GCM))
+    private val identity = DeviceIdentity.newAccount(JvmCryptoSuite.create(AeadKind.AES_256_GCM), address)
     private val verifier = BundleVerifier()
 
     private fun bundleBytes(
         kind: AeadKind = AeadKind.AES_256_GCM,
         ts: Long = now,
-        who: IdentityKeyPair = identity,
+        who: DeviceIdentity = identity,
     ): ByteArray {
         val suite = JvmCryptoSuite.create(kind)
         val factory = PreKeyFactory(suite)
@@ -51,7 +54,7 @@ class BackendApiTest {
             assertEquals(22, verified.registrationId)
             assertEquals(7, verified.signedPreKeyId)
             assertNull(verified.oneTimePreKeyId)
-            assertContentEquals(identity.signing.publicKey.copyBytes(), verified.identitySigningKey)
+            assertContentEquals(identity.keys.signing.publicKey.copyBytes(), verified.identitySigningKey)
         }
     }
 
@@ -66,10 +69,19 @@ class BackendApiTest {
         val original = PreKeyBundle.decode(bundleBytes())
         val tampered = PreKeyBundle(
             original.version, original.suiteId, original.address, original.registrationId + 1,
-            original.identitySigningKey, original.identityDhKey, original.signedPreKeyId, original.signedPreKey,
-            original.signedPreKeyTimestampMillis, original.signedPreKeySignature,
+            original.identitySigningKey, original.identityDhKey, original.certificate, original.signedPreKeyId,
+            original.signedPreKey, original.signedPreKeyTimestampMillis, original.signedPreKeySignature,
         ).encode()
         assertFailsWith<ProtocolError.InvalidSignature> { verifier.verifyUpload(tampered, "bob", 2, now) }
+
+        // сертификат от друг акаунт: ключовете на устройството не са удостоверени от него
+        val foreign = DeviceIdentity.newAccount(JvmCryptoSuite.create(AeadKind.AES_256_GCM), address)
+        val reCertified = PreKeyBundle(
+            original.version, original.suiteId, original.address, original.registrationId,
+            original.identitySigningKey, original.identityDhKey, foreign.certificate, original.signedPreKeyId,
+            original.signedPreKey, original.signedPreKeyTimestampMillis, original.signedPreKeySignature,
+        ).encode()
+        assertFailsWith<ProtocolError.InvalidSignature> { verifier.verifyUpload(reCertified, "bob", 2, now) }
 
         val unsupportedSuite = bundleBytes().also { it[1] = 9 }
         assertFailsWith<ProtocolError.HandshakeFailed> { verifier.verifyUpload(unsupportedSuite, "bob", 2, now) }
@@ -87,17 +99,14 @@ class BackendApiTest {
     }
 
     @Test
-    fun pinnedIdentityMustMatch() {
+    fun pinnedAccountKeyMustMatch() {
         val bytes = bundleBytes()
-        verifier.verifyUpload(bytes, "bob", 2, now, identity.signing.publicKey.copyBytes(), identity.dh.publicKey.copyBytes())
-        verifier.verifyUpload(bytes, "bob", 2, now, null, null)
+        verifier.verifyUpload(bytes, "bob", 2, now, identity.accountKey.key.copyBytes())
+        verifier.verifyUpload(bytes, "bob", 2, now, null)
 
-        val other = IdentityKeyPair.generate(JvmCryptoSuite.create(AeadKind.AES_256_GCM))
+        val other = AccountKeyPair.generate(JvmCryptoSuite.create(AeadKind.AES_256_GCM))
         assertFailsWith<ProtocolError.UntrustedIdentity> {
-            verifier.verifyUpload(bytes, "bob", 2, now, other.signing.publicKey.copyBytes(), null)
-        }
-        assertFailsWith<ProtocolError.UntrustedIdentity> {
-            verifier.verifyUpload(bytes, "bob", 2, now, null, other.dh.publicKey.copyBytes())
+            verifier.verifyUpload(bytes, "bob", 2, now, other.publicKey.key.copyBytes())
         }
     }
 
@@ -134,7 +143,8 @@ class BackendApiTest {
             val upload = factory.signOneTimeMlKemPreKey(identity, address, 22, record)
             verifier.verifyOneTimeMlKemPreKeyUpload(
                 suite.suiteId, "bob", 2, 22,
-                identity.signing.publicKey.copyBytes(), identity.dh.publicKey.copyBytes(), upload,
+                identity.keys.signing.publicKey.copyBytes(), identity.keys.dh.publicKey.copyBytes(),
+                identity.accountKey.key.copyBytes(), upload,
             )
             val assembled = BundleAssembler.withOneTimeMlKemPreKey(bundleBytes(), upload)
             val bundle = PreKeyBundle.decode(assembled)
@@ -156,7 +166,8 @@ class BackendApiTest {
             assertFailsWith<ProtocolError.InvalidSignature> {
                 verifier.verifyOneTimeMlKemPreKeyUpload(
                     suite.suiteId, "bob", 2, 22,
-                    identity.signing.publicKey.copyBytes(), identity.dh.publicKey.copyBytes(), badUpload,
+                    identity.keys.signing.publicKey.copyBytes(), identity.keys.dh.publicKey.copyBytes(),
+                identity.accountKey.key.copyBytes(), badUpload,
                 )
             }
         } finally {
@@ -196,7 +207,7 @@ class BackendApiTest {
         assertEquals(1, message.suiteId)
         assertNull(message.senderUserId)
 
-        val preKey = PreKeyMessage(1, 1, PeerAddress("alice", 1), 77, key(1), key(2), key(3), 5, null, ByteArray(64), inner).encode()
+        val preKey = PreKeyMessage(1, 1, PeerAddress("alice", 1), 77, key(1), key(2), DeviceCertificate(AccountPublicKey(key(4)), ByteArray(64)), key(3), 5, null, ByteArray(64), inner).encode()
         val info = PacketInspector.inspect(preKey)
         assertEquals(PacketKind.PREKEY_MESSAGE, info.kind)
         assertEquals("alice", info.senderUserId)

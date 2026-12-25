@@ -1,7 +1,7 @@
 package org.mette.protocol.application.port
 
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.account.AccountPublicKey
 import org.mette.protocol.domain.handshake.HandshakeKeys
 import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SkippedKeyPut
@@ -41,10 +41,10 @@ public interface ProtocolTransaction {
      */
     public fun acceptHandshake(keys: HandshakeKeys)
 
-    /** Запазената идентичност на друг потребител или `null`. Собствената идентичност не се пази тук. */
-    public fun remoteIdentity(userId: String): IdentityPublicKeys?
+    /** Запазеният ключ на акаунта на друг потребител или `null`. Собственият не се пази тук. */
+    public fun remoteIdentity(userId: String): AccountPublicKey?
 
-    public fun recordRemoteIdentity(userId: String, identity: IdentityPublicKeys)
+    public fun recordRemoteIdentity(userId: String, account: AccountPublicKey)
 
     /** Шифротекстове, върнати от `encryptForOutbox`. */
     public val outbox: DeliveryRecords

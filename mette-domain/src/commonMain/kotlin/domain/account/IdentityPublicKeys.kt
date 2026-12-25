@@ -3,8 +3,8 @@ package org.mette.protocol.domain.account
 import org.mette.crypto.PublicKeyBytes
 
 /**
- * Публичната идентичност на ПОТРЕБИТЕЛЯ (обща за всичките му устройства): [signingKey] (Ed25519) подписва
- * prekeys, [dhKey] (X25519) участва в X3DH и в safety number-а.
+ * Публичната идентичност на едно УСТРОЙСТВО: [signingKey] (Ed25519) подписва prekeys и PreKeyMessage, [dhKey]
+ * (X25519) участва в X3DH. Идентичността на потребителя е [AccountPublicKey].
  */
 public class IdentityPublicKeys(
     public val signingKey: PublicKeyBytes,

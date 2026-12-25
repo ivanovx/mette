@@ -8,6 +8,8 @@ import kotlin.test.assertIs
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
 import org.mette.protocol.domain.session.PacketType
 import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.wire.InboundPacket
@@ -17,10 +19,11 @@ import org.mette.protocol.wire.encode
 
 class PreKeyMessageCodecTest {
     private fun key(b: Int) = PublicKeyBytes(ByteArray(32) { b.toByte() })
+    private val cert = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 })
     private val inner = WirePacket(1, 1, PacketType.MESSAGE, key(9), 0, 0, ByteArray(20) { 4 })
 
     private fun message(otp: Int?) = PreKeyMessage(
-        1, 1, PeerAddress("alice", 1), 77, key(1), key(2), key(3), 5, otp, ByteArray(64) { 7 }, inner,
+        1, 1, PeerAddress("alice", 1), 77, key(1), key(2), cert, key(3), 5, otp, ByteArray(64) { 7 }, inner,
     )
 
     @Test
@@ -39,7 +42,7 @@ class PreKeyMessageCodecTest {
     fun versionTwoMessageCarriesMlKemCiphertextAroundTheVersionOneRatchetPacket() {
         val ciphertext = ByteArray(MlKem768Encapsulation.CIPHERTEXT_SIZE) { 3 }
         val message = PreKeyMessage(
-            ProtocolVersion.V2, 1, PeerAddress("alice", 1), 77, key(1), key(2), key(3),
+            ProtocolVersion.V2, 1, PeerAddress("alice", 1), 77, key(1), key(2), cert, key(3),
             5, null, ByteArray(64) { 7 }, inner, 14, ciphertext,
         )
         val encoded = message.encode()
@@ -67,16 +70,17 @@ class PreKeyMessageCodecTest {
     @Test
     fun trailingBytesAndBadFlagAreRejected() {
         assertFailsWith<ProtocolError.MalformedPacket> { PreKeyMessage.decode(message(null).encode() + byteArrayOf(0)) }
-        // флагът за one-time prekey е на фиксирано място: 3 + (lp userId 4+5) + 4 (deviceId) + 4 (reg) + 96 (ключове) + 4 (spk id)
+        // флагът за one-time prekey е на фиксирано място: 3 + (lp userId 4+5) + 4 (deviceId) + 4 (reg)
+        // + 64 (ключове на устройството) + 96 (сертификат) + 32 (ефемерен ключ) + 4 (spk id)
         val encoded = message(null).encode()
-        encoded[3 + 4 + 5 + 4 + 4 + 96 + 4] = 2
+        encoded[3 + 4 + 5 + 4 + 4 + 64 + 96 + 32 + 4] = 2
         assertFailsWith<ProtocolError.MalformedPacket> { PreKeyMessage.decode(encoded) }
     }
 
     @Test
     fun innerPacketMustMatchVersionAndSuite() {
         assertFailsWith<IllegalArgumentException> {
-            PreKeyMessage(1, 2, PeerAddress("a", 1), 1, key(1), key(2), key(3), 1, null, ByteArray(64), inner)
+            PreKeyMessage(1, 2, PeerAddress("a", 1), 1, key(1), key(2), cert, key(3), 1, null, ByteArray(64), inner)
         }
     }
 

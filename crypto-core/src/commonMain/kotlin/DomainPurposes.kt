@@ -12,6 +12,7 @@ public object DomainPurposes {
     public const val SIGNED_ML_KEM_PREKEY: String = "sig/signed-ml-kem-prekey"
     public const val LAST_RESORT_ML_KEM_PREKEY: String = "sig/last-resort-ml-kem-prekey"
     public const val PREKEY_BUNDLE: String = "sig/prekey-bundle"
+    public const val DEVICE_CERTIFICATE: String = "sig/device-certificate"
     public const val SENDER_KEY_CHAIN: String = "group/sender-key-chain"
     public const val ATTACHMENT_KEY: String = "media/attachment"
     public const val MEDIA_FRAME_KEY: String = "media/frame"

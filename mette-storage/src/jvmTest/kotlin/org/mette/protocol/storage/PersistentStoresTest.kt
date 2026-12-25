@@ -18,8 +18,9 @@ import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceInfo
-import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.session.SkippedKeyPut
 import org.mette.protocol.domain.trust.TrustDecision
@@ -111,7 +112,7 @@ class PersistentStoresTest {
     @Test
     fun preKeysSurviveARestartAndLoadedCopiesAreIndependent() = runTest {
         val factory = PreKeyFactory(suite)
-        val identity = IdentityKeyPair.generate(suite)
+        val identity = DeviceIdentity.newAccount(suite, PeerAddress("bob", 2))
         val spk = factory.generateSignedPreKey(identity, PeerAddress("bob", 2), 22, 5, 1_000)
         val otps = factory.generateOneTimePreKeys(10, 3)
         val first = state().preKeys
@@ -136,34 +137,37 @@ class PersistentStoresTest {
     @Test
     fun theIdentityIsCreatedOnceAndRestoredAfterwards() = runTest {
         val address = PeerAddress("alice", 1)
-        val first = PersistentIdentityKeyStore.open(blobs, protector, address, 11) { IdentityKeyPair.generate(suite) }
-        val keys = first.getLocalIdentity().publicKeys
+        val first = PersistentIdentityKeyStore.open(blobs, protector, address, 11) { DeviceIdentity.newAccount(suite, address) }
+        val keys = first.getLocalIdentity().keys.publicKeys
+        val certificate = first.getLocalIdentity().certificate
 
         // втори път: подадените новa идентичност и registrationId се игнорират
-        val second = PersistentIdentityKeyStore.open(blobs, protector, address, 99) { IdentityKeyPair.generate(suite) }
-        assertEquals(keys, second.getLocalIdentity().publicKeys)
+        val second = PersistentIdentityKeyStore.open(blobs, protector, address, 99) { DeviceIdentity.newAccount(suite, address) }
+        assertEquals(keys, second.getLocalIdentity().keys.publicKeys)
+        assertEquals(certificate, second.getLocalIdentity().certificate)
+        assertNotNull(second.getLocalIdentity().account) // първото устройство на акаунта пази ключа му
         assertEquals(11, second.getRegistrationId())
         assertEquals(address, second.getLocalAddress())
 
         assertFailsWith<ProtocolError.StorageError> {
-            PersistentIdentityKeyStore.open(blobs, protector, PeerAddress("alice", 2), 1) { IdentityKeyPair.generate(suite) }
+            PersistentIdentityKeyStore.open(blobs, protector, PeerAddress("alice", 2), 1) { DeviceIdentity.newAccount(suite, PeerAddress("alice", 2)) }
         }
     }
 
     @Test
     fun trustDecisionsPersistPerUser() = runTest {
         val address = PeerAddress("alice", 1)
-        val bob = IdentityKeyPair.generate(suite).publicKeys
-        val store = PersistentIdentityKeyStore.open(blobs, protector, address, 11) { IdentityKeyPair.generate(suite) }
+        val bob = AccountKeyPair.generate(suite).publicKey
+        val store = PersistentIdentityKeyStore.open(blobs, protector, address, 11) { DeviceIdentity.newAccount(suite, address) }
         assertEquals(TrustDecision.FIRST_USE, store.evaluateTrust("bob", bob))
         store.recordIdentity("bob", bob)
 
-        val restarted = PersistentIdentityKeyStore.open(blobs, protector, address, 11) { IdentityKeyPair.generate(suite) }
+        val restarted = PersistentIdentityKeyStore.open(blobs, protector, address, 11) { DeviceIdentity.newAccount(suite, address) }
         assertEquals(TrustDecision.TRUSTED, restarted.evaluateTrust("bob", bob))
-        assertEquals(TrustDecision.UNTRUSTED_CHANGED_KEY, restarted.evaluateTrust("bob", IdentityKeyPair.generate(suite).publicKeys))
+        assertEquals(TrustDecision.UNTRUSTED_CHANGED_KEY, restarted.evaluateTrust("bob", AccountKeyPair.generate(suite).publicKey))
         assertEquals(bob, restarted.getRemoteIdentity("bob"))
-        // собственият акаунт се сравнява с локалната идентичност и не може да се презапише
-        assertEquals(TrustDecision.TRUSTED, restarted.evaluateTrust("alice", restarted.getLocalIdentity().publicKeys))
+        // собственият акаунт се сравнява с ключа от сертификата на устройството и не може да се презапише
+        assertEquals(TrustDecision.TRUSTED, restarted.evaluateTrust("alice", restarted.getLocalIdentity().accountKey))
         assertFailsWith<IllegalArgumentException> { restarted.recordIdentity("alice", bob) }
     }
 
@@ -171,12 +175,10 @@ class PersistentStoresTest {
     fun concurrentFirstTrustForDifferentDeviceIdentitiesHasOneWinner() = runTest {
         val address = PeerAddress("alice", 1)
         val store = PersistentIdentityKeyStore.open(blobs, protector, address, 11) {
-            IdentityKeyPair.generate(suite)
+            DeviceIdentity.newAccount(suite, address)
         }
-        val firstPair = IdentityKeyPair.generate(suite)
-        val secondPair = IdentityKeyPair.generate(suite)
-        val first = firstPair.publicKeys
-        val second = secondPair.publicKeys
+        val first = AccountKeyPair.generate(suite).publicKey
+        val second = AccountKeyPair.generate(suite).publicKey
         val start = CompletableDeferred<Unit>()
 
         val results = listOf(first, second).map { candidate ->
@@ -192,8 +194,6 @@ class PersistentStoresTest {
         assertEquals(1, completed.count { it.exceptionOrNull() is ProtocolError.UntrustedIdentity })
         val stored = assertNotNull(store.getRemoteIdentity("bob"))
         assertTrue(stored == first || stored == second)
-        firstPair.close()
-        secondPair.close()
         store.close()
     }
 

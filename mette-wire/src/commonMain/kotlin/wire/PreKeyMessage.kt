@@ -11,6 +11,8 @@ import org.mette.protocol.ProtocolLimits
 import org.mette.protocol.codec.BinaryReader
 import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.codec.peerAddress
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
 import org.mette.protocol.domain.session.PacketType
 import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.domain.session.requireHandshakeShape
@@ -19,13 +21,15 @@ import org.mette.protocol.domain.session.requireHandshakeShape
  * Първото съобщение на инициатора (packetType = 2): носи X3DH данните плюс обикновено съобщение ([inner]).
  * Инициаторът го праща за ВСЯКО съобщение, докато не получи отговор (първото може да се изгуби).
  *
- * Подписът от Ed25519 идентичния ключ доказва притежание на подписващия ключ и вързва подателя, получателя
- * (адрес на устройството), registrationId, идентичните ключове, ефемерния ключ и използваните prekey ids.
+ * Идентичните ключове са на устройството на подателя; [certificate] доказва, че акаунтът му го е одобрил.
+ * Подписът от Ed25519 ключа на устройството доказва притежание на подписващия ключ и вързва подателя, получателя
+ * (адрес на устройството), registrationId, ключовете на устройството, ключа на акаунта, ефемерния ключ и
+ * използваните prekey ids.
  *
  * Wire layout (big-endian):
  * ```
  * version u8 | suiteId u8 | packetType u8 (= 2) | sender address | registrationId u32
- * identitySigningKey[32] | identityDhKey[32] | ephemeralKey[32]
+ * identitySigningKey[32] | identityDhKey[32] | accountKey[32] | certificateSignature[64] | ephemeralKey[32]
  * signedPreKeyId u32 | hasOneTimePreKey u8 (0|1) [ | oneTimePreKeyId u32 ]
  * [ V2: oneTimeMlKemPreKeyId u32 | mlKemCiphertext[1088] ]
  * [ V3: hasOneTimeMlKemPreKey u8 (0 = резервният ключ) [ | oneTimeMlKemPreKeyId u32 ] | mlKemCiphertext[1088] ]
@@ -39,6 +43,7 @@ public class PreKeyMessage(
     public val registrationId: Int,
     public val identitySigningKey: PublicKeyBytes,
     public val identityDhKey: PublicKeyBytes,
+    public val certificate: DeviceCertificate,
     public val ephemeralKey: PublicKeyBytes,
     public val signedPreKeyId: Int,
     public val oneTimePreKeyId: Int?,
@@ -72,7 +77,7 @@ public class PreKeyMessage(
     public val oneTimeMlKemCiphertext: ByteArray? get() = mlKemCiphertextBytes?.copyOf()
 
     public fun encode(): ByteArray {
-        val w = BinaryWriter(512 + (mlKemCiphertextBytes?.size ?: 0) + inner.encodedSize)
+        val w = BinaryWriter(608 + (mlKemCiphertextBytes?.size ?: 0) + inner.encodedSize)
         w.u8(version)
         w.u8(suiteId)
         w.u8(PacketType.PREKEY_MESSAGE.code)
@@ -80,6 +85,7 @@ public class PreKeyMessage(
         w.u32(registrationId.toLong())
         w.bytes(identitySigningKey.copyBytes())
         w.bytes(identityDhKey.copyBytes())
+        w.deviceCertificate(certificate)
         w.bytes(ephemeralKey.copyBytes())
         w.u32(signedPreKeyId.toLong())
         if (oneTimePreKeyId != null) {
@@ -119,6 +125,7 @@ public class PreKeyMessage(
             registrationId: Int,
             identitySigningKey: PublicKeyBytes,
             identityDhKey: PublicKeyBytes,
+            accountKey: AccountPublicKey,
             ephemeralKey: PublicKeyBytes,
             signedPreKeyId: Int,
             oneTimePreKeyId: Int?,
@@ -127,12 +134,13 @@ public class PreKeyMessage(
             version: Int = if (oneTimeMlKemPreKeyId == null) ProtocolVersion.V1 else ProtocolVersion.V2,
         ): ByteArray {
             requireHandshakeShape(version, oneTimeMlKemPreKeyId, oneTimeMlKemCiphertext)
-            val w = BinaryWriter(256)
+            val w = BinaryWriter(288)
             w.peerAddress(sender)
             w.peerAddress(recipient)
             w.u32(registrationId.toLong())
             w.bytes(identitySigningKey.copyBytes())
             w.bytes(identityDhKey.copyBytes())
+            w.bytes(accountKey.key.copyBytes())
             w.bytes(ephemeralKey.copyBytes())
             w.u32(signedPreKeyId.toLong())
             if (oneTimePreKeyId != null) {
@@ -159,6 +167,7 @@ public class PreKeyMessage(
             val registrationId = r.nonNegativeInt()
             val signingKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
             val dhKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
+            val certificate = r.deviceCertificate()
             val ephemeral = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
             val signedPreKeyId = r.nonNegativeInt()
             val oneTimeId: Int? = when (r.u8()) {
@@ -182,7 +191,7 @@ public class PreKeyMessage(
             r.requireFullyConsumed()
             if (inner.version != innerVersion(version) || inner.suiteId != suiteId) throw ProtocolError.MalformedPacket()
             return PreKeyMessage(
-                version, suiteId, sender, registrationId, signingKey, dhKey, ephemeral,
+                version, suiteId, sender, registrationId, signingKey, dhKey, certificate, ephemeral,
                 signedPreKeyId, oneTimeId, signature, inner, oneTimeMlKemId, oneTimeMlKemCiphertext,
             )
         }

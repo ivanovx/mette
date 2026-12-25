@@ -14,6 +14,7 @@ import org.mette.protocol.domain.session.SessionStarts
 import org.mette.protocol.domain.session.SessionState
 import org.mette.protocol.domain.session.SkippedKeyPut
 import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.domain.trust.requireValidCertificate
 import org.mette.protocol.domain.trust.requireValidSignature
 import org.mette.protocol.wire.PreKeyMessage
 
@@ -52,7 +53,7 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
         // 1) подпис на инициатора, вързан към НАШЕТО устройство
         val payload = PreKeyMessage.signedPayload(
             message.sender, local, message.registrationId, message.identitySigningKey, message.identityDhKey,
-            message.ephemeralKey, message.signedPreKeyId, message.oneTimePreKeyId,
+            message.certificate.accountKey, message.ephemeralKey, message.signedPreKeyId, message.oneTimePreKeyId,
             message.oneTimeMlKemPreKeyId, message.oneTimeMlKemCiphertext, message.version,
         )
         suite.requireValidSignature(
@@ -60,13 +61,18 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
             PreKeyMessage.signingDomain(message.version, message.suiteId),
         )
 
-        // 2) доверие (по потребител); нищо не се записва преди успех
-        val remoteKeys = IdentityPublicKeys(message.identitySigningKey, message.identityDhKey)
+        // 2) устройството е одобрено от акаунта, на който подателят се представя
+        suite.requireValidCertificate(
+            message.certificate, message.sender, IdentityPublicKeys(message.identitySigningKey, message.identityDhKey),
+        )
+
+        // 3) доверие (по потребител, върху ключа на акаунта); нищо не се записва преди успех
+        val remoteKeys = message.certificate.accountKey
         val trust = identities.evaluateTrust(from.userId, remoteKeys)
         val allowChangedIdentity = reportsTrust && context.identityChanges.mayChangeIdentity(from, local)
         if (trust == TrustDecision.UNTRUSTED_CHANGED_KEY && !allowChangedIdentity) throw ProtocolError.UntrustedIdentity()
 
-        // 3-4) нашите prekeys (само четене) и X3DH
+        // 4-5) нашите prekeys (само четене) и X3DH
         val acquired = ArrayList<AutoCloseable>(3)
         val initial = try {
             respondToHandshake(local, from, message, acquired)
@@ -74,7 +80,7 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
             acquired.forEach { it.close() } // prekey записите са независими копия и не са нужни след X3DH
         }
 
-        // 5) дешифриране на вътрешното съобщение; при грешка нищо не е променено и one-time prekey-ят остава
+        // 6) дешифриране на вътрешното съобщение; при грешка нищо не е променено и one-time prekey-ят остава
         val outcome = try {
             context.ratchet.decrypt(local, initial, message.inner, appContext)
         } finally {
@@ -93,7 +99,7 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
                 if (transactions != null) {
                     val ownAccount = from.userId == local.userId
                     // собствената идентичност не е в таблицата на отдалечените; тя не се сменя
-                    val ownKeys = if (ownAccount) identities.getLocalIdentity().publicKeys else null
+                    val ownKeys = if (ownAccount) identities.getLocalIdentity().accountKey else null
                     committedTrust = transactions.transaction { tx ->
                         // доверието се проверява наново в транзакцията: друг handshake може да го е променил
                         val current = TrustDecision.of(ownKeys ?: tx.remoteIdentity(from.userId), remoteKeys)
@@ -148,7 +154,7 @@ internal class AcceptPreKeyMessage(private val context: EngineContext, private v
         else preKeys.loadOneTimeMlKemPreKey(oneTimeMlKemId) ?: throw ProtocolError.HandshakeFailed()
         oneTimeMlKemPreKey?.let { acquired += it }
 
-        val identity = identities.getLocalIdentity()
+        val identity = identities.getLocalIdentity().keys
         val classicalSecret = try {
             context.x3dh.respond(identity, signedPreKey, oneTimePreKey, message.identityDhKey, message.ephemeralKey)
         } catch (e: CryptoException.InvalidPublicKey) {

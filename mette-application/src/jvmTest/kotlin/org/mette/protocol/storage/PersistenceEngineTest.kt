@@ -19,7 +19,7 @@ import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
 import org.mette.protocol.application.port.ProtocolDeliveryStatus
 import org.mette.protocol.application.port.UnitOfWork
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.wire.InboundPacket
@@ -57,7 +57,7 @@ class PersistentNode private constructor(
         ): PersistentNode {
             val protector = AeadAtRestProtector(suite, master)
             val identityStore = PersistentIdentityKeyStore.open(blobs, protector, address, registrationId) {
-                IdentityKeyPair.generate(suite)
+                DeviceIdentity.newAccount(suite, address)
             }
             val state = PersistentState(blobs, protector, limits) { NOW }
             val engine = ProtocolEngine(
@@ -125,14 +125,14 @@ class PersistenceEngineTest {
     fun theConversationSurvivesRestartsOfBothSides() = runTest {
         var alice = openAlice()
         var bob = openBob()
-        val aliceKeys = alice.identityStore.getLocalIdentity().publicKeys
+        val aliceKeys = alice.identityStore.getLocalIdentity().keys.publicKeys
         handshake(alice, bob)
 
         repeat(3) { round ->
             // рестарт на двете страни: нови обекти върху същата база и същия главен ключ
             alice = openAlice()
             bob = openBob()
-            assertEquals(aliceKeys, alice.identityStore.getLocalIdentity().publicKeys) // идентичността е възстановена
+            assertEquals(aliceKeys, alice.identityStore.getLocalIdentity().keys.publicKeys) // идентичността е възстановена
             assertEquals("a$round", txt(bob.engine.decrypt(alice.address, alice.engine.encrypt(bob.address, msg("a$round")))))
             assertEquals("b$round", txt(alice.engine.decrypt(bob.address, bob.engine.encrypt(alice.address, msg("b$round")))))
         }
@@ -160,7 +160,7 @@ class PersistenceEngineTest {
         assertEquals("retry after storage failure", txt(bob.engine.decrypt(alice.address, firstMessage)))
         assertTrue(bob.engine.hasSession(alice.address))
         assertNull(bob.state.preKeys.loadOneTimePreKey(1))
-        assertEquals(alice.identityStore.getLocalIdentity().publicKeys, bob.identityStore.getRemoteIdentity(aliceAddress.userId))
+        assertEquals(alice.identityStore.getLocalIdentity().accountKey, bob.identityStore.getRemoteIdentity(aliceAddress.userId))
     }
 
     @Test
@@ -171,7 +171,7 @@ class PersistenceEngineTest {
             protector,
             bobAddress,
             22,
-        ) { IdentityKeyPair.generate(suite) }
+        ) { DeviceIdentity.newAccount(suite, bobAddress) }
         val state = PersistentState(bobBlobs, protector) { PersistentNode.NOW }
         assertInitialMessageRejectedWithoutPartialCommit(remoteIdentity, state, state.unitOfWork)
     }
@@ -183,7 +183,7 @@ class PersistenceEngineTest {
             AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite)),
             bobAddress,
             22,
-        ) { IdentityKeyPair.generate(suite) }
+        ) { DeviceIdentity.newAccount(suite, bobAddress) }
         val state = PersistentState(bobBlobs, AeadAtRestProtector(suite, bobMaster)) { PersistentNode.NOW }
         assertInitialMessageRejectedWithoutPartialCommit(remoteIdentity, state, state.unitOfWork)
     }
@@ -191,7 +191,7 @@ class PersistenceEngineTest {
     @Test
     fun persistentStoresWithoutUnitOfWorkAreRejectedBeforeFirstCommit() = runTest {
         val protector = AeadAtRestProtector(suite, bobMaster)
-        val identities = PersistentIdentityKeyStore.open(bobBlobs, protector, bobAddress, 22) { IdentityKeyPair.generate(suite) }
+        val identities = PersistentIdentityKeyStore.open(bobBlobs, protector, bobAddress, 22) { DeviceIdentity.newAccount(suite, bobAddress) }
         val state = PersistentState(bobBlobs, protector) { PersistentNode.NOW }
         assertInitialMessageRejectedWithoutPartialCommit(identities, state, null)
     }
@@ -385,7 +385,7 @@ class PersistenceEngineTest {
             PersistentState(bobBlobs, wrong) { PersistentNode.NOW }.sessions.load(aliceAddress)
         }
         assertFailsWith<ProtocolError.StorageError> {
-            PersistentIdentityKeyStore.open(bobBlobs, wrong, bobAddress, 22) { IdentityKeyPair.generate(suite) }
+            PersistentIdentityKeyStore.open(bobBlobs, wrong, bobAddress, 22) { DeviceIdentity.newAccount(suite, bobAddress) }
         }
         // правилният ключ още работи
         assertNotNull(openBob().state.sessions.load(aliceAddress))

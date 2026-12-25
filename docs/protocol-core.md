@@ -8,7 +8,7 @@ The Mette pairwise E2EE protocol is split into four modules by layer: `:mette-do
 | `org.mette.protocol.domain.session` | ratchet state (`SessionRecord`, `SessionState`, `RatchetChain`), `RatchetKdf`, `MessageCipher`, AAD, the encrypted message (`WirePacket` with its canonical header), the ML-KEM ratchet, skipped-key models and the read-only `SkippedKeyLookup` port |
 | `org.mette.protocol.domain.handshake` | `X3dh`, `PqXdh`, `HandshakeKeys` |
 | `org.mette.protocol.domain.keys` | `PreKeyBundle` and its signed payloads, prekey records, uploads, `PreKeyFactory`, `PreKeyPolicy` |
-| `org.mette.protocol.domain.account` | identity keys, devices, device linking and provisioning, including `LinkingRequest` and `ProvisioningEnvelope` |
+| `org.mette.protocol.domain.account` | account key (`AccountKeyPair`), per-device identity keys and `DeviceCertificate` (`DeviceIdentity`), devices, device linking and provisioning, including `LinkingRequest` and `ProvisioningEnvelope` |
 | `org.mette.protocol.domain.trust` | `TrustDecision`, `IdentityChangePolicy`, `BundlePolicy`, bundle validation, safety numbers |
 | `org.mette.protocol.codec` | shared byte primitives: `BinaryReader`, `BinaryWriter`, peer address encoding |
 | `org.mette.protocol.wire` | `PreKeyMessage`, `InboundPacket`, and `encode`/`decode` extensions that translate domain models to and from bytes |
@@ -80,7 +80,7 @@ The use cases, `SessionRatchetService`, `X3dh`, `IdentityChangeRules`, and the `
 ## Session establishment and first message
 
 1. The initiating application obtains a signed `PreKeyBundle` from its own service. A V1 bundle uses classical X3DH. A V2 bundle adds a signed one-time ML-KEM-768 prekey. A V3 bundle always carries an ML-KEM-768 key: a one-time key when one is available, otherwise the last-resort key that belongs to the signed prekey. See [Protocol version 3](#protocol-version-3).
-2. `PreKeyBundleValidator` checks version, suite, expected device address, signed-prekey age and clock skew, DH public keys, signature, and identity trust.
+2. `PreKeyBundleValidator` checks version, suite, expected device address, signed-prekey age and clock skew, DH public keys, the device certificate, signatures, and trust in the account key.
 3. `ProtocolEngine.establishSession` derives the X3DH secret for V1 or mixes X3DH and ML-KEM secrets through the V2/V3 transcript KDF, initializes the initiator's ratchet state, and persists the new session. Any existing session is archived up to `ProtocolLimits.maxArchivedSessions`.
 4. While `PendingPreKey` remains set, outbound encrypted payloads are wrapped in a signed `PreKeyMessage`. The ratchet state is saved before packet bytes are returned.
 5. The responder validates the prekey message signature and trust, loads its signed and optional one-time prekeys, derives the secret for that version, and attempts to authenticate/decrypt the inner `WirePacket`.
@@ -183,8 +183,8 @@ sequenceDiagram
 
 | Type | Role |
 |---|---|
-| `PreKeyBundle` | Signed public identity and signed-prekey material; an optional one-time prekey can be attached for a fetch |
-| `PreKeyMessage` | Initial-message envelope with the sender's public identity, ephemeral key, prekey identifiers, signature, and inner packet |
+| `PreKeyBundle` | Device identity keys, the account's `DeviceCertificate`, and signed-prekey material; an optional one-time prekey can be attached for a fetch |
+| `PreKeyMessage` | Initial-message envelope with the sender's device identity keys and certificate, ephemeral key, prekey identifiers, signature, and inner packet |
 | `WirePacket` | Ordinary pairwise ratchet packet |
 | `InboundPacket` | Parses the packet type and delegates to `PreKeyMessage` or `WirePacket` decoding |
 | `PairwiseContext` / `AadBuilder` | Binds direction, peer addresses, identity DH keys, header, suite, version, and application context into AEAD AAD |
@@ -195,6 +195,8 @@ sequenceDiagram
 `WirePacket` version 1 has a 43-byte authenticated header: version (1 byte), suite ID (1), packet type (1), ratchet public key (32), previous-chain counter (4), and message counter (4). The encoded packet then contains a 4-byte ciphertext length followed by ciphertext and AEAD tag. The nonce is not transmitted; message-key expansion derives it.
 
 `PreKeyMessage` uses packet type 2 and contains a length-prefixed inner `WirePacket` (V1 for V1/V2 messages, V3 for V3 messages). Its V2 outer format carries the selected one-time ML-KEM prekey ID and 1,088-byte encapsulation ciphertext; the initiator's signature covers both. The V2 transcript KDF mixes the 32-byte X3DH result and 32-byte ML-KEM shared secret and binds the sender/recipient addresses and registration IDs, identity and DH keys, signed-prekey data, KEM key ID/public key/ciphertext, and suite under the V2 `pqxdh/shared-secret` domain. V1 bundles and packets retain their original encoding; after a V1 or V2 handshake the ordinary Double Ratchet packet is V1. These custom formats are not Signal wire formats.
+
+Bundles and prekey messages carry a `DeviceCertificate` after the identity keys: the 32-byte account Ed25519 key and a 64-byte signature by that key over `device address | deviceSigningKey | deviceDhKey` (domain `sig/device-certificate`, independent of the suite, because one device publishes bundles in several suites). Every device signature (signed prekey, one-time and last-resort ML-KEM prekeys, the prekey message) includes the account key right after the identity DH key, so a server cannot present a device's keys under another account's certificate.
 
 The V2 bundle retains the existing signed-prekey signature and adds a separate identity signature over the one-time ML-KEM key and its ID, bound to the device address, registration ID, and identity keys. A V2 bundle without a valid signed KEM prekey is rejected. ML-KEM decapsulation has implicit rejection, so ciphertext alteration is detected when the inner packet fails AEAD authentication; the one-time private key is not consumed before that authentication succeeds. The engine serializes use of a KEM key ID, and the built-in persistent store consumes the classical and ML-KEM keys in one transaction.
 
@@ -248,9 +250,9 @@ The application is responsible for uploading the returned bundle and one-time pu
 
 ### Device linking
 
-`DeviceLinkInitiator.start()` creates a one-time ephemeral X25519 key pair and a `LinkingRequest` suitable for transfer by QR. `DeviceLinkAuthorizer.authorize()` on the primary device checks version, suite, request age, and clock skew, derives a shared secret, and encrypts the account identity into a `ProvisioningEnvelope`. The new device calls `LinkingSession.accept()` to authenticate/decrypt the envelope and verify identity-key consistency. This returns a `PendingLink`, not the identity: anyone who saw the request can produce a valid envelope, so the user must compare `PendingLink.verificationCode` with `DeviceLinkAuthorizer.verificationCode` on the primary device before `confirm()` releases the identity. The server may relay request and envelope bytes but does not learn the identity private keys.
+`DeviceLinkInitiator.start()` creates a one-time ephemeral X25519 key pair and a `LinkingRequest` suitable for transfer by QR. `DeviceLinkAuthorizer.authorize()` on the primary device checks version, suite, request age, and clock skew, derives a shared secret, and encrypts the account key into a `ProvisioningEnvelope`. The new device calls `LinkingSession.accept()` to authenticate/decrypt the envelope and verify account-key consistency. This returns a `PendingLink`, not the identity: anyone who saw the request can produce a valid envelope, so the user must compare `PendingLink.verificationCode` with `DeviceLinkAuthorizer.verificationCode` on the primary device before `confirm()` releases the `ProvisionedIdentity`. Its `createDeviceIdentity` generates the new device's own identity keys and certifies them with the account key; the device keys never leave the device. The server may relay request and envelope bytes but does not learn the account private key. (The new device still receives a copy of the account key; removing that is a later roadmap step.)
 
-The default request age is five minutes with one minute of clock skew. The request's encoded size is 58 bytes. The application assigns the new device ID. The 30-digit code detects a substituted envelope or identity. It does not help if the user is tricked into scanning an attacker's request on the primary device, which would hand over the account identity; ask for explicit confirmation before calling `authorize`.
+The default request age is five minutes with one minute of clock skew. The request's encoded size is 58 bytes. The application assigns the new device ID. The 30-digit code detects a substituted envelope or identity. It does not help if the user is tricked into scanning an attacker's request on the primary device, which would hand over the account key; ask for explicit confirmation before calling `authorize`.
 
 <!-- mermaid-checked: every participant uses `participant Id as "Label"`, no \n in aliases/messages/notes, every alt/opt/loop closed by end, no `:` inside any alias -->
 ```mermaid
@@ -262,26 +264,26 @@ sequenceDiagram
     NewDevice->>NewDevice: Create ephemeral key and link request
     NewDevice->>Primary: Transfer request through verified QR pairing
     Primary->>Primary: Check request version suite and age
-    Primary->>Primary: Derive shared key and encrypt identity payload
+    Primary->>Primary: Derive shared key and encrypt account key payload
     Primary->>Relay: Submit opaque provisioning envelope
     Relay->>NewDevice: Relay envelope bytes
-    NewDevice->>NewDevice: Authenticate envelope and verify identity consistency
+    NewDevice->>NewDevice: Authenticate envelope and verify account key consistency
     NewDevice->>Primary: User compares verification code on both screens
-    NewDevice->>NewDevice: Confirm link and persist provisioned identity
+    NewDevice->>NewDevice: Confirm link and generate certified device key
 ```
 
 ### Device directory and fan-out
 
 `DeviceListReconciler` takes the `ProtocolEngine` as its `SessionIndex`, so deletions hold the session lock; passing a raw `SessionRepository` is rejected. It validates a fresh device list (32 devices by default), deletes sessions for removed or re-registered devices, and persists the sorted list. `FanOutPlanner` constructs recipient and optional self-sync targets, marks each `READY`, `NEEDS_SESSION`, or `STALE_SESSION`, and treats an unavailable device list as an error. `FanOutExecutor` encrypts with bounded concurrency (8 by default), collects per-target `ProtocolError` failures, and propagates unrelated exceptions.
 
-Identity trust is stored per user, while sessions and prekeys are device-scoped via `PeerAddress(userId, deviceId)`. A key change can be rejected by policy and later accepted explicitly with `acceptIdentityChange`, which resets sessions for the supplied devices before recording the new identity.
+Identity trust is stored per user on the account key, while device identity keys, sessions and prekeys are device-scoped via `PeerAddress(userId, deviceId)`. A new device certified by the trusted account is not a key change. A change of account key can be rejected by policy and later accepted explicitly with `acceptIdentityChange`, which resets sessions for the supplied devices before recording the new account key.
 
-Under `IdentityChangePolicy.ALLOW_WITH_FLAG`, an inbound identity change is accepted only through `receive`, which reports it in `ReceivedMessage.newSessionTrust`. `decrypt` and `decryptToInbox` cannot report it, so they fail with `UntrustedIdentity` without changing state. A different identity for the local account is never accepted under any policy.
+Under `IdentityChangePolicy.ALLOW_WITH_FLAG`, an inbound identity change is accepted only through `receive`, which reports it in `ReceivedMessage.newSessionTrust`. `decrypt` and `decryptToInbox` cannot report it, so they fail with `UntrustedIdentity` without changing state. A different account key for the local user is never accepted under any policy.
 
 ## Optional hardening
 
 - `BundlePolicy(requirePostQuantum = true)` accepts only version-2 and version-3 (X3DH + ML-KEM-768) handshakes, outbound and inbound; classical ones fail with `ProtocolError.PostQuantumUnavailable`. The default is `false`, in which case a server can still downgrade peers that publish version-1 signed prekeys. A version-3 signed prekey cannot be downgraded.
-- `SafetyNumberGenerator.generateForIdentities` covers both the X25519 and the Ed25519 identity key. `generate` covers only the key it is given and keeps the libsignal-compatible digits. Both parties must display the same variant.
+- `SafetyNumberGenerator.generateForIdentities` covers both the X25519 and the Ed25519 device identity key (moving it to the account key is planned). `generate` covers only the key it is given and keeps the libsignal-compatible digits. Both parties must display the same variant.
 
 ## Limits and errors
 

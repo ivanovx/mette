@@ -6,6 +6,8 @@ import kotlin.test.assertContentEquals
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
 import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
@@ -30,6 +32,7 @@ class DecoderFuzzTest {
             registrationId = 3,
             identitySigningKey = key(3),
             identityDhKey = key(4),
+            certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
             signedPreKeyId = 5,
             signedPreKey = key(6),
             signedPreKeyTimestampMillis = 1_700_000_000_000L,
@@ -42,6 +45,7 @@ class DecoderFuzzTest {
             registrationId = 3,
             identitySigningKey = key(3),
             identityDhKey = key(4),
+            certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
             signedPreKeyId = 5,
             signedPreKey = key(6),
             signedPreKeyTimestampMillis = 1_700_000_000_000L,
@@ -57,6 +61,7 @@ class DecoderFuzzTest {
             registrationId = 4,
             identitySigningKey = key(11),
             identityDhKey = key(12),
+            certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
             ephemeralKey = key(13),
             signedPreKeyId = 14,
             oneTimePreKeyId = null,
@@ -70,6 +75,7 @@ class DecoderFuzzTest {
             registrationId = 4,
             identitySigningKey = key(11),
             identityDhKey = key(12),
+            certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
             ephemeralKey = key(13),
             signedPreKeyId = 14,
             oneTimePreKeyId = null,
@@ -147,11 +153,13 @@ internal fun versionThreeWireFixtures(): List<ByteArray> {
     fun packet(header: PostQuantumHeader) =
         WirePacket.adopt(3, 1, PacketType.MESSAGE, key(1), 0, 0, ByteArray(16) { 5 }, header, ByteArray(16) { 2 })
     val lastResort = PreKeyBundle(
-        3, 1, PeerAddress("bob", 1), 3, key(3), key(4), 5, key(6), 1_700_000_000_000L, ByteArray(64) { 7 },
+        3, 1, PeerAddress("bob", 1), 3, key(3), key(4), DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
+        5, key(6), 1_700_000_000_000L, ByteArray(64) { 7 },
         lastResortMlKemPreKey = kemKey, lastResortMlKemPreKeySignature = ByteArray(64) { 10 },
     )
     fun message(id: Int?) = PreKeyMessage(
-        3, 1, PeerAddress("alice", 2), 4, key(11), key(12), key(13), 14, null, ByteArray(64) { 15 },
+        3, 1, PeerAddress("alice", 2), 4, key(11), key(12), DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
+        key(13), 14, null, ByteArray(64) { 15 },
         packet(PostQuantumHeader.EMPTY), id, ByteArray(1088) { 17 },
     )
     return listOf(

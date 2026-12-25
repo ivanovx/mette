@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.ProtocolVersion
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
@@ -64,7 +64,7 @@ class PostQuantumSessionTest {
         val protector = AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite))
         val limits = ProtocolLimits(postQuantumRatchetInterval = interval)
         val state = PersistentState(blobs, protector, limits) { now }
-        val ids = PersistentIdentityKeyStore.open(blobs, protector, address, REGISTRATION) { IdentityKeyPair.generate(suite) }
+        val ids = PersistentIdentityKeyStore.open(blobs, protector, address, REGISTRATION) { DeviceIdentity.newAccount(suite, address) }
         return Node(suite, address, state, ids, ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork, limits = limits))
     }
 
@@ -113,7 +113,7 @@ class PostQuantumSessionTest {
         val bundle = b.publish(1)
         val stripped = PreKeyBundle(
             ProtocolVersion.V1, bundle.suiteId, bundle.address, bundle.registrationId, bundle.identitySigningKey,
-            bundle.identityDhKey, bundle.signedPreKeyId, bundle.signedPreKey, bundle.signedPreKeyTimestampMillis,
+            bundle.identityDhKey, bundle.certificate, bundle.signedPreKeyId, bundle.signedPreKey, bundle.signedPreKeyTimestampMillis,
             bundle.signedPreKeySignature,
         )
         assertFailsWith<ProtocolError.InvalidSignature> { a.engine.establishSession(bob, stripped) }
@@ -130,7 +130,7 @@ class PostQuantumSessionTest {
         val two = b.publish(2)
         val mixed = PreKeyBundle(
             one.version, one.suiteId, one.address, one.registrationId, one.identitySigningKey, one.identityDhKey,
-            one.signedPreKeyId, one.signedPreKey, one.signedPreKeyTimestampMillis, one.signedPreKeySignature,
+            one.certificate, one.signedPreKeyId, one.signedPreKey, one.signedPreKeyTimestampMillis, one.signedPreKeySignature,
             lastResortMlKemPreKey = two.lastResortMlKemPreKey,
             lastResortMlKemPreKeySignature = two.lastResortMlKemPreKeySignature,
         )

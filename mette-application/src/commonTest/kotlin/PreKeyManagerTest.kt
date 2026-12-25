@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 import org.mette.crypto.MlKem768KeyPair
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.application.prekeys.PreKeyManager
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.keys.PreKeyKind
@@ -35,7 +35,7 @@ class PreKeyManagerTest {
     private suspend fun fixture(): Triple<PreKeyManager, InMemoryPreKeyStore, PeerAddress> {
         val suite = testCryptoSuite()
         val address = PeerAddress("bob", 2)
-        val identities = InMemoryIdentityKeyStore(address, IdentityKeyPair.generate(suite), 22)
+        val identities = InMemoryIdentityKeyStore(address, DeviceIdentity.newAccount(suite, address), 22)
         val store = InMemoryPreKeyStore()
         return Triple(PreKeyManager(suite, identities, store) { clock }, store, address)
     }
@@ -136,11 +136,11 @@ class PreKeyManagerTest {
         val suite = testCryptoSuite()
         val bobAddress = PeerAddress("bob", 2)
         val aliceAddress = PeerAddress("alice", 1)
-        val bobStore = InMemoryIdentityKeyStore(bobAddress, IdentityKeyPair.generate(suite), 22)
+        val bobStore = InMemoryIdentityKeyStore(bobAddress, DeviceIdentity.newAccount(suite, bobAddress), 22)
         val bobPreKeys = InMemoryPreKeyStore()
         val bobEngine = ProtocolEngine(suite, bobStore, bobPreKeys, InMemorySessionStore(), InMemorySkippedKeyCache(ProtocolLimits.DEFAULT), { clock })
         val aliceEngine = ProtocolEngine(
-            suite, InMemoryIdentityKeyStore(aliceAddress, IdentityKeyPair.generate(suite), 11), InMemoryPreKeyStore(),
+            suite, InMemoryIdentityKeyStore(aliceAddress, DeviceIdentity.newAccount(suite, aliceAddress), 11), InMemoryPreKeyStore(),
             InMemorySessionStore(), InMemorySkippedKeyCache(ProtocolLimits.DEFAULT), { clock },
         )
 
@@ -182,7 +182,7 @@ class PreKeyManagerTest {
         val firstStore = PersistentState(CachingBlobStore.open(backend), protector) { clock }.preKeys
         val firstManager = PreKeyManager(
             suite,
-            InMemoryIdentityKeyStore(address, IdentityKeyPair.generate(suite), 22),
+            InMemoryIdentityKeyStore(address, DeviceIdentity.newAccount(suite, address), 22),
             firstStore,
             policy,
         ) { clock }
@@ -194,7 +194,7 @@ class PreKeyManagerTest {
         val restartedStore = PersistentState(CachingBlobStore.open(backend), protector) { clock }.preKeys
         val restartedManager = PreKeyManager(
             suite,
-            InMemoryIdentityKeyStore(address, IdentityKeyPair.generate(suite), 22),
+            InMemoryIdentityKeyStore(address, DeviceIdentity.newAccount(suite, address), 22),
             restartedStore,
             policy,
         ) { clock }
@@ -235,7 +235,7 @@ class PreKeyManagerTest {
     fun aClassicalSignedPreKeyIsReplacedAtOnceWhenPostQuantumIsEnabled() = runTest {
         val suite = testCryptoSuite()
         val address = PeerAddress("bob", 2)
-        val identities = InMemoryIdentityKeyStore(address, IdentityKeyPair.generate(suite), 22)
+        val identities = InMemoryIdentityKeyStore(address, DeviceIdentity.newAccount(suite, address), 22)
         val store = InMemoryPreKeyStore()
         val before = PreKeyManager(suite, identities, store, PreKeyPolicy(postQuantumSignedPreKeys = false)) { clock }
         assertEquals(1, PreKeyBundle.decode(assertNotNull(before.maintain(100).signedPreKeyBundle)).version)
@@ -252,7 +252,7 @@ class PreKeyManagerTest {
     private suspend fun oneTimeMlKemUploadsGiveBundlesOfVersion(version: Int, postQuantumSignedPreKeys: Boolean) {
         val suite = testCryptoSuite()
         val address = PeerAddress("bob", 2)
-        val identity = IdentityKeyPair.generate(suite)
+        val identity = DeviceIdentity.newAccount(suite, address)
         val identities = InMemoryIdentityKeyStore(address, identity, 22)
         val store = InMemoryPreKeyStore()
         val manager = PreKeyManager(
@@ -322,7 +322,7 @@ class PreKeyManagerTest {
     fun signedPreKeysCanBeListedAndDeletedOnPersistentStorage() = runTest {
         val suite = testCryptoSuite()
         val address = PeerAddress("bob", 2)
-        val identities = InMemoryIdentityKeyStore(address, IdentityKeyPair.generate(suite), 22)
+        val identities = InMemoryIdentityKeyStore(address, DeviceIdentity.newAccount(suite, address), 22)
         val protector = AeadAtRestProtector(suite, AeadAtRestProtector.generateMasterKey(suite))
         val preKeys = PersistentState(CachingBlobStore.open(FakeBlobBackend()), protector) { clock }.preKeys
         val manager = PreKeyManager(suite, identities, preKeys) { clock }

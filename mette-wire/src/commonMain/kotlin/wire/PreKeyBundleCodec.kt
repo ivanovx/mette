@@ -11,13 +11,14 @@ import org.mette.protocol.domain.keys.PreKeyBundle
 
 /** Байтовият формат на [PreKeyBundle] (описан там). */
 public fun PreKeyBundle.encode(): ByteArray {
-    val w = BinaryWriter(256)
+    val w = BinaryWriter(352)
     w.u8(version)
     w.u8(suiteId)
     w.peerAddress(address)
     w.u32(registrationId.toLong())
     w.bytes(identitySigningKey.copyBytes())
     w.bytes(identityDhKey.copyBytes())
+    w.deviceCertificate(certificate)
     w.u32(signedPreKeyId.toLong())
     w.bytes(signedPreKey.copyBytes())
     w.u64(signedPreKeyTimestampMillis)
@@ -57,6 +58,7 @@ public fun PreKeyBundle.Companion.decode(bytes: ByteArray): PreKeyBundle {
     val registrationId = r.nonNegativeInt()
     val identitySigningKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
     val identityDhKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
+    val certificate = r.deviceCertificate()
     val signedPreKeyId = r.nonNegativeInt()
     val signedPreKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
     val timestamp = r.u64()
@@ -86,7 +88,7 @@ public fun PreKeyBundle.Companion.decode(bytes: ByteArray): PreKeyBundle {
     val mlKemSignature = if (version == ProtocolVersion.V1) null else r.bytes(PreKeyBundle.SIGNATURE_SIZE)
     r.requireFullyConsumed()
     return PreKeyBundle(
-        version, suiteId, address, registrationId, identitySigningKey, identityDhKey,
+        version, suiteId, address, registrationId, identitySigningKey, identityDhKey, certificate,
         signedPreKeyId, signedPreKey, timestamp, signature, otpId, otp,
         mlKemId, mlKemKey.takeIf { hasOneTimeMlKem }, mlKemSignature.takeIf { hasOneTimeMlKem },
         mlKemKey.takeIf { !hasOneTimeMlKem }, mlKemSignature.takeIf { !hasOneTimeMlKem },

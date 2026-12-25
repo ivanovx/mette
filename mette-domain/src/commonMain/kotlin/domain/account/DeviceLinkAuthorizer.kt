@@ -17,12 +17,12 @@ public class DeviceLinkAuthorizer(
     }
 
     /**
-     * Шифрова [identity] за устройството, изпратило [request], и му определя адрес
+     * Шифрова ключа на акаунта [account] за устройството, изпратило [request], и му определя адрес
      * (`primary.userId`, [assignedDeviceId]). Идентификаторът на устройството обикновено идва от сървъра.
      */
     public fun authorize(
         request: LinkingRequest,
-        identity: IdentityKeyPair,
+        account: AccountKeyPair,
         primary: PeerAddress,
         assignedDeviceId: Int,
         nowMillis: Long,
@@ -45,7 +45,7 @@ public class DeviceLinkAuthorizer(
             } finally {
                 shared.wipe()
             }
-            val plaintext = encodePayload(PeerAddress(primary.userId, assignedDeviceId), identity)
+            val plaintext = encodePayload(PeerAddress(primary.userId, assignedDeviceId), account)
             try {
                 val aad = provisioningAad(
                     ProtocolVersion.V1, suite.suiteId, request.linkId, request.ephemeralKey, senderEphemeral.publicKey,
@@ -63,12 +63,12 @@ public class DeviceLinkAuthorizer(
 
     /**
      * Кодът, който основното устройство показва след [authorize]; потребителят го сверява с [PendingLink.verificationCode]
-     * на новото. Доказва, че новото устройство е приело точно този плик и тази идентичност. Не пази, ако потребителят е
+     * на новото. Доказва, че новото устройство е приело точно този плик и този ключ на акаунта. Не пази, ако потребителят е
      * подмамен да сканира ЧУЖДА заявка — затова приложението трябва ясно да пита „свързваш ли ново устройство?“.
      */
     public fun verificationCode(
         request: LinkingRequest,
         envelope: ProvisioningEnvelope,
-        identity: IdentityPublicKeys,
-    ): String = linkVerificationCode(suite, request, envelope, identity)
+        account: AccountPublicKey,
+    ): String = linkVerificationCode(suite, request, envelope, account)
 }

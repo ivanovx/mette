@@ -7,7 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.trust.TrustDecision
@@ -22,7 +23,7 @@ class SessionLifecycleTest {
     private val now = 1_800_000_000_000L
 
     private class Node(suite: CryptoSuite, val address: PeerAddress, private val registrationId: Int, private val clock: Long) {
-        val identity: IdentityKeyPair = IdentityKeyPair.generate(suite)
+        val identity: DeviceIdentity = DeviceIdentity.newAccount(suite, address)
         val identityStore = InMemoryIdentityKeyStore(address, identity, registrationId)
         val preKeyStore = InMemoryPreKeyStore()
         val sessionStore = InMemorySessionStore()
@@ -98,16 +99,16 @@ class SessionLifecycleTest {
         val bob = Node(suite, PeerAddress("bob", 2), 22, now)
         handshake(alice, bob)
 
-        // Боб преинсталира приложението: нова идентичност на същия адрес
+        // Боб преинсталира приложението без резервно копие: нов акаунт на същия адрес
         val reinstalledBob = Node(suite, PeerAddress("bob", 2), 23, now)
         val newBundle = reinstalledBob.bundle()
         assertFailsWith<ProtocolError.UntrustedIdentity> { alice.engine.establishSession(reinstalledBob.address, newBundle) }
         assertTrue(alice.engine.hasSession(bob.address)) // неуспешният опит не е пипнал старата сесия
 
-        // потребителят потвърждава новата идентичност (напр. след сравняване на safety number)
-        alice.engine.acceptIdentityChange("bob", reinstalledBob.identity.publicKeys, listOf(bob.address))
+        // потребителят потвърждава новия ключ на акаунта (напр. след сравняване на safety number)
+        alice.engine.acceptIdentityChange("bob", reinstalledBob.identity.accountKey, listOf(bob.address))
         assertFalse(alice.engine.hasSession(bob.address)) // старите сесии са нулирани
-        assertEquals(reinstalledBob.identity.publicKeys, alice.identityStore.getRemoteIdentity("bob"))
+        assertEquals(reinstalledBob.identity.accountKey, alice.identityStore.getRemoteIdentity("bob"))
 
         val established = alice.engine.establishSession(reinstalledBob.address, newBundle)
         assertEquals(TrustDecision.TRUSTED, established.trust)
@@ -119,7 +120,7 @@ class SessionLifecycleTest {
     fun acceptIdentityChangeValidatesItsArguments() = runTest {
         val suite = testCryptoSuite()
         val alice = Node(suite, PeerAddress("alice", 1), 11, now)
-        val keys = IdentityKeyPair.generate(suite).publicKeys
+        val keys = AccountKeyPair.generate(suite).publicKey
         assertFailsWith<IllegalArgumentException> {
             alice.engine.acceptIdentityChange("bob", keys, listOf(PeerAddress("carol", 1)))
         }

@@ -7,7 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.ProtocolVersion
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
@@ -25,7 +25,7 @@ private class PqParty(
     private val registrationId: Int,
     nowMillis: Long,
 ) {
-    val identity = IdentityKeyPair.generate(suite)
+    val identity = DeviceIdentity.newAccount(suite, address)
     private val identityStore = InMemoryIdentityKeyStore(address, identity, registrationId)
     val preKeys = InMemoryPreKeyStore()
     private val engine = ProtocolEngine(
@@ -97,7 +97,7 @@ class PqXdhTest {
         }
         val forged = PreKeyMessage(
             original.version, original.suiteId, original.sender, original.registrationId,
-            original.identitySigningKey, original.identityDhKey, original.ephemeralKey,
+            original.identitySigningKey, original.identityDhKey, original.certificate, original.ephemeralKey,
             original.signedPreKeyId, original.oneTimePreKeyId, original.signature, original.inner,
             original.oneTimeMlKemPreKeyId, alteredCiphertext,
         ).encode()

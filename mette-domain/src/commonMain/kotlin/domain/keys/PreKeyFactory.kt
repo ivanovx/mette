@@ -4,12 +4,12 @@ import org.mette.crypto.CryptoSuite
 import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 
 /** Генерира и подписва prekeys и сглобява публичния [PreKeyBundle] (spec §6.1). */
 public class PreKeyFactory(private val suite: CryptoSuite) {
     public fun generateSignedPreKey(
-        identity: IdentityKeyPair,
+        identity: DeviceIdentity,
         address: PeerAddress,
         registrationId: Int,
         id: Int,
@@ -20,22 +20,23 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
         val mlKem = if (postQuantum) suite.mlKem768 ?: throw ProtocolError.PostQuantumUnavailable() else null
         val keyPair = suite.keyAgreement.generateKeyPair()
         val payload = PreKeyBundle.signedPayload(
-            address, registrationId, identity.signing.publicKey, identity.dh.publicKey,
+            address, registrationId, identity.keys.signing.publicKey, identity.keys.dh.publicKey, identity.accountKey,
             id, keyPair.publicKey, timestampMillis,
         )
         val signature = suite.signer.sign(
-            identity.signing.privateKey,
+            identity.keys.signing.privateKey,
             payload,
             PreKeyBundle.signedPreKeyDomain(if (postQuantum) ProtocolVersion.V3 else ProtocolVersion.V1, suite.suiteId),
         )
         val lastResort = mlKem?.generateKeyPair()?.let { mlKemPair ->
             val mlKemPayload = PreKeyBundle.oneTimeMlKemSignedPayload(
-                address, registrationId, identity.signing.publicKey, identity.dh.publicKey, id, mlKemPair.publicKey,
+                address, registrationId, identity.keys.signing.publicKey, identity.keys.dh.publicKey, identity.accountKey,
+                id, mlKemPair.publicKey,
             )
             LastResortMlKemPreKey(
                 mlKemPair,
                 suite.signer.sign(
-                    identity.signing.privateKey, mlKemPayload, PreKeyBundle.lastResortMlKemSigningDomain(suite.suiteId),
+                    identity.keys.signing.privateKey, mlKemPayload, PreKeyBundle.lastResortMlKemSigningDomain(suite.suiteId),
                 ),
             )
         }
@@ -54,17 +55,17 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
     }
 
     public fun signOneTimeMlKemPreKey(
-        identity: IdentityKeyPair,
+        identity: DeviceIdentity,
         address: PeerAddress,
         registrationId: Int,
         record: OneTimeMlKemPreKeyRecord,
     ): OneTimeMlKemPreKeyUpload {
         val payload = PreKeyBundle.oneTimeMlKemSignedPayload(
-            address, registrationId, identity.signing.publicKey, identity.dh.publicKey,
+            address, registrationId, identity.keys.signing.publicKey, identity.keys.dh.publicKey, identity.accountKey,
             record.id, record.keyPair.publicKey,
         )
         val signature = suite.signer.sign(
-            identity.signing.privateKey, payload, PreKeyBundle.oneTimeMlKemSigningDomain(suite.suiteId),
+            identity.keys.signing.privateKey, payload, PreKeyBundle.oneTimeMlKemSigningDomain(suite.suiteId),
         )
         return OneTimeMlKemPreKeyUpload(record.id, record.keyPair.publicKey, signature)
     }
@@ -72,7 +73,7 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
     public fun buildBundle(
         address: PeerAddress,
         registrationId: Int,
-        identity: IdentityKeyPair,
+        identity: DeviceIdentity,
         signedPreKey: SignedPreKeyRecord,
         oneTimePreKey: OneTimePreKeyRecord? = null,
         oneTimeMlKemPreKey: OneTimeMlKemPreKeyUpload? = null,
@@ -86,8 +87,9 @@ public class PreKeyFactory(private val suite: CryptoSuite) {
             suiteId = suite.suiteId,
             address = address,
             registrationId = registrationId,
-            identitySigningKey = identity.signing.publicKey,
-            identityDhKey = identity.dh.publicKey,
+            identitySigningKey = identity.keys.signing.publicKey,
+            identityDhKey = identity.keys.dh.publicKey,
+            certificate = identity.certificate,
             signedPreKeyId = signedPreKey.id,
             signedPreKey = signedPreKey.keyPair.publicKey,
             signedPreKeyTimestampMillis = signedPreKey.timestampMillis,

@@ -16,9 +16,12 @@ import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.codec.peerAddress
+import org.mette.protocol.domain.account.AccountKeyPair
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.account.DeviceInfo
 import org.mette.protocol.domain.account.IdentityKeyPair
-import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.keys.LastResortMlKemPreKey
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyRecord
 import org.mette.protocol.domain.keys.OneTimePreKeyRecord
@@ -227,13 +230,27 @@ class StateCodecTest {
         assertEquals(pair.publicKeys, decodedPair.publicKeys)
         assertTrue(decodedPair.dh.privateKey.constantTimeEquals(secret(5)))
 
-        val local = StateCodec.encodeLocalIdentity(PeerAddress("alice", 1), 11, pair)
+        val certificate = DeviceCertificate(AccountPublicKey(key(7)), bytes(0x44, 64))
+        val local = StateCodec.encodeLocalIdentity(PeerAddress("alice", 1), 11, DeviceIdentity(pair, certificate))
         val decodedLocal = StateCodec.decodeLocalIdentity(local)
         assertEquals(PeerAddress("alice", 1), decodedLocal.address)
         assertEquals(11, decodedLocal.registrationId)
-        assertEquals(pair.publicKeys, decodedLocal.identity.publicKeys)
+        assertEquals(pair.publicKeys, decodedLocal.identity.keys.publicKeys)
+        assertEquals(certificate, decodedLocal.identity.certificate)
+        assertNull(decodedLocal.identity.account)
 
-        val remote = IdentityPublicKeys(key(7), key(8))
+        // одобрено устройство пази и частния ключ на акаунта
+        val account = AccountKeyPair(KeyPairBytes(secret(8), key(7)))
+        val approved = StateCodec.decodeLocalIdentity(
+            StateCodec.encodeLocalIdentity(PeerAddress("alice", 1), 11, DeviceIdentity(pair, certificate, account)),
+        )
+        assertTrue(checkNotNull(approved.identity.account).signing.privateKey.constantTimeEquals(secret(8)))
+        assertEquals(account.publicKey, approved.identity.accountKey)
+        for (len in 0 until local.size) {
+            assertFailsWith<ProtocolError.StorageError>("local len=$len") { StateCodec.decodeLocalIdentity(local.copyOf(len)) }
+        }
+
+        val remote = AccountPublicKey(key(7))
         assertEquals(remote, StateCodec.decodeRemoteIdentity(StateCodec.encodeRemoteIdentity(remote)))
 
         val devices = listOf(DeviceInfo(2, 22), DeviceInfo(3, 33))

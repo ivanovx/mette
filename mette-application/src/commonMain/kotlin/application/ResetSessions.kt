@@ -2,7 +2,7 @@ package org.mette.protocol.application
 
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.account.AccountPublicKey
 
 /** Изтриване на сесии и приемане на нова идентичност на peer (което ги изтрива първо). */
 internal class ResetSessions(private val context: EngineContext) {
@@ -32,9 +32,9 @@ internal class ResetSessions(private val context: EngineContext) {
      * Нулира сесиите към [devices] (старите са вързани към стария ключ) и чак тогава записва новата идентичност.
      * При срив по средата следващият опит отново пита потребителя — безопасно.
      */
-    suspend fun acceptIdentityChange(userId: String, identity: IdentityPublicKeys, devices: List<PeerAddress>) {
+    suspend fun acceptIdentityChange(userId: String, account: AccountPublicKey, devices: List<PeerAddress>) {
         require(devices.all { it.userId == userId }) { "all devices must belong to $userId" }
         devices.forEach { reset(it) }
-        context.identities.recordIdentity(userId, identity)
+        context.identities.recordIdentity(userId, account)
     }
 }

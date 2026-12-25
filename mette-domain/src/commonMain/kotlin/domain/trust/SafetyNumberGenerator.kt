@@ -3,6 +3,7 @@ package org.mette.protocol.domain.trust
 import org.mette.crypto.Bytes
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.Sha512
+import org.mette.protocol.domain.account.AccountPublicKey
 import org.mette.protocol.domain.account.IdentityPublicKeys
 
 /**
@@ -58,8 +59,8 @@ public class SafetyNumberGenerator(
         )
 
     /** Цифрите за сверяване при свързване на устройство; отделна версия => никога не съвпадат със safety number. */
-    internal fun linkingCode(transcript: ByteArray, identity: IdentityPublicKeys): String =
-        digits(LINKING_CODE_VERSION, keyMaterial(identity), transcript)
+    internal fun linkingCode(transcript: ByteArray, account: AccountPublicKey): String =
+        digits(LINKING_CODE_VERSION, Bytes.concat(byteArrayOf(ED25519_TYPE), account.key.copyBytes()), transcript)
 
     private fun keyMaterial(identity: IdentityPublicKeys): ByteArray =
         Bytes.concat(

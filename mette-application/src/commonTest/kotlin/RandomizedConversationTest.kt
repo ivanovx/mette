@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
-import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.storage.AeadAtRestProtector
@@ -41,7 +41,7 @@ class RandomizedConversationTest {
         /** Рестарт: остава само записаното в backend-а. */
         suspend fun open() {
             val blobs = CachingBlobStore.open(backend)
-            ids = PersistentIdentityKeyStore.open(blobs, protector, address, 7) { IdentityKeyPair.generate(suite) }
+            ids = PersistentIdentityKeyStore.open(blobs, protector, address, 7) { DeviceIdentity.newAccount(suite, address) }
             state = PersistentState(blobs, protector, limits) { now }
             engine = ProtocolEngine(suite, ids, state.preKeys, state.sessions, state.skippedKeys, { now }, state.unitOfWork, limits = limits)
         }

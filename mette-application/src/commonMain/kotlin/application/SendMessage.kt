@@ -81,7 +81,7 @@ internal class SendMessage(private val context: EngineContext, private val ledge
         val identity = context.identities.getLocalIdentity()
         return PreKeyMessage(
             pending.handshakeVersion, context.suite.suiteId, local, pending.registrationId,
-            identity.signing.publicKey, identity.dh.publicKey, pending.ephemeralKey,
+            identity.keys.signing.publicKey, identity.keys.dh.publicKey, identity.certificate, pending.ephemeralKey,
             pending.signedPreKeyId, pending.oneTimePreKeyId, pending.signature, packet,
             pending.oneTimeMlKemPreKeyId, pending.oneTimeMlKemCiphertext,
         ).encode()

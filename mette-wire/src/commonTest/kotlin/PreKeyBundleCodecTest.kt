@@ -9,6 +9,8 @@ import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.domain.account.AccountPublicKey
+import org.mette.protocol.domain.account.DeviceCertificate
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.wire.decode
 import org.mette.protocol.wire.encode
@@ -23,6 +25,7 @@ class PreKeyBundleCodecTest {
         registrationId = 77,
         identitySigningKey = key(1),
         identityDhKey = key(2),
+        certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
         signedPreKeyId = 5,
         signedPreKey = key(3),
         signedPreKeyTimestampMillis = 1_700_000_000_000L,
@@ -52,6 +55,7 @@ class PreKeyBundleCodecTest {
             registrationId = 77,
             identitySigningKey = key(1),
             identityDhKey = key(2),
+            certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
             signedPreKeyId = 5,
             signedPreKey = key(3),
             signedPreKeyTimestampMillis = 1_700_000_000_000L,
@@ -84,6 +88,7 @@ class PreKeyBundleCodecTest {
                 registrationId = 77,
                 identitySigningKey = key(1),
                 identityDhKey = key(2),
+                certificate = DeviceCertificate(AccountPublicKey(key(20)), ByteArray(64) { 21 }),
                 signedPreKeyId = 5,
                 signedPreKey = key(3),
                 signedPreKeyTimestampMillis = 1_700_000_000_000L,

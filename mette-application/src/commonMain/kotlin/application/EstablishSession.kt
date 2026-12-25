@@ -7,8 +7,7 @@ import org.mette.crypto.SecretBytes
 import org.mette.protocol.EstablishedSession
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.domain.account.IdentityKeyPair
-import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.account.DeviceIdentity
 import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.session.PendingPreKey
 import org.mette.protocol.domain.session.RatchetChain
@@ -44,7 +43,7 @@ internal class EstablishSession(private val context: EngineContext) {
                 if (validated.trust != TrustDecision.TRUSTED && peer.userId != local.userId) {
                     identities.recordIdentityIfAccepted(
                         peer.userId,
-                        IdentityPublicKeys(bundle.identitySigningKey, bundle.identityDhKey),
+                        bundle.certificate.accountKey,
                         context.identityChanges.mayChangeIdentity(peer, local),
                     )
                 }
@@ -61,9 +60,10 @@ internal class EstablishSession(private val context: EngineContext) {
         local: PeerAddress,
         peer: PeerAddress,
         bundle: PreKeyBundle,
-        identity: IdentityKeyPair,
+        device: DeviceIdentity,
         registrationId: Int,
     ): SessionState {
+        val identity = device.keys
         val suite = context.suite
         val initiationSecret: SecretBytes
         val ephemeral: KeyPairBytes
@@ -101,7 +101,7 @@ internal class EstablishSession(private val context: EngineContext) {
             initiationSecret.wipe()
         }
         val payload = PreKeyMessage.signedPayload(
-            local, peer, registrationId, identity.signing.publicKey, identity.dh.publicKey,
+            local, peer, registrationId, identity.signing.publicKey, identity.dh.publicKey, device.accountKey,
             ephemeralPublic, bundle.signedPreKeyId, bundle.oneTimePreKeyId,
             bundle.oneTimeMlKemPreKeyId, mlKemCiphertext, bundle.version,
         )
