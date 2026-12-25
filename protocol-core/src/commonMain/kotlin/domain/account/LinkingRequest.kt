@@ -1,8 +1,8 @@
-package org.mette.protocol.wire
+package org.mette.protocol.domain.account
 
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.ProtocolError
+import org.mette.protocol.codec.BinaryWriter
 
 /** Заявка от новото устройство (съдържанието на QR кода). Фиксиран размер: 58 байта. */
 public class LinkingRequest(
@@ -23,7 +23,11 @@ public class LinkingRequest(
 
     public val linkId: ByteArray get() = linkIdBytes.copyOf()
 
-    /** version u8 | suiteId u8 | ephemeralKey[32] | linkId[16] | createdAtMillis u64 */
+    /**
+     * version u8 | suiteId u8 | ephemeralKey[32] | linkId[16] | createdAtMillis u64
+     *
+     * Каноничен encoding: влиза в кода за потвърждение при свързване. Парсването е в `org.mette.protocol.wire`.
+     */
     public fun encode(): ByteArray {
         val w = BinaryWriter(ENCODED_SIZE)
         w.u8(version)
@@ -37,19 +41,5 @@ public class LinkingRequest(
     public companion object {
         public const val LINK_ID_SIZE: Int = 16
         public const val ENCODED_SIZE: Int = 2 + PublicKeyBytes.SIZE + LINK_ID_SIZE + 8
-
-        public fun decode(bytes: ByteArray): LinkingRequest {
-            if (bytes.size > ENCODED_SIZE) throw ProtocolError.MalformedPacket()
-            val r = BinaryReader(bytes)
-            val version = r.u8()
-            if (version != ProtocolVersion.V1) throw ProtocolError.UnsupportedVersion(version)
-            val suiteId = r.u8()
-            if (suiteId == 0) throw ProtocolError.MalformedPacket()
-            val key = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
-            val linkId = r.bytes(LINK_ID_SIZE)
-            val createdAt = r.u64()
-            r.requireFullyConsumed()
-            return LinkingRequest(version, suiteId, key, linkId, createdAt)
-        }
     }
 }

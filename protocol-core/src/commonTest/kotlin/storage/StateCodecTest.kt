@@ -14,6 +14,8 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.codec.peerAddress
 import org.mette.protocol.domain.account.DeviceInfo
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
@@ -27,8 +29,6 @@ import org.mette.protocol.domain.session.PostQuantumRatchet
 import org.mette.protocol.domain.session.RatchetChain
 import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SessionState
-import org.mette.protocol.wire.BinaryWriter
-import org.mette.protocol.wire.peerAddress
 
 class StateCodecTest {
     private fun bytes(b: Int, n: Int = 32) = ByteArray(n) { b.toByte() }
@@ -129,7 +129,7 @@ class StateCodecTest {
 
     /** Записите на предишните издания: без handshakeVersion и без ML-KEM ratchet. */
     private fun legacySession(version: Int): ByteArray {
-        val w = org.mette.protocol.wire.BinaryWriter()
+        val w = org.mette.protocol.codec.BinaryWriter()
         w.u8(version)
         w.lengthPrefixed("legacy".encodeToByteArray())
         w.peerAddress(PeerAddress("bob", 2))

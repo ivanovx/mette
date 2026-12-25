@@ -2,7 +2,6 @@ package org.mette.protocol.domain.account
 
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.ProtocolVersion
-import org.mette.protocol.wire.LinkingRequest
 
 /** Страна на НОВОТО устройство. */
 public class DeviceLinkInitiator(private val suite: CryptoSuite) {

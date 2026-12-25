@@ -5,7 +5,6 @@ import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.domain.account.IdentityKeyPair
-import org.mette.protocol.wire.PreKeyBundle
 
 /** Генерира и подписва prekeys и сглобява публичния [PreKeyBundle] (spec §6.1). */
 public class PreKeyFactory(private val suite: CryptoSuite) {

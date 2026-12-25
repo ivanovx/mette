@@ -11,14 +11,12 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.codec.BinaryReader
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.codec.peerAddress
 import org.mette.protocol.domain.session.MessageKeyMaterial
 import org.mette.protocol.domain.session.deriveKeyMaterial
 import org.mette.protocol.domain.trust.SafetyNumberGenerator
-import org.mette.protocol.wire.BinaryReader
-import org.mette.protocol.wire.BinaryWriter
-import org.mette.protocol.wire.LinkingRequest
-import org.mette.protocol.wire.ProvisioningEnvelope
-import org.mette.protocol.wire.peerAddress
 
 private const val PAYLOAD_VERSION = 1
 private val PROVISION_MAGIC: ByteArray = "mette/provision".encodeToByteArray()

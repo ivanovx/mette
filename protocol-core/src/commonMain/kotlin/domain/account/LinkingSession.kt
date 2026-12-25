@@ -5,8 +5,6 @@ import org.mette.crypto.CryptoSuite
 import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.wire.LinkingRequest
-import org.mette.protocol.wire.ProvisioningEnvelope
 
 /** Еднократна сесия на свързване; ефемерният таен ключ се зануллява след успех или [close]. */
 public class LinkingSession internal constructor(

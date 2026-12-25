@@ -1,4 +1,4 @@
-package org.mette.protocol.wire
+package org.mette.protocol.domain.keys
 
 import org.mette.crypto.DomainContext
 import org.mette.crypto.DomainPurposes
@@ -6,8 +6,8 @@ import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.codec.peerAddress
 
 /**
  * Публичен prekey bundle за асинхронен X3DH.
@@ -16,7 +16,7 @@ import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
  * и signed prekey-а (с id и timestamp). Във V1 класическият one-time prekey не е подписан; във V2 еднократният
  * ML-KEM ключ има отделен identity подпис, вързан към адреса, registrationId и идентичността.
  *
- * Wire layout (v1, big-endian):
+ * Кодирането и парсването са в `org.mette.protocol.wire` (`encode`/`decode`). Wire layout (v1, big-endian):
  * ```
  * version u8 | suiteId u8 | address | registrationId u32 | identitySigningKey[32] | identityDhKey[32]
  * signedPreKeyId u32 | signedPreKey[32] | timestampMillis u64 | signature[64]
@@ -124,37 +124,6 @@ public class PreKeyBundle(
         return oneTimeMlKemSignedPayload(address, registrationId, identitySigningKey, identityDhKey, id, key)
     }
 
-    public fun encode(): ByteArray {
-        val w = BinaryWriter(256)
-        w.u8(version)
-        w.u8(suiteId)
-        w.peerAddress(address)
-        w.u32(registrationId.toLong())
-        w.bytes(identitySigningKey.copyBytes())
-        w.bytes(identityDhKey.copyBytes())
-        w.u32(signedPreKeyId.toLong())
-        w.bytes(signedPreKey.copyBytes())
-        w.u64(signedPreKeyTimestampMillis)
-        w.bytes(signatureBytes)
-        if (oneTimePreKeyId != null && oneTimePreKey != null) {
-            w.u8(1)
-            w.u32(oneTimePreKeyId.toLong())
-            w.bytes(oneTimePreKey.copyBytes())
-        } else {
-            w.u8(0)
-        }
-        if (version == ProtocolVersion.V3) w.u8(if (oneTimeMlKemPreKeyId == null) 0 else 1)
-        if (oneTimeMlKemPreKeyId != null) {
-            w.u32(oneTimeMlKemPreKeyId.toLong())
-            w.bytes(checkNotNull(oneTimeMlKemPreKey).copyBytes())
-            w.bytes(checkNotNull(mlKemSignatureBytes))
-        } else if (lastResortMlKemPreKey != null) {
-            w.bytes(lastResortMlKemPreKey.copyBytes())
-            w.bytes(checkNotNull(lastResortSignatureBytes))
-        }
-        return w.toByteArray()
-    }
-
     public companion object {
         public const val SIGNATURE_SIZE: Int = 64
         public const val MAX_ENCODED_BYTES: Int = 4096
@@ -217,54 +186,6 @@ public class PreKeyBundle(
             w.bytes(signedPreKey.copyBytes())
             w.u64(timestampMillis)
             return w.toByteArray()
-        }
-
-        /** Строго парсване на недоверен bundle (размер, дължини, флаг 0|1, без trailing байтове). */
-        public fun decode(bytes: ByteArray): PreKeyBundle {
-            if (bytes.size > MAX_ENCODED_BYTES) throw ProtocolError.MalformedPacket()
-            val r = BinaryReader(bytes)
-            val version = r.u8()
-            if (version !in ProtocolVersion.V1..ProtocolVersion.V3) throw ProtocolError.UnsupportedVersion(version)
-            val suiteId = r.u8()
-            if (suiteId == 0) throw ProtocolError.MalformedPacket()
-            val address = r.peerAddress()
-            val registrationId = r.nonNegativeInt()
-            val identitySigningKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
-            val identityDhKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
-            val signedPreKeyId = r.nonNegativeInt()
-            val signedPreKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
-            val timestamp = r.u64()
-            val signature = r.bytes(SIGNATURE_SIZE)
-            var otpId: Int? = null
-            var otp: PublicKeyBytes? = null
-            when (r.u8()) {
-                0 -> Unit
-                1 -> {
-                    otpId = r.nonNegativeInt()
-                    otp = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
-                }
-                else -> throw ProtocolError.MalformedPacket()
-            }
-            val hasOneTimeMlKem = when (version) {
-                ProtocolVersion.V1 -> false
-                ProtocolVersion.V2 -> true
-                else -> when (r.u8()) {
-                    0 -> false
-                    1 -> true
-                    else -> throw ProtocolError.MalformedPacket()
-                }
-            }
-            val mlKemId = if (hasOneTimeMlKem) r.nonNegativeInt() else null
-            val mlKemKey =
-                if (version == ProtocolVersion.V1) null else MlKem768PublicKey(r.bytes(MlKem768PublicKey.PUBLIC_KEY_SIZE))
-            val mlKemSignature = if (version == ProtocolVersion.V1) null else r.bytes(SIGNATURE_SIZE)
-            r.requireFullyConsumed()
-            return PreKeyBundle(
-                version, suiteId, address, registrationId, identitySigningKey, identityDhKey,
-                signedPreKeyId, signedPreKey, timestamp, signature, otpId, otp,
-                mlKemId, mlKemKey.takeIf { hasOneTimeMlKem }, mlKemSignature.takeIf { hasOneTimeMlKem },
-                mlKemKey.takeIf { !hasOneTimeMlKem }, mlKemSignature.takeIf { !hasOneTimeMlKem },
-            )
         }
     }
 }

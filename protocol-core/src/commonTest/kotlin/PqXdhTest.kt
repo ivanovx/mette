@@ -8,14 +8,16 @@ import org.mette.crypto.CryptoSuite
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
 import org.mette.protocol.storage.memory.InMemoryPreKeyStore
 import org.mette.protocol.storage.memory.InMemorySessionStore
 import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
 import org.mette.protocol.wire.InboundPacket
-import org.mette.protocol.wire.PreKeyBundle
 import org.mette.protocol.wire.PreKeyMessage
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 private class PqParty(
     suite: CryptoSuite,

@@ -4,7 +4,7 @@ import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.port.ProtocolDeliveryStatus
 import org.mette.protocol.application.port.StoredProtocolDelivery
-import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.codec.BinaryWriter
 
 /** Идемпотентна заявка за inbox/outbox: ID на приложното съобщение и SHA-512 на payload + appContext. */
 internal class DeliveryRequest(val messageId: String, val requestDigest: ByteArray)

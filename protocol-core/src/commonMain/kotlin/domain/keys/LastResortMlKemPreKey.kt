@@ -1,7 +1,6 @@
 package org.mette.protocol.domain.keys
 
 import org.mette.crypto.MlKem768KeyPair
-import org.mette.protocol.wire.PreKeyBundle
 
 /**
  * Резервният ML-KEM ключ на един signed prekey: ползва се, когато еднократните ML-KEM ключове са свършили, и живее

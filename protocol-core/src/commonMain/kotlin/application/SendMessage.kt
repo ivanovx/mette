@@ -5,8 +5,9 @@ import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.port.TransactionalDeliverySessionStore
 import org.mette.protocol.domain.session.PairwiseContext
 import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.wire.PreKeyMessage
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.wire.encode
 
 /**
  * Шифроване към едно устройство. Напредналото състояние се записва ПРЕДИ шифрованото съобщение да бъде върнато:

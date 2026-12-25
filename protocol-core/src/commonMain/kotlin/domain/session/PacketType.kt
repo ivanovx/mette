@@ -1,4 +1,4 @@
-package org.mette.protocol.wire
+package org.mette.protocol.domain.session
 
 /** MESSAGE е [WirePacket]; PREKEY_MESSAGE носи X3DH данни. */
 public enum class PacketType(public val code: Int) {

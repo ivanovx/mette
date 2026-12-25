@@ -1,9 +1,9 @@
-package org.mette.protocol.wire
+package org.mette.protocol.domain.account
 
 import org.mette.crypto.AeadCipher
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.ProtocolError
+import org.mette.protocol.codec.BinaryWriter
 
 /** Отговорът на основното устройство: ефемерен ключ + шифрован идентичен ключ. */
 public class ProvisioningEnvelope(
@@ -22,7 +22,11 @@ public class ProvisioningEnvelope(
 
     public val ciphertext: ByteArray get() = ciphertextBytes.copyOf()
 
-    /** version u8 | suiteId u8 | senderEphemeralKey[32] | lp(ciphertext) */
+    /**
+     * version u8 | suiteId u8 | senderEphemeralKey[32] | lp(ciphertext)
+     *
+     * Каноничен encoding: влиза в кода за потвърждение при свързване. Парсването е в `org.mette.protocol.wire`.
+     */
     public fun encode(): ByteArray {
         val w = BinaryWriter(2 + PublicKeyBytes.SIZE + 4 + ciphertextBytes.size)
         w.u8(version)
@@ -34,19 +38,5 @@ public class ProvisioningEnvelope(
 
     public companion object {
         public const val MAX_ENCODED_BYTES: Int = 2048
-
-        public fun decode(bytes: ByteArray): ProvisioningEnvelope {
-            if (bytes.size > MAX_ENCODED_BYTES) throw ProtocolError.MalformedPacket()
-            val r = BinaryReader(bytes)
-            val version = r.u8()
-            if (version != ProtocolVersion.V1) throw ProtocolError.UnsupportedVersion(version)
-            val suiteId = r.u8()
-            if (suiteId == 0) throw ProtocolError.MalformedPacket()
-            val key = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
-            val ciphertext = r.lengthPrefixed(MAX_ENCODED_BYTES)
-            r.requireFullyConsumed()
-            if (ciphertext.size < AeadCipher.TAG_SIZE) throw ProtocolError.MalformedPacket()
-            return ProvisioningEnvelope(version, suiteId, key, ciphertext)
-        }
     }
 }

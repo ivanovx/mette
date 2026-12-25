@@ -1,6 +1,7 @@
 package org.mette.protocol.application.port
 
 import org.mette.crypto.SecretBytes
+import org.mette.protocol.domain.session.SkippedKeyLookup
 
 /**
  * Ограничен кеш за ключове на пропуснати/пренаредени съобщения.
@@ -9,9 +10,8 @@ import org.mette.crypto.SecretBytes
  * УСПЕШЕН AEAD decrypt; иначе фалшифициран пакет с известен counter би "изгорил" истинския ключ
  * (загуба на съобщение / DoS).
  */
-public interface SkippedKeyCache {
-    /** Връща КОПИЕ на ключа (или null); не го премахва. */
-    public suspend fun get(scopeId: String, keyId: ByteArray, counter: Long): SecretBytes?
+public interface SkippedKeyCache : SkippedKeyLookup {
+    override suspend fun get(scopeId: String, keyId: ByteArray, counter: Long): SecretBytes?
 
     public suspend fun remove(scopeId: String, keyId: ByteArray, counter: Long): Boolean
 

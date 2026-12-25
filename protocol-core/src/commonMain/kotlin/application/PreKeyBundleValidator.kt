@@ -1,11 +1,16 @@
-package org.mette.protocol.domain.trust
+package org.mette.protocol.application
 
 import org.mette.crypto.CryptoSuite
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.port.IdentityKeyStore
 import org.mette.protocol.domain.account.IdentityPublicKeys
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.domain.keys.PreKeyBundle
+import org.mette.protocol.domain.trust.BundlePolicy
+import org.mette.protocol.domain.trust.IdentityChangePolicy
+import org.mette.protocol.domain.trust.PreKeyBundleVerifier
+import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.domain.trust.ValidatedPreKeyBundle
 
 /**
  * Валидация на получен bundle от клиента (spec §6.2): [PreKeyBundleVerifier] + trust решение (по ПОТРЕБИТЕЛ: всички

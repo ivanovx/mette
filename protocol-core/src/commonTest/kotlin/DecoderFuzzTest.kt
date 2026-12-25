@@ -6,15 +6,17 @@ import kotlin.test.assertContentEquals
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.domain.account.LinkingRequest
+import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.keys.PreKeyBundle
+import org.mette.protocol.domain.session.PacketType
 import org.mette.protocol.domain.session.PostQuantumHeader
+import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.wire.InboundPacket
-import org.mette.protocol.wire.LinkingRequest
-import org.mette.protocol.wire.PacketType
-import org.mette.protocol.wire.PreKeyBundle
 import org.mette.protocol.wire.PreKeyMessage
-import org.mette.protocol.wire.ProvisioningEnvelope
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class DecoderFuzzTest {
     private fun key(value: Int) = PublicKeyBytes(ByteArray(PublicKeyBytes.SIZE) { value.toByte() })

@@ -12,10 +12,12 @@ import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.domain.account.DeviceLinkAuthorizer
 import org.mette.protocol.domain.account.DeviceLinkInitiator
 import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.LinkingRequest
 import org.mette.protocol.domain.account.LinkingSession
+import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.account.verifyConsistency
-import org.mette.protocol.wire.LinkingRequest
-import org.mette.protocol.wire.ProvisioningEnvelope
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class DeviceLinkingTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

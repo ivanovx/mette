@@ -3,6 +3,8 @@ package org.mette.protocol.wire
 import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.domain.session.PacketType
+import org.mette.protocol.domain.session.WirePacket
 
 /** Диспечер по типа на пакета (байт 2): обикновено съобщение или съобщение с X3DH данни. */
 public sealed class InboundPacket {

@@ -2,7 +2,6 @@ package org.mette.protocol.application.prekeys
 
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
 import org.mette.protocol.domain.keys.OneTimePreKeyUpload
-import org.mette.protocol.wire.PreKeyBundle
 
 /**
  * Какво да се качи на сървъра след [PreKeyManager.maintain]. One-time upload-и остават в устойчивата опашка до

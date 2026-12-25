@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
-import org.mette.protocol.storage.BlobStore
 
 /** Договорът на BlobStore, проверен срещу истински SQLite (в паметта). */
 class SqlDelightBlobStoreTest {

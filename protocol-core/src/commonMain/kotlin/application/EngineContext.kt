@@ -2,7 +2,6 @@ package org.mette.protocol.application
 
 import org.mette.crypto.CryptoSuite
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.ProtocolEngine
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
 import org.mette.protocol.application.port.IdentityKeyStore

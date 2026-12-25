@@ -5,17 +5,18 @@
 | Package | Contents |
 |---|---|
 | `org.mette.protocol` | `ProtocolEngine` facade and the shared kernel: `PeerAddress`, `ProtocolError`, `ProtocolLimits`, `GroupId`, `ReceivedMessage`, `EstablishedSession` |
-| `org.mette.protocol.domain.session` | ratchet state (`SessionRecord`, `SessionState`, `RatchetChain`), `RatchetKdf`, `MessageCipher`, the ML-KEM ratchet and skipped-key models |
+| `org.mette.protocol.domain.session` | ratchet state (`SessionRecord`, `SessionState`, `RatchetChain`), `RatchetKdf`, `MessageCipher`, AAD, the encrypted message (`WirePacket` with its canonical header), the ML-KEM ratchet, skipped-key models and the read-only `SkippedKeyLookup` port |
 | `org.mette.protocol.domain.handshake` | `X3dh`, `PqXdh`, `HandshakeKeys` |
-| `org.mette.protocol.domain.keys` | prekey records, uploads, `PreKeyFactory`, `PreKeyPolicy` |
-| `org.mette.protocol.domain.account` | identity keys, devices, device linking and provisioning |
+| `org.mette.protocol.domain.keys` | `PreKeyBundle` and its signed payloads, prekey records, uploads, `PreKeyFactory`, `PreKeyPolicy` |
+| `org.mette.protocol.domain.account` | identity keys, devices, device linking and provisioning, including `LinkingRequest` and `ProvisioningEnvelope` |
 | `org.mette.protocol.domain.trust` | `TrustDecision`, `IdentityChangePolicy`, `BundlePolicy`, bundle validation, safety numbers |
-| `org.mette.protocol.wire` | binary reader/writer, AAD, `WirePacket`, `PreKeyMessage`, `PreKeyBundle`, linking and provisioning envelopes |
-| `org.mette.protocol.application` | internal use cases behind the engine; `prekeys` (`PreKeyManager`), `devices` (`DeviceListReconciler`), `fanout` |
+| `org.mette.protocol.codec` | shared byte primitives: `BinaryReader`, `BinaryWriter`, peer address encoding |
+| `org.mette.protocol.wire` | `PreKeyMessage`, `InboundPacket`, and `encode`/`decode` extensions that translate domain models to and from bytes |
+| `org.mette.protocol.application` | internal use cases behind the engine, `PreKeyBundleValidator`; `prekeys` (`PreKeyManager`), `devices` (`DeviceListReconciler`), `fanout` |
 | `org.mette.protocol.application.port` | store and lock interfaces the application needs (`SessionStore`, `PreKeyStore`, `IdentityKeyStore`, transactional variants) |
 | `org.mette.protocol.storage` | persistent adapters over `BlobStore`; `storage.memory` holds the in-memory adapters |
 
-Dependencies still cross these packages in both directions (for example, the ratchet produces `WirePacket`); removing those crossings comes before splitting them into Gradle modules.
+Dependencies point inward: `domain.*` uses only `codec`, the root kernel and `org.mette.crypto`; `wire` depends on the domain, never the reverse; `application` uses both. The boundary between `domain` and `wire` follows one rule: **an encoding that is signed, hashed or bound into the AAD belongs to the domain**, because changing it changes the cryptographic contract. That covers the packet header, signed prekey payloads, and the linking request and envelope (they feed the linking verification code). Parsing untrusted bytes and every other serialization belongs to `wire`. Call sites keep the same syntax (`packet.encode()`, `PreKeyBundle.decode(bytes)`) with an import from `org.mette.protocol.wire`.
 
 ## Public surface and class model
 

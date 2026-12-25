@@ -1,11 +1,9 @@
-package org.mette.protocol.wire
+package org.mette.protocol.domain.session
 
 import org.mette.crypto.AeadCipher
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.ProtocolLimits
-import org.mette.protocol.domain.session.PostQuantumHeader
+import org.mette.protocol.codec.BinaryWriter
 
 /**
  * Каноничен формат (version 1), всичко big-endian:
@@ -21,6 +19,9 @@ import org.mette.protocol.domain.session.PostQuantumHeader
  * 43     4    ciphertextLength   (u32, >= 16)
  * 47     n    ciphertext || tag
  * ```
+ *
+ * Кодирането и строгото парсване са в `org.mette.protocol.wire` (`encode`/`decode`); тук остава каноничният header,
+ * защото той влиза в AAD.
  *
  * Първите 43 байта са "header" и влизат в AAD. Nonce НЕ се предава — извлича се от message key.
  *
@@ -75,17 +76,6 @@ public class WirePacket private constructor(
         encodeHeader(version, suiteId, packetType, ratchetKey, previousCounter, counter, saltBytes, postQuantum)
 
     internal val encodedSize: Int get() = headerSize(saltBytes, postQuantum) + 4 + ciphertextBytes.size
-
-    public fun encode(): ByteArray {
-        val w = BinaryWriter(encodedSize)
-        writeTo(w)
-        return w.toByteArray()
-    }
-
-    internal fun writeTo(w: BinaryWriter) {
-        w.bytes(headerBytes())
-        w.lengthPrefixed(ciphertextBytes)
-    }
 
     override fun equals(other: Any?): Boolean =
         other is WirePacket &&
@@ -142,31 +132,6 @@ public class WirePacket private constructor(
                 postQuantum.writeTo(w)
             }
             return w.toByteArray()
-        }
-
-        /**
-         * Строго парсване на недоверени байтове. Размерът се проверява преди всичко останало;
-         * непозната версия се докладва отделно ([ProtocolError.UnsupportedVersion]); всичко друго е
-         * [ProtocolError.MalformedPacket]. suiteId се сверява с конфигурирания suite от извикващия.
-         */
-        public fun decode(bytes: ByteArray, limits: ProtocolLimits = ProtocolLimits.DEFAULT): WirePacket {
-            if (bytes.size > limits.maxPacketBytes) throw ProtocolError.MalformedPacket()
-            val r = BinaryReader(bytes)
-            val version = r.u8()
-            if (version != ProtocolVersion.V1 && version != ProtocolVersion.V3) throw ProtocolError.UnsupportedVersion(version)
-            val suiteId = r.u8()
-            if (suiteId == 0) throw ProtocolError.MalformedPacket()
-            val type = PacketType.fromCode(r.u8()) ?: throw ProtocolError.MalformedPacket()
-            if (type != PacketType.MESSAGE) throw ProtocolError.MalformedPacket()
-            val ratchetKey = PublicKeyBytes(r.bytes(PublicKeyBytes.SIZE))
-            val previousCounter = r.u32()
-            val counter = r.u32()
-            val salt = if (version == ProtocolVersion.V3) r.bytes(SALT_SIZE) else null
-            val postQuantum = if (version == ProtocolVersion.V3) PostQuantumHeader.read(r) else PostQuantumHeader.EMPTY
-            val ciphertext = r.lengthPrefixed(limits.maxPacketBytes)
-            r.requireFullyConsumed()
-            if (ciphertext.size < AeadCipher.TAG_SIZE) throw ProtocolError.MalformedPacket()
-            return adopt(version, suiteId, type, ratchetKey, previousCounter, counter, salt, postQuantum, ciphertext)
         }
     }
 }

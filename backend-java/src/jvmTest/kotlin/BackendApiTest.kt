@@ -12,14 +12,16 @@ import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.LinkingRequest
+import org.mette.protocol.domain.account.ProvisioningEnvelope
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
-import org.mette.protocol.wire.LinkingRequest
-import org.mette.protocol.wire.PacketType
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.domain.session.PacketType
+import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.wire.PreKeyMessage
-import org.mette.protocol.wire.ProvisioningEnvelope
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class BackendApiTest {
     private val now = 1_800_000_000_000L

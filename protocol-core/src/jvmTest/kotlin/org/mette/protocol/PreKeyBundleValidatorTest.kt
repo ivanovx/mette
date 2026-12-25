@@ -12,16 +12,18 @@ import org.mette.crypto.DomainPurposes
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.jvm.AeadKind
 import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.application.PreKeyBundleValidator
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.trust.BundlePolicy
 import org.mette.protocol.domain.trust.IdentityChangePolicy
-import org.mette.protocol.domain.trust.PreKeyBundleValidator
 import org.mette.protocol.domain.trust.TrustDecision
 import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
 import org.mette.protocol.storage.memory.InMemoryPreKeyStore
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class PreKeyBundleValidatorTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

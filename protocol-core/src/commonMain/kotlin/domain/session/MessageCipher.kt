@@ -5,11 +5,7 @@ import org.mette.crypto.CryptoSuite
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.ProtocolEngine
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.wire.AadBuilder
-import org.mette.protocol.wire.PacketType
-import org.mette.protocol.wire.WirePacket
 
 /**
  * Симетричната част на едно съобщение: message seed -> (ключ, nonce) -> AEAD със каноничен AAD -> [WirePacket].

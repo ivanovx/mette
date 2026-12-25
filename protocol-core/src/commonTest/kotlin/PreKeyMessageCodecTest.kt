@@ -8,10 +8,12 @@ import kotlin.test.assertIs
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.domain.session.PacketType
+import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.wire.InboundPacket
-import org.mette.protocol.wire.PacketType
 import org.mette.protocol.wire.PreKeyMessage
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class PreKeyMessageCodecTest {
     private fun key(b: Int) = PublicKeyBytes(ByteArray(32) { b.toByte() })

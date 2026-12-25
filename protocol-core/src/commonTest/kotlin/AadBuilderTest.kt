@@ -5,10 +5,10 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.domain.session.AadBuilder
+import org.mette.protocol.domain.session.PacketType
 import org.mette.protocol.domain.session.PairwiseContext
-import org.mette.protocol.wire.AadBuilder
-import org.mette.protocol.wire.PacketType
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.domain.session.WirePacket
 
 class AadBuilderTest {
     private fun key(b: Int) = PublicKeyBytes(ByteArray(32) { b.toByte() })

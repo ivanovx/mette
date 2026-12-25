@@ -7,6 +7,7 @@ import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.keys.PreKeyKind
 import org.mette.protocol.domain.keys.PreKeyPolicy
 import org.mette.protocol.domain.keys.SignedPreKeyInfo
+import org.mette.protocol.wire.encode
 
 /**
  * Поддържа prekeys на устройството: ротира signed prekey, изтрива остарелите след срока на задържане и попълва

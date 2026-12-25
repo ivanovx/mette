@@ -8,6 +8,11 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.codec.BinaryReader
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.codec.peerAddress
+import org.mette.protocol.domain.session.PacketType
+import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.domain.session.requireHandshakeShape
 
 /**

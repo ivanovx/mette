@@ -9,10 +9,10 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.codec.peerAddress
 import org.mette.protocol.domain.account.IdentityKeyPair
-import org.mette.protocol.wire.BinaryWriter
-import org.mette.protocol.wire.PreKeyBundle
-import org.mette.protocol.wire.peerAddress
+import org.mette.protocol.domain.keys.PreKeyBundle
 
 /**
  * V2/V3 handshake композиция: смесва X3DH резултата и ML-KEM-768 секрета (към еднократен или, във V3, към резервния

@@ -1,4 +1,4 @@
-package org.mette.protocol.wire
+package org.mette.protocol.codec
 
 import org.mette.protocol.ProtocolError
 

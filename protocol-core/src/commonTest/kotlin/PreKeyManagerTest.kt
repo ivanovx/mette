@@ -12,6 +12,7 @@ import org.mette.crypto.MlKem768KeyPair
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.application.prekeys.PreKeyManager
 import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.keys.PreKeyKind
 import org.mette.protocol.domain.keys.PreKeyPolicy
@@ -24,7 +25,8 @@ import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
 import org.mette.protocol.storage.memory.InMemoryPreKeyStore
 import org.mette.protocol.storage.memory.InMemorySessionStore
 import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class PreKeyManagerTest {
     private val day = 24L * 60 * 60 * 1000

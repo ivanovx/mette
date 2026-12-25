@@ -8,8 +8,10 @@ import kotlin.test.assertNull
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.wire.BinaryWriter
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.domain.keys.PreKeyBundle
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class PreKeyBundleCodecTest {
     private fun key(b: Int) = PublicKeyBytes(ByteArray(32) { b.toByte() })

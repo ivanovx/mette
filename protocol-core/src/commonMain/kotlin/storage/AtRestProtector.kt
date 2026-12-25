@@ -1,7 +1,5 @@
 package org.mette.protocol.storage
 
-import org.mette.protocol.ProtocolError
-
 /**
  * Защита на данните в покой. Библиотеката не знае откъде идва главният ключ (Android Keystore, iOS Keychain,
  * парола през KDF, HSM...) — приложението го дава. [context] вързва blob-а към мястото му (таблица|ключ),

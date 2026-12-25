@@ -70,8 +70,8 @@ handshake, ratchet, commit, архив и доставка. Той се разп
 
 - Разделяне на модули и пакети по схемата по-горе; `ProtocolEngine` на use cases.
 - Сегашните тестове (около 530) и случайните разговори пазят поведението.
-- Готово, когато: никой тест не е променен по смисъл, `mette-domain` няма зависимост към storage и корутини.
-
+- Готово, когато: никой тест не е променен по смисъл, `mette-domain` няма зависимост към storage и корутини.
+
 Напредък:
 
 - [x] `ProtocolEngine` е фасада (737 -> около 150 реда). Логиката е в use case-ове в `org.mette.protocol.application`:
@@ -85,8 +85,12 @@ handshake, ratchet, commit, архив и доставка. Той се разп
   `application.port` (интерфейсите на сторовете), `application.{prekeys,devices,fanout}` и `storage.memory`. В корена
   остават фасадата и общото ядро (`PeerAddress`, `ProtocolError`, `ProtocolLimits`). Тестовете са променени само
   в import-ите; 538 теста минават.
-- [ ] Премахване на зависимостите между пакетите в грешна посока (напр. ratchet-ът връща `WirePacket`, домейнът
-  ползва `BinaryWriter`) — условие за отделните модули.
+- [x] Зависимостите вървят навътре: `domain.*` ползва само ядрото в корена, `codec` (BinaryReader/Writer) и
+  `org.mette.crypto`. `WirePacket`, `PacketType`, AAD и `PreKeyBundle` са в домейна; `encode`/`decode` са
+  extension функции в `wire`. Правило: кодиране, което се подписва, хешира или влиза в AAD, е част от домейна
+  (header-ът на пакета, подписаните payload-и, заявката и пликът за свързване); парсването на недоверени байтове
+  е в `wire`. Ratchet-ът чете пропуснатите ключове през домейн порта `SkippedKeyLookup`; `PreKeyBundleValidator`
+  е в `application`.
 - [ ] Отделни Gradle модули `mette-domain`, `mette-wire`, `mette-application`; домейнът без storage и корутини.
 - [ ] Портове с имената от схемата (`SessionRepository`, `UnitOfWork`, `Clock`) вместо сегашните store интерфейси.
 

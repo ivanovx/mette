@@ -1,4 +1,4 @@
-package org.mette.protocol.wire
+package org.mette.protocol.codec
 
 import kotlin.text.CharacterCodingException
 import org.mette.protocol.PeerAddress

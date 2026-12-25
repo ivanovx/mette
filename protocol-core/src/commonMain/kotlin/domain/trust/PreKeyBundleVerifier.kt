@@ -7,7 +7,7 @@ import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.domain.keys.PreKeyBundle
 
 /**
  * Проверка bundle без trust state: структура, версия, suite, адрес, възраст, DH ключове и подпис.

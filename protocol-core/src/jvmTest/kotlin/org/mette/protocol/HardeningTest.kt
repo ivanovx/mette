@@ -12,10 +12,13 @@ import org.mette.crypto.jvm.JvmCryptoSuite
 import org.mette.protocol.application.devices.DeviceListReconciler
 import org.mette.protocol.application.port.IdentityKeyStore
 import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.domain.account.DeviceInfo
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.domain.session.fairEvictions
 import org.mette.protocol.domain.trust.BundlePolicy
 import org.mette.protocol.domain.trust.IdentityChangePolicy
@@ -31,9 +34,8 @@ import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
 import org.mette.protocol.storage.memory.InMemoryPreKeyStore
 import org.mette.protocol.storage.memory.InMemorySessionStore
 import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
-import org.mette.protocol.wire.BinaryWriter
-import org.mette.protocol.wire.PreKeyBundle
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class HardeningTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

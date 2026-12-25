@@ -3,6 +3,7 @@ package org.mette.backend
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
 import org.mette.protocol.wire.InboundPacket
+import org.mette.protocol.wire.decode
 
 /** Структурна проверка на пакет преди съхранение/препращане (отхвърля боклук и прекалено големи пакети). */
 public object PacketInspector {

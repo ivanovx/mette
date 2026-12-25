@@ -13,8 +13,10 @@ import org.mette.protocol.domain.session.MessageCipher
 import org.mette.protocol.domain.session.PairwiseContext
 import org.mette.protocol.domain.session.RatchetChain
 import org.mette.protocol.domain.session.RatchetKdf
+import org.mette.protocol.domain.session.WirePacket
 import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class MessageCipherTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

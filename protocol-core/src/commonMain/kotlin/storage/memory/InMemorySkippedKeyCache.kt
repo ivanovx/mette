@@ -5,7 +5,6 @@ import kotlinx.coroutines.sync.withLock
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.ProtocolLimits
 import org.mette.protocol.application.port.SkippedKeyCache
-import org.mette.protocol.domain.session.fairEvictions
 
 /**
  * In-memory реализация. Еднакъв TTL прави реда на вмъкване и ред на изтичане. При препълване се маха най-старият ключ на

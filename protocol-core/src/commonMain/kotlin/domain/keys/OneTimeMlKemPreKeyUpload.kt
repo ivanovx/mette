@@ -1,7 +1,6 @@
 package org.mette.protocol.domain.keys
 
 import org.mette.crypto.MlKem768PublicKey
-import org.mette.protocol.wire.PreKeyBundle
 
 public class OneTimeMlKemPreKeyUpload(
     public val id: Int,

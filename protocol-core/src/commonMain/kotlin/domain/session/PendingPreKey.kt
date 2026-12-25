@@ -3,9 +3,8 @@ package org.mette.protocol.domain.session
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.wire.PreKeyMessage
 
-/** X3DH данни на инициатора, докато не е получен първи отговор — до тогава всяко съобщение е [PreKeyMessage]. */
+/** X3DH данни на инициатора, докато не е получен първи отговор — до тогава всяко съобщение е `PreKeyMessage`. */
 public class PendingPreKey(
     public val ephemeralKey: PublicKeyBytes,
     public val signedPreKeyId: Int,

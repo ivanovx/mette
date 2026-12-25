@@ -1,7 +1,6 @@
 package org.mette.protocol.application.devices
 
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.ProtocolEngine
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.application.port.DeviceDirectory
 import org.mette.protocol.application.port.SessionIndex

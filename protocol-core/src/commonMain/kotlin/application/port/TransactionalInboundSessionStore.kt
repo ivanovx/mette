@@ -1,7 +1,6 @@
 package org.mette.protocol.application.port
 
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.ProtocolError
 import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.handshake.HandshakeKeys
 import org.mette.protocol.domain.session.SessionRecord

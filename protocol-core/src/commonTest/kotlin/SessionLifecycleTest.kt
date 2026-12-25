@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
 import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.domain.trust.TrustDecision
 import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
@@ -15,7 +16,7 @@ import org.mette.protocol.storage.memory.InMemoryPreKeyStore
 import org.mette.protocol.storage.memory.InMemorySessionStore
 import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
 import org.mette.protocol.wire.InboundPacket
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.decode
 
 class SessionLifecycleTest {
     private val now = 1_800_000_000_000L

@@ -3,9 +3,8 @@ package org.mette.protocol.domain.session
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.wire.BinaryReader
-import org.mette.protocol.wire.BinaryWriter
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.codec.BinaryReader
+import org.mette.protocol.codec.BinaryWriter
 
 /**
  * ML-KEM полетата в header-а на V3 [WirePacket]: нов ключ на подателя ([publicKey]) и/или шифротекст към последния

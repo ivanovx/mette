@@ -1,8 +1,9 @@
-package org.mette.protocol.wire
+package org.mette.protocol.domain.session
 
 import org.mette.protocol.GroupId
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.domain.session.PairwiseContext
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.codec.peerAddress
 
 /**
  * Каноничен AAD (spec §6.3). Налага се на ВСЕКИ AEAD encrypt/decrypt; всяка промяна в header, адреси,

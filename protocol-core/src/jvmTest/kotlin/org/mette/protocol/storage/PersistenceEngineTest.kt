@@ -19,9 +19,10 @@ import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
 import org.mette.protocol.application.port.ProtocolDeliveryStatus
 import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.keys.PreKeyFactory
 import org.mette.protocol.wire.InboundPacket
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.decode
 
 /** Устройство върху постоянен сторидж; [open] върху СЪЩАТА база и ключ е "рестарт" на приложението. */
 class PersistentNode private constructor(

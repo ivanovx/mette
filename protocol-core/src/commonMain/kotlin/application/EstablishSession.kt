@@ -9,14 +9,13 @@ import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.domain.account.IdentityKeyPair
 import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.session.PendingPreKey
 import org.mette.protocol.domain.session.RatchetChain
 import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SessionStarts
 import org.mette.protocol.domain.session.SessionState
-import org.mette.protocol.domain.trust.PreKeyBundleValidator
 import org.mette.protocol.domain.trust.TrustDecision
-import org.mette.protocol.wire.PreKeyBundle
 import org.mette.protocol.wire.PreKeyMessage
 
 /**

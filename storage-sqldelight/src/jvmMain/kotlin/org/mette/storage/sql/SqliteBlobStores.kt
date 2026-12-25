@@ -2,7 +2,6 @@ package org.mette.storage.sql
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.util.Properties
-import org.mette.protocol.storage.AtRestProtector
 
 /** Удобни фабрики за JVM. Схемата се създава идемпотентно (`CREATE TABLE IF NOT EXISTS`). */
 public object SqliteBlobStores {

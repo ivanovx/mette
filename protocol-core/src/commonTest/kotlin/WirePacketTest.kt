@@ -5,10 +5,12 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.wire.BinaryReader
-import org.mette.protocol.wire.BinaryWriter
-import org.mette.protocol.wire.PacketType
-import org.mette.protocol.wire.WirePacket
+import org.mette.protocol.codec.BinaryReader
+import org.mette.protocol.codec.BinaryWriter
+import org.mette.protocol.domain.session.PacketType
+import org.mette.protocol.domain.session.WirePacket
+import org.mette.protocol.wire.decode
+import org.mette.protocol.wire.encode
 
 class WirePacketTest {
     private fun filled(value: Int, size: Int) = ByteArray(size) { value.toByte() }

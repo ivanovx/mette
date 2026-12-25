@@ -5,8 +5,6 @@ import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.ProtocolEngine
-import org.mette.protocol.wire.WirePacket
 
 /**
  * Състояние на Double Ratchet за една сесия (spec: RK, DHs, DHr, CKs, CKr, PN; Ns/Nr са броячите на веригите).

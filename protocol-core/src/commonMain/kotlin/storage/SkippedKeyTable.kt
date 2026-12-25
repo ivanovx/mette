@@ -1,11 +1,11 @@
 package org.mette.protocol.storage
 
 import org.mette.crypto.SecretBytes
+import org.mette.protocol.codec.BinaryReader
+import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.domain.session.SkippedKeyPut
 import org.mette.protocol.domain.session.SkippedKeyRef
 import org.mette.protocol.domain.session.fairEvictions
-import org.mette.protocol.wire.BinaryReader
-import org.mette.protocol.wire.BinaryWriter
 
 /** Таблица на пропуснатите ключове; общa за [PersistentSkippedKeyCache] и атомарния commit на сесиите. */
 internal class SkippedKeyTable(

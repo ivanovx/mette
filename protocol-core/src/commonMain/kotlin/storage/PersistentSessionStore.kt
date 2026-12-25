@@ -9,14 +9,14 @@ import org.mette.protocol.application.port.PreKeyStore
 import org.mette.protocol.application.port.ProtocolDeliveryStatus
 import org.mette.protocol.application.port.StoredProtocolDelivery
 import org.mette.protocol.application.port.TransactionalDeliverySessionStore
+import org.mette.protocol.codec.BinaryReader
+import org.mette.protocol.codec.BinaryWriter
 import org.mette.protocol.domain.account.IdentityPublicKeys
 import org.mette.protocol.domain.handshake.HandshakeKeys
 import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SkippedKeyPut
 import org.mette.protocol.domain.session.SkippedKeyRef
 import org.mette.protocol.domain.trust.TrustDecision
-import org.mette.protocol.wire.BinaryReader
-import org.mette.protocol.wire.BinaryWriter
 
 /** Постоянен сесиен стор; [commit] записва сесията и пропуснатите ключове в ЕДНА транзакция. */
 public class PersistentSessionStore internal constructor(

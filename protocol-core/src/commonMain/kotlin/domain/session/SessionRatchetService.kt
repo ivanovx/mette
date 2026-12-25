@@ -9,13 +9,11 @@ import org.mette.crypto.SecretBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
-import org.mette.protocol.application.port.SkippedKeyCache
-import org.mette.protocol.wire.WirePacket
 
 /** Double Ratchet стъпките; V1 и V3 сесиите се различават по KDF домейна и по ML-KEM ratchet-а. */
 internal class SessionRatchetService(
     private val suite: CryptoSuite,
-    private val skippedKeys: SkippedKeyCache,
+    private val skippedKeys: SkippedKeyLookup,
     private val limits: ProtocolLimits,
 ) {
     private val kdfV1 = RatchetKdf(suite.kdf, ProtocolVersion.V1)

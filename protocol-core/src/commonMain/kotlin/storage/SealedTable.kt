@@ -1,5 +1,7 @@
 package org.mette.protocol.storage
 
+import org.mette.protocol.wire.decode
+
 /**
  * Таблица, чиито стойности са шифровани от [protector] и вързани към (таблица, ключ). Единственото място, което
  * превежда между запечатан blob и обект; чистите буфери се зануляват винаги.

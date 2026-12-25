@@ -5,8 +5,6 @@ import org.mette.crypto.CryptoSuite
 import org.mette.crypto.ProtocolVersion
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.wire.LinkingRequest
-import org.mette.protocol.wire.ProvisioningEnvelope
 
 /** Страна на ОСНОВНОТО устройство. */
 public class DeviceLinkAuthorizer(

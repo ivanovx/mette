@@ -1,9 +1,5 @@
 package org.mette.protocol.domain.keys
 
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.application.prekeys.PreKeyManager
-import org.mette.protocol.domain.trust.BundlePolicy
-
 /**
  * Политика за поддръжка на prekeys.
  *
@@ -13,7 +9,7 @@ import org.mette.protocol.domain.trust.BundlePolicy
  *   още счита ключа за валиден, би получил [ProtocolError.KeyExpiredOrRotated].
  * - one-time prekeys: когато сървърът е останал с по-малко от [oneTimePreKeyLowWatermark], се качват нови до
  *   [oneTimePreKeyTarget].
- * - one-time ML-KEM prekeys: същите прагове се прилагат, когато [PreKeyManager.maintain] получи броя им от сървъра.
+ * - one-time ML-KEM prekeys: същите прагове се прилагат, когато `PreKeyManager.maintain` получи броя им от сървъра.
  * - [postQuantumSignedPreKeys]: всеки нов signed prekey носи резервен ML-KEM ключ и се публикува като V3 bundle. Клиенти
  *   без V3 не могат да започнат сесия с такова устройство: при постепенно внедряване дръж `false`, докато всички клиенти
  *   разбират V3. Без ML-KEM в [org.mette.crypto.CryptoSuite] настройката няма ефект.

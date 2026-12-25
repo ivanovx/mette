@@ -6,9 +6,10 @@ import org.mette.crypto.PublicKeyBytes
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.keys.PreKeyBundle
 import org.mette.protocol.domain.trust.BundlePolicy
 import org.mette.protocol.domain.trust.PreKeyBundleVerifier
-import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.decode
 
 /**
  * Проверка на качени bundles: структура, версия, разрешен suite, адрес = автентикираният потребител/устройство,

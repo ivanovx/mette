@@ -1,7 +1,5 @@
 package org.mette.protocol.domain.trust
 
-import org.mette.protocol.ProtocolError
-
 public class BundlePolicy(
     public val maxSignedPreKeyAgeMillis: Long = 30L * 24 * 60 * 60 * 1000,
     public val maxClockSkewMillis: Long = 5L * 60 * 1000,

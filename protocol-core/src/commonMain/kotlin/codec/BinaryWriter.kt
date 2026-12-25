@@ -1,4 +1,4 @@
-package org.mette.protocol.wire
+package org.mette.protocol.codec
 
 /**
  * Детерминиран бинарен енкодер: big-endian, фиксирани дължини за скаларите и u32 length prefix
