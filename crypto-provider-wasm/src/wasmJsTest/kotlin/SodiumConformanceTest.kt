@@ -1,8 +1,8 @@
 package org.mette.crypto.wasm
 
-import org.mette.crypto.conformance.CryptoConformance
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlinx.coroutines.test.runTest
+import org.mette.crypto.conformance.CryptoConformance
 
 /** Същите known-answer тестове като на JVM провайдъра: ако минават и на двете места, платформите са съвместими. */
 class SodiumConformanceTest {

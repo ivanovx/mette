@@ -1,7 +1,6 @@
 package org.mette.protocol.storage
 
 import org.mette.protocol.ProtocolLimits
-import org.mette.protocol.TransactionalSessionStore
 
 /**
  * Всичко постоянно на едно място. Използвай същия [BlobStore] и за

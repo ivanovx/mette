@@ -2,10 +2,10 @@ package org.mette.backend
 
 import org.mette.crypto.CryptoException
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.PreKeyBundle
-import org.mette.protocol.PreKeyBundleVerifier
-import org.mette.protocol.OneTimeMlKemPreKeyUpload
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.trust.PreKeyBundleVerifier
+import org.mette.protocol.wire.PreKeyBundle
 
 /** Сглобява bundle за изтегляне, като добавя неподлежащо на подписване one-time prekey. */
 public object BundleAssembler {

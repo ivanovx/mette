@@ -1,8 +1,8 @@
 package org.mette.protocol.storage
 
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.SkippedKeyCache
-import org.mette.protocol.SkippedKeyPut
+import org.mette.protocol.application.port.SkippedKeyCache
+import org.mette.protocol.domain.session.SkippedKeyPut
 
 /** Постоянен кеш за пропуснати ключове (ограничен размер + TTL по стенен часовник). */
 public class PersistentSkippedKeyCache internal constructor(

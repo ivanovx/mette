@@ -81,7 +81,12 @@ handshake, ratchet, commit, архив и доставка. Той се разп
   (JVM, Node, браузър, `-Pmette.werror=true`).
 - [x] Поправени conformance вектори, счупени при преименуването (Ed25519 golden, граничните подписи, HKDF).
   Граничните подписи се генерират от `crypto-conformance/vectors/ed25519_edge_cases.py`.
-- [ ] Пакети в `protocol-core`: `domain/` (account, keys, session, handshake, trust), `wire/` (кодеци), `storage/`.
+- [x] Пакети в `protocol-core`: `domain.{session,handshake,keys,account,trust}`, `wire`, `application` с
+  `application.port` (интерфейсите на сторовете), `application.{prekeys,devices,fanout}` и `storage.memory`. В корена
+  остават фасадата и общото ядро (`PeerAddress`, `ProtocolError`, `ProtocolLimits`). Тестовете са променени само
+  в import-ите; 538 теста минават.
+- [ ] Премахване на зависимостите между пакетите в грешна посока (напр. ratchet-ът връща `WirePacket`, домейнът
+  ползва `BinaryWriter`) — условие за отделните модули.
 - [ ] Отделни Gradle модули `mette-domain`, `mette-wire`, `mette-application`; домейнът без storage и корутини.
 - [ ] Портове с имената от схемата (`SessionRepository`, `UnitOfWork`, `Clock`) вместо сегашните store интерфейси.
 

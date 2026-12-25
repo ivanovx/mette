@@ -1,13 +1,13 @@
 package org.mette.protocol.storage
 
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.crypto.jvm.AeadKind
-import org.mette.protocol.ProtocolError
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.ProtocolError
 
 internal fun containsRun(haystack: ByteArray, value: Int, run: Int): Boolean {
     var streak = 0

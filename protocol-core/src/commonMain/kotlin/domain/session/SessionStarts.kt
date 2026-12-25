@@ -2,8 +2,6 @@ package org.mette.protocol.domain.session
 
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.ProtocolVersion
-import org.mette.protocol.PostQuantumHeader
-import org.mette.protocol.PostQuantumRatchet
 
 /** Общото между инициаторската и отговарящата страна при създаване на нова сесия. */
 internal object SessionStarts {

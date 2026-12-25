@@ -1,11 +1,11 @@
 package org.mette.storage.idb
 
-import org.mette.protocol.ProtocolError
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.mette.protocol.ProtocolError
 
 private suspend fun openStoreForTest(name: String): BrowserBlobStore =
     try {

@@ -1,7 +1,7 @@
 package org.mette.crypto.jvm
 
-import org.mette.crypto.conformance.CryptoConformance
 import kotlin.test.Test
+import org.mette.crypto.conformance.CryptoConformance
 
 /** Същите known-answer тестове, които минава и Wasm провайдърът — гаранция за взаимна съвместимост. */
 class ConformanceTest {

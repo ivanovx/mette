@@ -6,18 +6,11 @@ import org.mette.crypto.MlKem768
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.MessageCipher
-import org.mette.protocol.PairwiseContext
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PostQuantumHeader
-import org.mette.protocol.PostQuantumRatchet
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ProtocolLimits
-import org.mette.protocol.RatchetChain
-import org.mette.protocol.RatchetKdf
-import org.mette.protocol.SessionState
-import org.mette.protocol.SkippedKeyCache
-import org.mette.protocol.WirePacket
+import org.mette.protocol.application.port.SkippedKeyCache
+import org.mette.protocol.wire.WirePacket
 
 /** Double Ratchet стъпките; V1 и V3 сесиите се различават по KDF домейна и по ML-KEM ratchet-а. */
 internal class SessionRatchetService(

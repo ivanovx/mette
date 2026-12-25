@@ -1,14 +1,14 @@
 package org.mette.crypto.jvm
 
+import java.security.GeneralSecurityException
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
 import org.bouncycastle.math.ec.rfc8032.Ed25519
 import org.mette.crypto.Bytes
 import org.mette.crypto.DomainContext
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SignatureVerifier
-import java.security.GeneralSecurityException
-import java.security.KeyFactory
-import java.security.Signature
-import java.security.spec.X509EncodedKeySpec
 
 public class JcaEd25519Verifier : SignatureVerifier {
     override fun verify(

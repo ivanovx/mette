@@ -1,21 +1,5 @@
 package org.mette.protocol.storage
 
-import org.mette.crypto.SecretBytes
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.crypto.jvm.AeadKind
-import org.mette.protocol.DeviceInfo
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.PeerAddress
-import org.mette.protocol.PreKeyFactory
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.ProtocolLimits
-import org.mette.protocol.SkippedKeyPut
-import org.mette.protocol.TrustDecision
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.awaitAll
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -23,6 +7,22 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import org.mette.crypto.SecretBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.ProtocolLimits
+import org.mette.protocol.domain.account.DeviceInfo
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.session.SkippedKeyPut
+import org.mette.protocol.domain.trust.TrustDecision
 
 class PersistentStoresTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

@@ -1,13 +1,13 @@
 package org.mette.storage.idb
 
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.storage.BlobStore
-import org.mette.protocol.storage.BlobTransaction
-import org.mette.protocol.storage.CachingBlobStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.storage.BlobStore
+import org.mette.protocol.storage.BlobTransaction
+import org.mette.protocol.storage.CachingBlobStore
 
 /**
  * Browser-ready [BlobStore]: IndexedDB persistence with an in-memory cache and a single active writer.

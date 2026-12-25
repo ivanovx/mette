@@ -1,11 +1,11 @@
 package org.mette.protocol.storage
 
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.IdentityKeyStore
-import org.mette.protocol.IdentityPublicKeys
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.TrustDecision
+import org.mette.protocol.application.port.IdentityKeyStore
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.trust.TrustDecision
 
 /**
  * Постоянен стор за идентичности. Локалната идентичност (адрес, registrationId, ключове) се създава при първото

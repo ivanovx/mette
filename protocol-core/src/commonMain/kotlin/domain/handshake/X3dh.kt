@@ -8,10 +8,10 @@ import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.OneTimePreKeyRecord
-import org.mette.protocol.PreKeyBundle
-import org.mette.protocol.SignedPreKeyRecord
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.OneTimePreKeyRecord
+import org.mette.protocol.domain.keys.SignedPreKeyRecord
+import org.mette.protocol.wire.PreKeyBundle
 
 /**
  * X3DH (Signal spec): със IK = идентичен X25519 ключ, EK = ефемерен ключ на инициатора, SPK/OPK = prekeys на Боб:

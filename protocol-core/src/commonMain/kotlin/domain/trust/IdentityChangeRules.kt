@@ -1,9 +1,7 @@
 package org.mette.protocol.domain.trust
 
-import org.mette.protocol.IdentityChangePolicy
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.TrustDecision
 
 /** Кога сменена идентичност на peer може да се приеме. Чисто правило: не чете и не пише състояние. */
 internal class IdentityChangeRules(private val policy: IdentityChangePolicy) {

@@ -7,14 +7,12 @@ import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.BinaryWriter
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.OneTimePreKeyRecord
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PreKeyBundle
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.SignedPreKeyRecord
-import org.mette.protocol.peerAddress
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.peerAddress
 
 /**
  * V2/V3 handshake композиция: смесва X3DH резултата и ML-KEM-768 секрета (към еднократен или, във V3, към резервния

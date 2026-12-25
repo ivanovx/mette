@@ -1,19 +1,30 @@
 package org.mette.protocol
 
-import org.mette.crypto.PublicKeyBytes
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 import org.mette.crypto.MlKem768KeyPair
+import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.application.prekeys.PreKeyManager
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.keys.PreKeyKind
+import org.mette.protocol.domain.keys.PreKeyPolicy
+import org.mette.protocol.domain.trust.PreKeyBundleVerifier
 import org.mette.protocol.storage.AeadAtRestProtector
 import org.mette.protocol.storage.CachingBlobStore
 import org.mette.protocol.storage.FakeBlobBackend
 import org.mette.protocol.storage.PersistentState
-import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
+import org.mette.protocol.storage.memory.InMemoryPreKeyStore
+import org.mette.protocol.storage.memory.InMemorySessionStore
+import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
+import org.mette.protocol.wire.PreKeyBundle
 
 class PreKeyManagerTest {
     private val day = 24L * 60 * 60 * 1000

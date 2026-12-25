@@ -1,8 +1,5 @@
 package org.mette.crypto.jvm
 
-import org.mette.crypto.AeadCipher
-import org.mette.crypto.CryptoException
-import org.mette.crypto.SecretBytes
 import java.security.GeneralSecurityException
 import java.security.spec.AlgorithmParameterSpec
 import javax.crypto.AEADBadTagException
@@ -10,6 +7,9 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import org.mette.crypto.AeadCipher
+import org.mette.crypto.CryptoException
+import org.mette.crypto.SecretBytes
 
 public class JcaAeadCipher(private val kind: AeadKind) : AeadCipher {
     override fun encrypt(key: SecretBytes, nonce: ByteArray, plaintext: ByteArray, aad: ByteArray): ByteArray {

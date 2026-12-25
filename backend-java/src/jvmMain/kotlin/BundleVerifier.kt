@@ -3,12 +3,12 @@ package org.mette.backend
 import org.mette.crypto.ConstantTime
 import org.mette.crypto.CryptoException
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.BundlePolicy
-import org.mette.protocol.OneTimeMlKemPreKeyUpload
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PreKeyBundle
-import org.mette.protocol.PreKeyBundleVerifier
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.trust.BundlePolicy
+import org.mette.protocol.domain.trust.PreKeyBundleVerifier
+import org.mette.protocol.wire.PreKeyBundle
 
 /**
  * Проверка на качени bundles: структура, версия, разрешен suite, адрес = автентикираният потребител/устройство,

@@ -70,7 +70,7 @@ The protocol uses a transactional key-value abstraction. JVM consumers can use a
 ### Key Architectural Decisions
 
 - The protocol depends on the platform-neutral `CryptoSuite` and storage interfaces; platform code is supplied by provider and adapter modules.
-- Public protocol and crypto types remain in their established packages to preserve Kotlin and Java-facing fully qualified names. `ProtocolEngine` is a facade over internal use cases in `protocol.application`; internal handshake, ratchet and trust rules are in `protocol.domain.handshake`, `protocol.domain.session` and `protocol.domain.trust`.
+- `:protocol-core` packages follow the layers: `domain.*` (session, handshake, keys, account, trust), `wire`, `application` with its `port` interfaces, and `storage` adapters. `ProtocolEngine` is a facade over the internal use cases in `application`. See [Mette Protocol Core](protocol-core.md) for the package table.
 - The server helper module validates and inspects public protocol data. It does not own private identity keys or decrypt messages.
 
 ## Module Dependency Map

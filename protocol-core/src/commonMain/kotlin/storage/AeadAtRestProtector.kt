@@ -8,9 +8,9 @@ import org.mette.crypto.DomainContext
 import org.mette.crypto.DomainPurposes
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.MessageKeyMaterial
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.deriveKeyMaterial
+import org.mette.protocol.domain.session.MessageKeyMaterial
+import org.mette.protocol.domain.session.deriveKeyMaterial
 
 /**
  * AEAD защита с главен ключ. За всеки blob се генерира нова сол, от която се извеждат отделен ключ и nonce.

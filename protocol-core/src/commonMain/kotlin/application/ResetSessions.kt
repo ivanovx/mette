@@ -1,8 +1,8 @@
 package org.mette.protocol.application
 
-import org.mette.protocol.IdentityPublicKeys
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.account.IdentityPublicKeys
 
 /** Изтриване на сесии и приемане на нова идентичност на peer (което ги изтрива първо). */
 internal class ResetSessions(private val context: EngineContext) {

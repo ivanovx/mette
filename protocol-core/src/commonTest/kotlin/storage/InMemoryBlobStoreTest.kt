@@ -1,11 +1,11 @@
 package org.mette.protocol.storage
 
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlinx.coroutines.test.runTest
 
 class InMemoryBlobStoreTest {
     private val store = InMemoryBlobStore()

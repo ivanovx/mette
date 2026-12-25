@@ -1,13 +1,12 @@
 package org.mette.protocol.application
 
-import org.mette.protocol.PairwiseContext
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PreKeyMessage
-import org.mette.protocol.ProtocolDeliveryIds
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.SessionState
-import org.mette.protocol.TransactionalDeliverySessionStore
-import org.mette.protocol.WirePacket
+import org.mette.protocol.application.port.TransactionalDeliverySessionStore
+import org.mette.protocol.domain.session.PairwiseContext
+import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.wire.PreKeyMessage
+import org.mette.protocol.wire.WirePacket
 
 /**
  * Шифроване към едно устройство. Напредналото състояние се записва ПРЕДИ шифрованото съобщение да бъде върнато:

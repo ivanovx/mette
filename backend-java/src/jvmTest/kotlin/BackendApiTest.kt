@@ -1,24 +1,25 @@
 package org.mette.backend
 
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.jvm.AeadKind
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.LinkingRequest
-import org.mette.protocol.PacketType
-import org.mette.protocol.PeerAddress
-import org.mette.protocol.PreKeyBundle
-import org.mette.protocol.PreKeyFactory
-import org.mette.protocol.PreKeyMessage
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.ProvisioningEnvelope
-import org.mette.protocol.WirePacket
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.wire.LinkingRequest
+import org.mette.protocol.wire.PacketType
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.PreKeyMessage
+import org.mette.protocol.wire.ProvisioningEnvelope
+import org.mette.protocol.wire.WirePacket
 
 class BackendApiTest {
     private val now = 1_800_000_000_000L
@@ -147,7 +148,7 @@ class BackendApiTest {
             assertEquals(91, both.oneTimeMlKemPreKeyId)
             verifier.verifyUpload(withClassical, "bob", 2, now)
 
-            val badUpload = org.mette.protocol.OneTimeMlKemPreKeyUpload(
+            val badUpload = org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload(
                 upload.id, upload.publicKey, upload.signature.also { it[0] = (it[0].toInt() xor 1).toByte() },
             )
             assertFailsWith<ProtocolError.InvalidSignature> {

@@ -1,11 +1,15 @@
 package org.mette.protocol
 
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.mette.protocol.application.devices.DeviceListReconciler
+import org.mette.protocol.domain.account.DeviceInfo
+import org.mette.protocol.domain.account.diffDevices
+import org.mette.protocol.storage.memory.InMemoryDeviceDirectory
 
 class DevicesTest {
     private fun d(id: Int, reg: Int) = DeviceInfo(id, reg)

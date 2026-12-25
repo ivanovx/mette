@@ -1,7 +1,7 @@
 package org.mette.protocol.storage
 
-import org.mette.protocol.DeviceDirectory
-import org.mette.protocol.DeviceInfo
+import org.mette.protocol.application.port.DeviceDirectory
+import org.mette.protocol.domain.account.DeviceInfo
 
 public class PersistentDeviceDirectory internal constructor(
     private val blobs: BlobStore,

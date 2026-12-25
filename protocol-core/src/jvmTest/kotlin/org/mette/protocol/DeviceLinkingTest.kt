@@ -1,14 +1,21 @@
 package org.mette.protocol
 
-import org.mette.crypto.DomainContext
-import org.mette.crypto.KeyPairBytes
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.crypto.jvm.AeadKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.mette.crypto.DomainContext
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.domain.account.DeviceLinkAuthorizer
+import org.mette.protocol.domain.account.DeviceLinkInitiator
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.LinkingSession
+import org.mette.protocol.domain.account.verifyConsistency
+import org.mette.protocol.wire.LinkingRequest
+import org.mette.protocol.wire.ProvisioningEnvelope
 
 class DeviceLinkingTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

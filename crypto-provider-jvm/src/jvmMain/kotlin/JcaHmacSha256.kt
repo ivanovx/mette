@@ -1,10 +1,10 @@
 package org.mette.crypto.jvm
 
-import org.mette.crypto.CryptoException
-import org.mette.crypto.HmacSha256
 import java.security.GeneralSecurityException
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import org.mette.crypto.CryptoException
+import org.mette.crypto.HmacSha256
 
 public class JcaHmacSha256 : HmacSha256 {
     override fun mac(key: ByteArray, data: ByteArray): ByteArray = keyed(key).doFinal(data)

@@ -1,5 +1,7 @@
 package org.mette.protocol
 
+import org.mette.protocol.domain.trust.TrustDecision
+
 /** Резултат от [ProtocolEngine.receive]. */
 public class ReceivedMessage(
     public val plaintext: ByteArray,

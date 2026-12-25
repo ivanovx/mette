@@ -1,15 +1,15 @@
 package org.mette.protocol.application
 
-import org.mette.protocol.InMemorySessionStore
-import org.mette.protocol.InMemorySkippedKeyCache
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.SessionRecord
-import org.mette.protocol.SessionState
-import org.mette.protocol.SkippedKeyPut
-import org.mette.protocol.SkippedKeyRef
-import org.mette.protocol.TransactionalSessionStore
+import org.mette.protocol.application.port.TransactionalSessionStore
 import org.mette.protocol.domain.session.SessionOutcome
+import org.mette.protocol.domain.session.SessionRecord
+import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.domain.session.SkippedKeyPut
+import org.mette.protocol.domain.session.SkippedKeyRef
+import org.mette.protocol.storage.memory.InMemorySessionStore
+import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
 
 /**
  * Записва резултата от успешно дешифриране: новото ratchet състояние и промените в пропуснатите ключове заедно.

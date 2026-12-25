@@ -1,6 +1,21 @@
 # Mette Protocol Core
 
-`:protocol-core` implements the Mette pairwise E2EE API and protocol state machine. Its public types remain in `org.mette.protocol`. The use cases behind the engine are in `org.mette.protocol.application`; internal X3DH, ratchet and trust rules are in `org.mette.protocol.domain`.
+`:protocol-core` implements the Mette pairwise E2EE API and protocol state machine. Its packages follow the layers of the target architecture:
+
+| Package | Contents |
+|---|---|
+| `org.mette.protocol` | `ProtocolEngine` facade and the shared kernel: `PeerAddress`, `ProtocolError`, `ProtocolLimits`, `GroupId`, `ReceivedMessage`, `EstablishedSession` |
+| `org.mette.protocol.domain.session` | ratchet state (`SessionRecord`, `SessionState`, `RatchetChain`), `RatchetKdf`, `MessageCipher`, the ML-KEM ratchet and skipped-key models |
+| `org.mette.protocol.domain.handshake` | `X3dh`, `PqXdh`, `HandshakeKeys` |
+| `org.mette.protocol.domain.keys` | prekey records, uploads, `PreKeyFactory`, `PreKeyPolicy` |
+| `org.mette.protocol.domain.account` | identity keys, devices, device linking and provisioning |
+| `org.mette.protocol.domain.trust` | `TrustDecision`, `IdentityChangePolicy`, `BundlePolicy`, bundle validation, safety numbers |
+| `org.mette.protocol.wire` | binary reader/writer, AAD, `WirePacket`, `PreKeyMessage`, `PreKeyBundle`, linking and provisioning envelopes |
+| `org.mette.protocol.application` | internal use cases behind the engine; `prekeys` (`PreKeyManager`), `devices` (`DeviceListReconciler`), `fanout` |
+| `org.mette.protocol.application.port` | store and lock interfaces the application needs (`SessionStore`, `PreKeyStore`, `IdentityKeyStore`, transactional variants) |
+| `org.mette.protocol.storage` | persistent adapters over `BlobStore`; `storage.memory` holds the in-memory adapters |
+
+Dependencies still cross these packages in both directions (for example, the ratchet produces `WirePacket`); removing those crossings comes before splitting them into Gradle modules.
 
 ## Public surface and class model
 
@@ -60,7 +75,7 @@ classDiagram
     TransactionalSessionStore <|.. TransactionalDeliverySessionStore
 ```
 
-The use cases, `SessionRatchetService`, `X3dh`, `IdentityChangeRules`, and the `SkippedEntry`/`ConsumedKey`/`SessionOutcome` transfer models are internal. Public store interfaces and models retain their existing FQCNs for compatibility.
+The use cases, `SessionRatchetService`, `X3dh`, `IdentityChangeRules`, and the `SkippedEntry`/`ConsumedKey`/`SessionOutcome` transfer models are internal.
 
 ## Session establishment and first message
 

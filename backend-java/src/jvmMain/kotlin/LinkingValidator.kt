@@ -1,8 +1,8 @@
 package org.mette.backend
 
-import org.mette.protocol.LinkingRequest
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.ProvisioningEnvelope
+import org.mette.protocol.wire.LinkingRequest
+import org.mette.protocol.wire.ProvisioningEnvelope
 
 /** Структурна проверка на съобщенията за свързване на устройство, които сървърът само препраща. */
 public object LinkingValidator {

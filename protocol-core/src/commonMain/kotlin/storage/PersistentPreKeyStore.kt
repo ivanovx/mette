@@ -1,22 +1,22 @@
 package org.mette.protocol.storage
 
-import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.Bytes
+import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.PublicKeyBytes
-import org.mette.protocol.HandshakeKeys
-import org.mette.protocol.PreKeyBundle
-import org.mette.protocol.BinaryReader
-import org.mette.protocol.BinaryWriter
-import org.mette.protocol.OneTimePreKeyRecord
-import org.mette.protocol.OneTimeMlKemPreKeyRecord
-import org.mette.protocol.OneTimeMlKemPreKeyUpload
-import org.mette.protocol.OneTimePreKeyUpload
-import org.mette.protocol.PreKeyFactory
-import org.mette.protocol.PreKeyKind
-import org.mette.protocol.PreKeyStore
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.SignedPreKeyInfo
-import org.mette.protocol.SignedPreKeyRecord
+import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.domain.handshake.HandshakeKeys
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyRecord
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.keys.OneTimePreKeyRecord
+import org.mette.protocol.domain.keys.OneTimePreKeyUpload
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.keys.PreKeyKind
+import org.mette.protocol.domain.keys.SignedPreKeyInfo
+import org.mette.protocol.domain.keys.SignedPreKeyRecord
+import org.mette.protocol.wire.BinaryReader
+import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.wire.PreKeyBundle
 
 public class PersistentPreKeyStore internal constructor(
     private val blobs: BlobStore,

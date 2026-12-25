@@ -1,7 +1,7 @@
 package org.mette.crypto.jvm
 
-import org.mette.crypto.SecureRandomSource
 import java.security.SecureRandom
+import org.mette.crypto.SecureRandomSource
 
 public class JcaSecureRandomSource(private val random: SecureRandom = SecureRandom()) : SecureRandomSource {
     override fun nextBytes(length: Int): ByteArray {

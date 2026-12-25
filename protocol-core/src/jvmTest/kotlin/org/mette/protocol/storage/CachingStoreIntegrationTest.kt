@@ -1,14 +1,14 @@
 package org.mette.protocol.storage
 
-import org.mette.crypto.SecretBytes
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.crypto.jvm.AeadKind
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.mette.crypto.SecretBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
 
 class CachingStoreIntegrationTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

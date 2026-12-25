@@ -1,5 +1,6 @@
 package org.mette.protocol.storage
 
+import kotlin.text.CharacterCodingException
 import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.MlKem768Encapsulation
 import org.mette.crypto.MlKem768KeyPair
@@ -7,25 +8,24 @@ import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
 import org.mette.crypto.SecretBytes
-import org.mette.protocol.BinaryReader
-import org.mette.protocol.BinaryWriter
-import org.mette.protocol.DeviceInfo
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.IdentityPublicKeys
-import org.mette.protocol.LastResortMlKemPreKey
-import org.mette.protocol.OneTimePreKeyRecord
-import org.mette.protocol.OneTimeMlKemPreKeyRecord
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PendingPreKey
-import org.mette.protocol.PostQuantumHeader
-import org.mette.protocol.PostQuantumRatchet
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.RatchetChain
-import org.mette.protocol.SessionRecord
-import org.mette.protocol.SessionState
-import org.mette.protocol.SignedPreKeyRecord
-import org.mette.protocol.peerAddress
-import kotlin.text.CharacterCodingException
+import org.mette.protocol.domain.account.DeviceInfo
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.keys.LastResortMlKemPreKey
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyRecord
+import org.mette.protocol.domain.keys.OneTimePreKeyRecord
+import org.mette.protocol.domain.keys.SignedPreKeyRecord
+import org.mette.protocol.domain.session.PendingPreKey
+import org.mette.protocol.domain.session.PostQuantumHeader
+import org.mette.protocol.domain.session.PostQuantumRatchet
+import org.mette.protocol.domain.session.RatchetChain
+import org.mette.protocol.domain.session.SessionRecord
+import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.wire.BinaryReader
+import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.wire.peerAddress
 
 /** Повредени или неразбираеми данни в сториджа: всяка грешка при декодиране е [ProtocolError.StorageError]. */
 internal inline fun <T> decoding(block: () -> T): T =

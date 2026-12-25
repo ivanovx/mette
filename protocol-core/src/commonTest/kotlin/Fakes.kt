@@ -1,5 +1,7 @@
 package org.mette.protocol
 
+import org.mette.protocol.application.port.SessionIndex
+
 /** Тестов двойник на сесиите. */
 class FakeSessionIndex(val registrations: MutableMap<PeerAddress, Int> = HashMap()) : SessionIndex {
     val deleted = ArrayList<PeerAddress>()

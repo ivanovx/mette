@@ -3,23 +3,23 @@ package org.mette.protocol.application
 import org.mette.crypto.CryptoException
 import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.ProtocolVersion
-import org.mette.protocol.HandshakeKeys
-import org.mette.protocol.IdentityPublicKeys
-import org.mette.protocol.InMemoryIdentityKeyStore
-import org.mette.protocol.InMemoryPreKeyStore
-import org.mette.protocol.InMemorySessionStore
-import org.mette.protocol.InMemorySkippedKeyCache
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PreKeyMessage
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ReceivedMessage
-import org.mette.protocol.requireValidSignature
-import org.mette.protocol.SessionRecord
-import org.mette.protocol.SessionState
-import org.mette.protocol.SkippedKeyPut
-import org.mette.protocol.TransactionalInboundSessionStore
-import org.mette.protocol.TrustDecision
+import org.mette.protocol.application.port.TransactionalInboundSessionStore
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.handshake.HandshakeKeys
+import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SessionStarts
+import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.domain.session.SkippedKeyPut
+import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.domain.trust.requireValidSignature
+import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
+import org.mette.protocol.storage.memory.InMemoryPreKeyStore
+import org.mette.protocol.storage.memory.InMemorySessionStore
+import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
+import org.mette.protocol.wire.PreKeyMessage
 
 /**
  * Отговаряща страна на X3DH/PQXDH: приема [PreKeyMessage], който започва нова сесия. Сесията, пропуснатите ключове,

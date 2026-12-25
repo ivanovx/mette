@@ -2,18 +2,18 @@
 
 package org.mette.storage.idb
 
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.storage.BlobBackend
-import org.mette.protocol.storage.BlobChange
-import org.mette.protocol.storage.BlobRow
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.JsAny
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.js.ExperimentalWasmJsInterop
-import kotlin.js.JsAny
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.storage.BlobBackend
+import org.mette.protocol.storage.BlobChange
+import org.mette.protocol.storage.BlobRow
 
 private fun ByteArray.toUint8Array(): Uint8Array {
     val out = newUint8Array(size)

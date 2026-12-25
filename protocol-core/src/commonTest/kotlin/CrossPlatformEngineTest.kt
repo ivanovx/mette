@@ -1,17 +1,28 @@
 package org.mette.protocol
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
 import org.mette.crypto.CryptoSuite
 import org.mette.crypto.SecretBytes
+import org.mette.protocol.domain.account.DeviceLinkAuthorizer
+import org.mette.protocol.domain.account.DeviceLinkInitiator
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.trust.TrustDecision
 import org.mette.protocol.storage.AeadAtRestProtector
 import org.mette.protocol.storage.BlobBackend
 import org.mette.protocol.storage.CachingBlobStore
 import org.mette.protocol.storage.FakeBlobBackend
 import org.mette.protocol.storage.PersistentIdentityKeyStore
 import org.mette.protocol.storage.PersistentState
-import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
+import org.mette.protocol.storage.memory.InMemoryPreKeyStore
+import org.mette.protocol.storage.memory.InMemorySessionStore
+import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.ProvisioningEnvelope
 
 /**
  * Протоколът от край до край върху ОБЩ код: изпълнява се на JVM (JCA) и на Wasm (libsodium). Ако минава и на двете

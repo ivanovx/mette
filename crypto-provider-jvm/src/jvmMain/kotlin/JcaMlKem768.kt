@@ -1,5 +1,10 @@
 package org.mette.crypto.jvm
 
+import org.bouncycastle.crypto.kems.MLKEMExtractor
+import org.bouncycastle.crypto.kems.MLKEMGenerator
+import org.bouncycastle.crypto.params.MLKEMParameters
+import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
 import org.mette.crypto.CryptoException
 import org.mette.crypto.MlKem768
 import org.mette.crypto.MlKem768Encapsulation
@@ -7,11 +12,6 @@ import org.mette.crypto.MlKem768KeyPair
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.SecretBytes
 import org.mette.crypto.SecureRandomSource
-import org.bouncycastle.crypto.kems.MLKEMExtractor
-import org.bouncycastle.crypto.kems.MLKEMGenerator
-import org.bouncycastle.crypto.params.MLKEMParameters
-import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
-import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
 
 internal class JcaMlKem768(private val random: SecureRandomSource) : MlKem768 {
     override fun generateKeyPair(): MlKem768KeyPair {

@@ -1,11 +1,11 @@
 package org.mette.storage.sql
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.mette.protocol.storage.BlobEntry
 import org.mette.protocol.storage.BlobKeys
 import org.mette.protocol.storage.BlobStore
 import org.mette.protocol.storage.BlobTransaction
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * [BlobStore] върху SQLite през SQLDelight. Транзакциите се сериализират с [Mutex] и се изпълняват върху нишката на

@@ -1,13 +1,15 @@
 package org.mette.protocol
 
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.MlKem768PublicKey
-import org.mette.crypto.ProtocolVersion
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.wire.PreKeyBundle
 
 class PreKeyBundleCodecTest {
     private fun key(b: Int) = PublicKeyBytes(ByteArray(32) { b.toByte() })

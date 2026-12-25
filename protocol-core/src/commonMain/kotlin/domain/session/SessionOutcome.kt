@@ -1,7 +1,5 @@
 package org.mette.protocol.domain.session
 
-import org.mette.protocol.SessionState
-
 internal class SessionOutcome(
     val plaintext: ByteArray,
     val newState: SessionState?,

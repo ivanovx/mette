@@ -1,10 +1,13 @@
 package org.mette.protocol
 
-import org.mette.crypto.PublicKeyBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.wire.LinkingRequest
+import org.mette.protocol.wire.ProvisioningEnvelope
 
 class LinkingCodecTest {
     private fun key(b: Int) = PublicKeyBytes(ByteArray(32) { b.toByte() })

@@ -1,15 +1,14 @@
 package org.mette.protocol.application
 
 import org.mette.crypto.ProtocolVersion
-import org.mette.protocol.InboundPacket
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PreKeyMessage
-import org.mette.protocol.ProtocolDeliveryIds
 import org.mette.protocol.ProtocolError
 import org.mette.protocol.ReceivedMessage
-import org.mette.protocol.SessionRecord
-import org.mette.protocol.TransactionalDeliverySessionStore
-import org.mette.protocol.WirePacket
+import org.mette.protocol.application.port.TransactionalDeliverySessionStore
+import org.mette.protocol.domain.session.SessionRecord
+import org.mette.protocol.wire.InboundPacket
+import org.mette.protocol.wire.PreKeyMessage
+import org.mette.protocol.wire.WirePacket
 
 /**
  * Приема обикновено съобщение или [PreKeyMessage]. **Authenticate before commit:** всичко се смята върху копие и се

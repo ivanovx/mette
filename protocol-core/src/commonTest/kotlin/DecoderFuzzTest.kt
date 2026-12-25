@@ -1,11 +1,20 @@
 package org.mette.protocol
 
-import org.mette.crypto.MlKem768PublicKey
-import org.mette.crypto.ProtocolVersion
-import org.mette.crypto.PublicKeyBytes
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.ProtocolVersion
+import org.mette.crypto.PublicKeyBytes
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.session.PostQuantumHeader
+import org.mette.protocol.wire.InboundPacket
+import org.mette.protocol.wire.LinkingRequest
+import org.mette.protocol.wire.PacketType
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.PreKeyMessage
+import org.mette.protocol.wire.ProvisioningEnvelope
+import org.mette.protocol.wire.WirePacket
 
 class DecoderFuzzTest {
     private fun key(value: Int) = PublicKeyBytes(ByteArray(PublicKeyBytes.SIZE) { value.toByte() })

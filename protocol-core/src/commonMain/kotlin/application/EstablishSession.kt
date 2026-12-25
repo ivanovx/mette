@@ -5,19 +5,19 @@ import org.mette.crypto.KeyPairBytes
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.SecretBytes
 import org.mette.protocol.EstablishedSession
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.IdentityPublicKeys
 import org.mette.protocol.PeerAddress
-import org.mette.protocol.PendingPreKey
-import org.mette.protocol.PreKeyBundle
-import org.mette.protocol.PreKeyBundleValidator
-import org.mette.protocol.PreKeyMessage
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.RatchetChain
-import org.mette.protocol.SessionRecord
-import org.mette.protocol.SessionState
-import org.mette.protocol.TrustDecision
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.session.PendingPreKey
+import org.mette.protocol.domain.session.RatchetChain
+import org.mette.protocol.domain.session.SessionRecord
 import org.mette.protocol.domain.session.SessionStarts
+import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.domain.trust.PreKeyBundleValidator
+import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.PreKeyMessage
 
 /**
  * Инициаторска страна: валидира bundle-а (§6.2), прави X3DH/PQXDH и създава сесия. Първото съобщение към peer-а

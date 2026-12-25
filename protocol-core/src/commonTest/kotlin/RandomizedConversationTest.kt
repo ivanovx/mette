@@ -1,12 +1,5 @@
 package org.mette.protocol
 
-import kotlinx.coroutines.test.runTest
-import org.mette.crypto.CryptoSuite
-import org.mette.protocol.storage.AeadAtRestProtector
-import org.mette.protocol.storage.CachingBlobStore
-import org.mette.protocol.storage.FakeBlobBackend
-import org.mette.protocol.storage.PersistentIdentityKeyStore
-import org.mette.protocol.storage.PersistentState
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -14,6 +7,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.test.runTest
+import org.mette.crypto.CryptoSuite
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.storage.AeadAtRestProtector
+import org.mette.protocol.storage.CachingBlobStore
+import org.mette.protocol.storage.FakeBlobBackend
+import org.mette.protocol.storage.PersistentIdentityKeyStore
+import org.mette.protocol.storage.PersistentState
+import org.mette.protocol.wire.InboundPacket
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.PreKeyMessage
 
 /**
  * Случайни разговори върху ненадеждна мрежа и устройства, които се сриват по време на запис. Всяко съобщение трябва да се

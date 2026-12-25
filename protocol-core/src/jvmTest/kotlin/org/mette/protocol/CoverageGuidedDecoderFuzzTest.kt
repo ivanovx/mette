@@ -1,13 +1,20 @@
 package org.mette.protocol
 
+import com.code_intelligence.jazzer.junit.FuzzTest
+import java.util.stream.Stream
+import kotlin.test.assertContentEquals
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import org.mette.crypto.MlKem768PublicKey
 import org.mette.crypto.ProtocolVersion
 import org.mette.crypto.PublicKeyBytes
-import com.code_intelligence.jazzer.junit.FuzzTest
-import java.util.stream.Stream
-import org.junit.jupiter.params.provider.Arguments
-import org.junit.jupiter.params.provider.MethodSource
-import kotlin.test.assertContentEquals
+import org.mette.protocol.wire.InboundPacket
+import org.mette.protocol.wire.LinkingRequest
+import org.mette.protocol.wire.PacketType
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.PreKeyMessage
+import org.mette.protocol.wire.ProvisioningEnvelope
+import org.mette.protocol.wire.WirePacket
 
 class CoverageGuidedDecoderFuzzTest {
     @FuzzTest(maxDuration = "15m")

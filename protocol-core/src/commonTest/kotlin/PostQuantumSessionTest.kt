@@ -1,12 +1,5 @@
 package org.mette.protocol
 
-import kotlinx.coroutines.test.runTest
-import org.mette.crypto.CryptoSuite
-import org.mette.crypto.ProtocolVersion
-import org.mette.protocol.storage.AeadAtRestProtector
-import org.mette.protocol.storage.InMemoryBlobStore
-import org.mette.protocol.storage.PersistentIdentityKeyStore
-import org.mette.protocol.storage.PersistentState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -14,6 +7,21 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.mette.crypto.CryptoSuite
+import org.mette.crypto.ProtocolVersion
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyUpload
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.session.PostQuantumHeader
+import org.mette.protocol.storage.AeadAtRestProtector
+import org.mette.protocol.storage.InMemoryBlobStore
+import org.mette.protocol.storage.PersistentIdentityKeyStore
+import org.mette.protocol.storage.PersistentState
+import org.mette.protocol.storage.StateCodec
+import org.mette.protocol.wire.InboundPacket
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.WirePacket
 
 /** V3: резервен ML-KEM ключ, ML-KEM ratchet и сол в пакета. Върху шифрован сторидж, така че минава и през StateCodec. */
 class PostQuantumSessionTest {

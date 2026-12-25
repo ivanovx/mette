@@ -1,12 +1,14 @@
 package org.mette.protocol
 
-import org.mette.crypto.SecretBytes
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.crypto.jvm.AeadKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.mette.crypto.SecretBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.domain.session.RatchetChain
+import org.mette.protocol.domain.session.RatchetKdf
 
 class RatchetChainTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

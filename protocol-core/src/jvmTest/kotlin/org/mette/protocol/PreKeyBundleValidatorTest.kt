@@ -1,17 +1,27 @@
 package org.mette.protocol
 
-import org.mette.crypto.DomainContext
-import org.mette.crypto.DomainPurposes
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.crypto.jvm.AeadKind
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.mette.crypto.DomainContext
+import org.mette.crypto.DomainPurposes
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.trust.BundlePolicy
+import org.mette.protocol.domain.trust.IdentityChangePolicy
+import org.mette.protocol.domain.trust.PreKeyBundleValidator
+import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
+import org.mette.protocol.storage.memory.InMemoryPreKeyStore
+import org.mette.protocol.wire.PreKeyBundle
 
 class PreKeyBundleValidatorTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

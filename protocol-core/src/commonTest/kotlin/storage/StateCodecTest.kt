@@ -1,33 +1,34 @@
 package org.mette.protocol.storage
 
-import org.mette.protocol.LastResortMlKemPreKey
-import org.mette.crypto.KeyPairBytes
-import org.mette.crypto.MlKem768Encapsulation
-import org.mette.crypto.MlKem768KeyPair
-import org.mette.crypto.MlKem768PublicKey
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.SecretBytes
-import org.mette.protocol.DeviceInfo
-import org.mette.protocol.IdentityKeyPair
-import org.mette.protocol.IdentityPublicKeys
-import org.mette.protocol.OneTimePreKeyRecord
-import org.mette.protocol.OneTimeMlKemPreKeyRecord
-import org.mette.protocol.PeerAddress
-import org.mette.protocol.PendingPreKey
-import org.mette.protocol.PostQuantumHeader
-import org.mette.protocol.PostQuantumRatchet
-import org.mette.protocol.ProtocolError
-import org.mette.protocol.RatchetChain
-import org.mette.protocol.SessionRecord
-import org.mette.protocol.SessionState
-import org.mette.protocol.SignedPreKeyRecord
-import org.mette.protocol.peerAddress
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.mette.crypto.KeyPairBytes
+import org.mette.crypto.MlKem768Encapsulation
+import org.mette.crypto.MlKem768KeyPair
+import org.mette.crypto.MlKem768PublicKey
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
+import org.mette.protocol.PeerAddress
+import org.mette.protocol.ProtocolError
+import org.mette.protocol.domain.account.DeviceInfo
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.keys.LastResortMlKemPreKey
+import org.mette.protocol.domain.keys.OneTimeMlKemPreKeyRecord
+import org.mette.protocol.domain.keys.OneTimePreKeyRecord
+import org.mette.protocol.domain.keys.SignedPreKeyRecord
+import org.mette.protocol.domain.session.PendingPreKey
+import org.mette.protocol.domain.session.PostQuantumHeader
+import org.mette.protocol.domain.session.PostQuantumRatchet
+import org.mette.protocol.domain.session.RatchetChain
+import org.mette.protocol.domain.session.SessionRecord
+import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.wire.peerAddress
 
 class StateCodecTest {
     private fun bytes(b: Int, n: Int = 32) = ByteArray(n) { b.toByte() }
@@ -128,7 +129,7 @@ class StateCodecTest {
 
     /** Записите на предишните издания: без handshakeVersion и без ML-KEM ratchet. */
     private fun legacySession(version: Int): ByteArray {
-        val w = org.mette.protocol.BinaryWriter()
+        val w = org.mette.protocol.wire.BinaryWriter()
         w.u8(version)
         w.lengthPrefixed("legacy".encodeToByteArray())
         w.peerAddress(PeerAddress("bob", 2))

@@ -1,11 +1,13 @@
 package org.mette.protocol
 
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.jvm.JcaSha512
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.jvm.JcaSha512
+import org.mette.protocol.domain.trust.SafetyNumber
+import org.mette.protocol.domain.trust.SafetyNumberGenerator
 
 class SafetyNumberTest {
     private val gen = SafetyNumberGenerator(JcaSha512())

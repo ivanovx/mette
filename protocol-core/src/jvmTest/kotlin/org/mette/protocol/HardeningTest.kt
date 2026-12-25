@@ -1,18 +1,39 @@
 package org.mette.protocol
 
-import kotlinx.coroutines.test.runTest
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.jvm.AeadKind
-import org.mette.crypto.jvm.JvmCryptoSuite
-import org.mette.protocol.storage.AeadAtRestProtector
-import org.mette.protocol.storage.InMemoryBlobStore
-import org.mette.protocol.storage.PersistentIdentityKeyStore
-import org.mette.protocol.storage.PersistentState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.jvm.AeadKind
+import org.mette.crypto.jvm.JvmCryptoSuite
+import org.mette.protocol.application.devices.DeviceListReconciler
+import org.mette.protocol.application.port.IdentityKeyStore
+import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.domain.account.DeviceInfo
+import org.mette.protocol.domain.account.IdentityKeyPair
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.keys.PreKeyFactory
+import org.mette.protocol.domain.session.fairEvictions
+import org.mette.protocol.domain.trust.BundlePolicy
+import org.mette.protocol.domain.trust.IdentityChangePolicy
+import org.mette.protocol.domain.trust.SafetyNumber
+import org.mette.protocol.domain.trust.SafetyNumberGenerator
+import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.storage.AeadAtRestProtector
+import org.mette.protocol.storage.InMemoryBlobStore
+import org.mette.protocol.storage.PersistentIdentityKeyStore
+import org.mette.protocol.storage.PersistentState
+import org.mette.protocol.storage.memory.InMemoryDeviceDirectory
+import org.mette.protocol.storage.memory.InMemoryIdentityKeyStore
+import org.mette.protocol.storage.memory.InMemoryPreKeyStore
+import org.mette.protocol.storage.memory.InMemorySessionStore
+import org.mette.protocol.storage.memory.InMemorySkippedKeyCache
+import org.mette.protocol.wire.BinaryWriter
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.WirePacket
 
 class HardeningTest {
     private val suite = JvmCryptoSuite.create(AeadKind.AES_256_GCM)

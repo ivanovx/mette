@@ -1,12 +1,13 @@
 package org.mette.protocol
 
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import org.mette.protocol.application.fanout.FanOutExecutor
 
 class FanOutExecutorTest {
     private fun targets(n: Int) = List(n) { PeerAddress("bob", it) }

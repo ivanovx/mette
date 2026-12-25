@@ -1,10 +1,5 @@
 package org.mette.crypto.jvm
 
-import org.mette.crypto.CryptoException
-import org.mette.crypto.DomainContext
-import org.mette.crypto.HkdfSha256
-import org.mette.crypto.PublicKeyBytes
-import org.mette.crypto.SecretBytes
 import java.security.KeyFactory
 import java.security.Signature
 import java.security.spec.PKCS8EncodedKeySpec
@@ -14,6 +9,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.mette.crypto.CryptoException
+import org.mette.crypto.DomainContext
+import org.mette.crypto.HkdfSha256
+import org.mette.crypto.PublicKeyBytes
+import org.mette.crypto.SecretBytes
 
 class HkdfTest {
     private val hkdf = HkdfSha256(JcaHmacSha256())

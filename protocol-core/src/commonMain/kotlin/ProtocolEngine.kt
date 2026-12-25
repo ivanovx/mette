@@ -9,6 +9,21 @@ import org.mette.protocol.application.ReceiveMessage
 import org.mette.protocol.application.ResetSessions
 import org.mette.protocol.application.SendMessage
 import org.mette.protocol.application.SessionUnitOfWork
+import org.mette.protocol.application.port.IdentityKeyStore
+import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.application.port.SessionIndex
+import org.mette.protocol.application.port.SessionLockManager
+import org.mette.protocol.application.port.SessionStore
+import org.mette.protocol.application.port.SkippedKeyCache
+import org.mette.protocol.application.port.StoredProtocolDelivery
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.session.SessionState
+import org.mette.protocol.domain.trust.BundlePolicy
+import org.mette.protocol.domain.trust.IdentityChangePolicy
+import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.storage.memory.MutexSessionLockManager
+import org.mette.protocol.wire.PreKeyBundle
+import org.mette.protocol.wire.PreKeyMessage
 
 /**
  * Фасада над use case-ите в `org.mette.protocol.application` (X3DH/PQXDH + Double Ratchet върху стореве).

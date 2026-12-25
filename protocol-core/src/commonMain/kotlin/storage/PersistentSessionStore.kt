@@ -1,22 +1,22 @@
 package org.mette.protocol.storage
 
 import org.mette.crypto.Bytes
-import org.mette.protocol.HandshakeKeys
-import org.mette.protocol.BinaryReader
-import org.mette.protocol.BinaryWriter
 import org.mette.protocol.PeerAddress
 import org.mette.protocol.ProtocolError
-import org.mette.protocol.ProtocolDeliveryIds
-import org.mette.protocol.ProtocolDeliveryStatus
-import org.mette.protocol.SessionRecord
-import org.mette.protocol.SkippedKeyPut
-import org.mette.protocol.SkippedKeyRef
-import org.mette.protocol.StoredProtocolDelivery
-import org.mette.protocol.TransactionalDeliverySessionStore
-import org.mette.protocol.TransactionalInboundSessionStore
-import org.mette.protocol.IdentityKeyStore
-import org.mette.protocol.IdentityPublicKeys
-import org.mette.protocol.TrustDecision
+import org.mette.protocol.application.ProtocolDeliveryIds
+import org.mette.protocol.application.port.IdentityKeyStore
+import org.mette.protocol.application.port.PreKeyStore
+import org.mette.protocol.application.port.ProtocolDeliveryStatus
+import org.mette.protocol.application.port.StoredProtocolDelivery
+import org.mette.protocol.application.port.TransactionalDeliverySessionStore
+import org.mette.protocol.domain.account.IdentityPublicKeys
+import org.mette.protocol.domain.handshake.HandshakeKeys
+import org.mette.protocol.domain.session.SessionRecord
+import org.mette.protocol.domain.session.SkippedKeyPut
+import org.mette.protocol.domain.session.SkippedKeyRef
+import org.mette.protocol.domain.trust.TrustDecision
+import org.mette.protocol.wire.BinaryReader
+import org.mette.protocol.wire.BinaryWriter
 
 /** Постоянен сесиен стор; [commit] записва сесията и пропуснатите ключове в ЕДНА транзакция. */
 public class PersistentSessionStore internal constructor(
@@ -48,7 +48,7 @@ public class PersistentSessionStore internal constructor(
         peer: PeerAddress,
         record: SessionRecord,
         skippedKeys: List<SkippedKeyPut>,
-        preKeys: org.mette.protocol.PreKeyStore,
+        preKeys: org.mette.protocol.application.port.PreKeyStore,
         handshake: HandshakeKeys,
         identities: IdentityKeyStore,
         remoteUserId: String,
