@@ -43,7 +43,8 @@ public object CryptoConformance {
     }
 
     /**
-     * Гранични Ed25519 подписи, направени от притежателя на ключа (независимо, на Python). RFC 8032 допуска две различни
+     * Гранични Ed25519 подписи, направени от притежателя на ключа (независимо, на Python:
+     * `crypto-conformance/vectors/ed25519_edge_cases.py`; пусни го отново при смяна на домейна или съобщението). RFC 8032 допуска две различни
      * проверки на уравнението; провайдърите трябва да избират една и съща, иначе един bundle е валиден само на едната
      * платформа.
      */
@@ -59,58 +60,58 @@ public object CryptoConformance {
     private val ED25519_EDGE_CASES = listOf(
         EdgeSignature(
             "обикновен подпис",
-            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
-            "47cf6321efcbc6d6f2c4ef34e28ec5dc76dde8808b2cf08eac6b22249b17fe53" +
-                "aebde2a6c53466fc3a3bbda4680c9e9109a1eabc82dcfe9ff7d5e9be0e616c02",
+            "77b2a147159ddb1f9a186893097fe1ee49f962f92bd097c20e4f76ae12e79d49",
+            "fbafd0ea1f19dd29bfc41b02f6c2291217c996ed1f35fb09891d704ec7bebc4a" +
+                "29e9489694cdf6ccfb0f64c84f2f653ae6336a6d690307375e55104b7568970c",
             valid = true,
         ),
         EdgeSignature(
             "S + L: неканоничен S",
-            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
-            "47cf6321efcbc6d6f2c4ef34e28ec5dc76dde8808b2cf08eac6b22249b17fe53" +
-                "9b91d803e097785411d8b44747067da609a1eabc82dcfe9ff7d5e9be0e616c12",
+            "77b2a147159ddb1f9a186893097fe1ee49f962f92bd097c20e4f76ae12e79d49",
+            "fbafd0ea1f19dd29bfc41b02f6c2291217c996ed1f35fb09891d704ec7bebc4a" +
+                "16bd3ef3ae300925d2ac5b6b2e29444fe6336a6d690307375e55104b7568971c",
             valid = false,
         ),
         EdgeSignature(
             "R с компонент от ред 8",
-            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
-            "8ea6b58beb2ecc0801fbd6c82c6dafee292cd29e8b6698bbb94c566b594d8ba9" +
-                "a9457f1f3fc9575cd734957819ee6c131ff805e1b1323b5c53b888520213240f",
+            "77b2a147159ddb1f9a186893097fe1ee49f962f92bd097c20e4f76ae12e79d49",
+            "25ea1394c1c569c5380be3bbc663f29d7bdfbcd11c6873dab73ce234182f86dc" +
+                "083447618ffa19b52737142107ada2f4bedf9c9f0cbe488a8725dd27b0c06e06",
             valid = false,
         ),
         EdgeSignature(
             "ключ с компонент от ред 8, който тук се съкращава",
-            "dd8952a66f04b15f61df8c66ce93471979a95c884f2dede0f89f1fc9f9b407b4",
-            "47cf6321efcbc6d6f2c4ef34e28ec5dc76dde8808b2cf08eac6b22249b17fe53" +
-                "36e12885365abf1067b88fcf53ae59244c8b2d8b4667cbc1d2bdd994a18cad07",
+            "1cb3342ff5dc35c7ad9fc90593ee13361fc11e8e0ec4c42fc0a27d12d59add4d",
+            "97f5273d772b7a8955022e69cc10db0587324eceef3ae0ee23d7802cab12ed4c" +
+                "1524d313570016d4bdee703a376deb791c02079d4b0c258d38317e51210d0908",
             valid = true,
         ),
         EdgeSignature(
             "същият ключ, без съкращаване",
-            "dd8952a66f04b15f61df8c66ce93471979a95c884f2dede0f89f1fc9f9b407b4",
-            "7db0dc9222f3c183457ddde4c708de8e5ea6bf3d5c4404cca14b32729a05c32a" +
-                "298b85c1b20f387a9eb1e6d4684bccd86f56fa96c3e558c8a52e5f995cc07708",
+            "1cb3342ff5dc35c7ad9fc90593ee13361fc11e8e0ec4c42fc0a27d12d59add4d",
+            "b722c723350c22c8f4b39b197b6c01a9fd83296cce3205a6bf54d7ad5a18b28b" +
+                "823165ee0ce75e5c83cf0c86c63cb720f43d56ef70085491e1fe8ea9c950f60b",
             valid = false,
         ),
         EdgeSignature(
             "R = неутралната точка",
-            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "77b2a147159ddb1f9a186893097fe1ee49f962f92bd097c20e4f76ae12e79d49",
             "0100000000000000000000000000000000000000000000000000000000000000" +
-                "2a6d32cabf3ef03d8ca85cb7ae5d6101fca170ce0b6460f652f7bd67277c9e04",
+                "99a7e74bdcb6d6f5c70244518936cc1a3ad0f345eaeb32c7481cff94317d450c",
             valid = false,
         ),
         EdgeSignature(
             "R от ред 8",
-            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "77b2a147159ddb1f9a186893097fe1ee49f962f92bd097c20e4f76ae12e79d49",
             "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05" +
-                "d17c514feef3faf711f377d4e8734c3f3b13d1d3eb559c84cecf4686c0c42b05",
+                "53ad635fa1d6f78b66ff3940ba296c0c84b2a160111d7bb4c3076ba6406a4903",
             valid = false,
         ),
         EdgeSignature(
             "R = неутралната точка, неканонично кодирана",
-            "6f6ca5462ae560235abfc4bf18f762edd72bc1a7de9e49eec0aeb5ecaa8d37ce",
+            "77b2a147159ddb1f9a186893097fe1ee49f962f92bd097c20e4f76ae12e79d49",
             "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" +
-                "adec9419cc80a17b7ad9432ce32fda3615f1cf772ce8e55fdf5b4305f6df4a06",
+                "34512b0d19717bab16592df7a4cfe8de38508d5d1f3185cd3190df1d59b57a03",
             valid = false,
         ),
     )
@@ -287,7 +288,7 @@ public object CryptoConformance {
     public fun checkSignatures(signer: Signer, verifier: SignatureVerifier) {
         val seed = SecretBytes.adopt("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60".hexToByteArray())
         val publicKey = PublicKeyBytes("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a".hexToByteArray())
-        val golden = "7c57eac434addc74f7211d7e2675d2c5e650e66affdddf9ba717af95e2da5966c27e2a76057a2b1514cf366ace6d11a937a3e59663414888db06adbac1002f03"
+        val golden = "dc79528405c421d7c154e86553813aedb0588454d5fb6bf4dd691b6c65cc2576287fb37bf7aa8bcf82654e04c028f8480e2c2f172109b83dc4c62b6428625308"
 
         val signature = signer.sign(seed, message, domain)
         assertEquals(golden, signature.toHexString())
@@ -309,12 +310,12 @@ public object CryptoConformance {
     public fun checkKdf(kdf: KeyDerivationFunction) {
         val ikm = SecretBytes.adopt(ByteArray(32) { 0x42 })
         assertEquals(
-            "974dfcf7255e131a0607af183d06737bd18f17ed0dac24855f543e351361f9ee44dceb7d83a30b36bd0abf995f349e41820b98c355a7a76f880a297d8bc5baf9",
+            "e1b7320e7c06aff79c2b98875bdf0c882aa45216aa6c2036680a2b09675bf82139a68aaef4f722ae4d266f9567fd5734172ec0a582bb960729b799c931d8a08c",
             kdf.derive(ikm, DomainContext(1, "ratchet/root", byteArrayOf(1, 2, 3), ByteArray(32) { 9 }), 64).copyBytes().toHexString(),
         )
         assertEquals(
-            "cccdc06df52887440a67a6c0eabee9e0ca9b494d1601bce4b992581e4c4a23ce07d967cea3f942301f01a60037bdf0c7b47bcb55d0d25851f64b964b82144cd1" +
-                "f286b237791b16d28dec941641f5a4504448cb6ae5628c447f4c68ab3278634de3933a25",
+            "860dcbdb88881fa706d66a8371e8d1694d4bb10ff2696d9588219e3739742ba9904365b51c0c76e580bb1eb490fcfce76bf3346ecbe384bac419a07be64d8b25" +
+                "d9e972faee69f071c299f7de2ca1badba630c25f963290ceaa8576065f7be0ccdb56db92",
             kdf.derive(ikm, DomainContext(1, "x"), 100).copyBytes().toHexString(),
         )
     }
